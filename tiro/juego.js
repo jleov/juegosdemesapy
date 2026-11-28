@@ -544,7 +544,20 @@
       g.add(h);
       PUNTA[w] = 0.12 - LARGO[w];
     }
+    const rl = m.getObjectByName('RocketLauncher');
+    if (rl) {
+      const q = new T.Quaternion(), ws = new T.Vector3(); rl.getWorldQuaternion(q); rl.getWorldScale(ws);
+      const it = rl.clone(); it.visible = true; it.position.set(0, 0, 0); it.quaternion.copy(q); it.scale.copy(ws);
+      const h = new T.Group(); h.add(it); h.updateMatrixWorld(true);
+      let b = new T.Box3().setFromObject(h); const sz = b.getSize(new T.Vector3());
+      it.scale.multiplyScalar(1.1 / Math.max(1e-6, sz.x, sz.y, sz.z)); h.updateMatrixWorld(true);
+      b = new T.Box3().setFromObject(h); const ce = b.getCenter(new T.Vector3());
+      it.position.set(-ce.x, -b.min.y, -ce.z);
+      BAZ = h;
+      for (const x of items.values()) if (x.tipo === 'bazuca') { const p = x.g.position.clone(); scene.remove(x.g); x.g = itemNuevo('bazuca'); x.g.position.copy(p); }
+    }
   }
+  let BAZ = null;
 
   // ================= zombis (modo supervivencia) =================
   // Modelos del "Zombie Apocalypse Kit" de Quaternius (Poly Pizza): zombi común (CC0), gordo,
@@ -2072,14 +2085,15 @@
       itemGeo = { cruz: new T.MeshPhongMaterial({ map: new T.CanvasTexture(c) }), caja: new T.MeshPhongMaterial({ color: '#4a5a2a' }), fr: new T.MeshPhongMaterial({ color: '#e0b020' }) };
     }
     const g = new T.Group(), gl = GLBP['item_' + tipo];
-    if (gl) {
+    if (tipo === 'bazuca' && BAZ) { const b = BAZ.clone(); b.position.y = 0.05; g.add(b); }
+    else if (gl) {
       // modelos bajados: caja de balas (Zsky), botiquín (Quaternius), granada y molotov (CreativeTrio)
       const m = gl.scene.clone(true), c = gl.caja, sz = c.getSize(new T.Vector3()), ce = c.getCenter(new T.Vector3()), k = ALTO_I[tipo] / sz.y;
       m.scale.setScalar(k); m.position.set(-ce.x * k, -c.min.y * k, -ce.z * k); g.add(m);
     }
     else if (tipo === 'balas') { const b = new T.Mesh(new T.BoxGeometry(0.55, 0.3, 0.32), itemGeo.caja); b.position.y = 0.15; g.add(b); const f = new T.Mesh(new T.BoxGeometry(0.56, 0.06, 0.33), itemGeo.fr); f.position.y = 0.2; g.add(f); }
     else if (tipo === 'botiquin') { const b = new T.Mesh(new T.BoxGeometry(0.5, 0.32, 0.36), itemGeo.cruz); b.position.y = 0.16; g.add(b); }
-    else { const p = proyNuevo(tipo); scene.remove(p); p.scale.setScalar(1.6); p.position.y = 0.2; g.add(p); }
+    else { const p = proyNuevo(tipo); scene.remove(p); p.scale.setScalar(tipo === 'bazuca' ? 1 : 1.6); p.position.y = 0.2; g.add(p); }
     const brillo2 = new T.Sprite(new T.SpriteMaterial({ map: brillo(tipo === 'botiquin' ? '#ff6a6a' : tipo === 'balas' ? '#ffe070' : tipo === 'bazuca' ? '#7dff6a' : '#ffb040'), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
     brillo2.scale.set(1.3, 1.3, 1); brillo2.position.y = 0.25; g.add(brillo2);
     scene.add(g); return g;
