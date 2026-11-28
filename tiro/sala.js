@@ -48,7 +48,7 @@
       this.dead = false; this.last = Date.now(); this.snapAcc = 0;
       this.zombis = new Map(); this.ola = null; this.zc = 0;
       this.proy = []; this.areas = []; this.pc = 0;
-      this.idos = new Map(); this.reg = null;   // los que se fueron en medio de la partida (por si vuelven) y el registro para los récords
+      this.idos = new Map(); this.reg = null; this.echados = new Set();   // los que se fueron en medio de la partida (por si vuelven) y el registro para los récords
       this.timer = setInterval(() => this.tick(), 33);
     }
     destroy() { this.dead = true; clearInterval(this.timer); }
@@ -115,7 +115,23 @@
         this.broadcastState(); return p;
       }
       if (!p) return null;
-      p.connected = true; this.broadcastState(); return p;
+      p.connected = true; p.descAt = 0; this.broadcastState(); return p;
+    }
+    porNombre(name) {
+      const n = (clean(name, 16) || '').toLowerCase(); if (!n) return null;
+      const p = [...this.players.values()].find(x => !x.bot && !x.connected && x.name.toLowerCase() === n);
+      if (p) return this.reconnect(p.token);
+      const q = [...this.idos.values()].find(x => x.name.toLowerCase() === n);
+      return q ? this.reconnect(q.token) : null;
+    }
+    // el anfitrión saca a alguien de la sala
+    kick(pid, id) {
+      if (pid !== this.hostId || id === pid) return;
+      const p = this.players.get(id); if (!p || p.bot) return;
+      if (p.token) this.echados.add(p.token);
+      this.to(id, { t: 'err', msg: '👢 El anfitrión te sacó de la sala', expired: true });
+      this.io.echar && this.io.echar(id);
+      this.removePlayer(id, true);
     }
     // lo que necesita alguien que recién entra o vuelve a entrar
     sendInitial(id) {
@@ -157,12 +173,13 @@
       this.broadcastState();
       return host;
     }
-    disconnect(id) { const p = this.players.get(id); if (!p) return; p.connected = false; p.voice = false; this.broadcastState(); }
-    removePlayer(id) {
+    disconnect(id) { const p = this.players.get(id); if (!p) return; p.connected = false; p.descAt = Date.now(); p.voice = false; this.broadcastState(); }
+    removePlayer(id, echado) {
       const p = this.players.get(id); if (!p) return;
       this.players.delete(id); this.order = this.order.filter(x => x !== id);
-      if (!p.bot && this.phase === 'play' && p.token) this.idos.set(p.token, p);
-      if (!p.bot) this.sys(`${p.avatar} ${p.name} se fue` + (this.phase === 'play' ? ' (si vuelve a entrar, sigue con lo que tenía)' : ''));
+      if (!p.bot && this.phase === 'play' && p.token && !echado) this.idos.set(p.token, p);
+      if (echado) this.sys(`👢 ${p.avatar} ${p.name} fue sacado de la sala`);
+      else if (!p.bot) this.sys(`${p.avatar} ${p.name} se fue` + (this.phase === 'play' ? ' (si vuelve a entrar, sigue con lo que tenía)' : ''));
       if (!this.humans().length) { this.destroy(); this.io.onEmpty && this.io.onEmpty(this.code); return; }
       if (this.hostId === id) { this.hostId = this.humans()[0].id; const h = this.players.get(this.hostId); this.sys(`👑 Ahora ${h.name} es el anfitrión`); }
       this.broadcastState();
@@ -395,6 +412,7 @@
     tick() {
       if (this.dead) return;
       const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+      if (now - (this.limpiaT || 0) > 5000) { this.limpiaT = now; for (const p of [...this.players.values()]) if (!p.bot && !p.connected && p.id !== this.hostId && p.descAt && now - p.descAt > 120000) this.removePlayer(p.id); }
       if (this.phase !== 'play') return;
       for (const p of this.players.values()) {
         if (!p.alive) { if (p.caido) this.caidoTick(p, dt, now); else if (now >= p.respawnAt) this.respawn(p); continue; }
@@ -752,6 +770,7 @@
         case 'settings': return this.setSettings(pid, m.s);
         case 'addBot': return this.addBot(pid);
         case 'removeBot': return this.removeBot(pid, m.id);
+        case 'kick': return this.kick(pid, String(m.id || ''));
         case 'team': return this.setTeam(pid, String(m.id || pid), m.team);
         case 'prim': return this.setPrim(pid, m.w);
         case 'lanza': return this.tirar(p, m);

@@ -152,6 +152,7 @@ body.cine #pausa,body.cine #brief,body.cine #hud,body.cine #tctl,body.cine #obj,
 #campInfo b{color:#ffc83d}
 #seguir{background:rgba(61,214,140,.1);border:1px solid rgba(61,214,140,.45);border-radius:12px;padding:10px 12px;margin:4px 0 12px;font-size:14px;line-height:1.4}
 #seguir .row{margin-top:8px;gap:8px}#seguir button{flex:1}
+#kickList{display:flex;flex-direction:column;gap:5px;max-height:30vh;overflow:auto;margin-top:4px}#kickList .kf{display:flex;align-items:center;gap:8px;background:#11182a;border-radius:9px;padding:4px 8px;font-size:.9em}#kickList .kf span{flex:1;text-align:left}#kickList button{padding:3px 9px;font-size:.85em}
 #recInfo{background:#1a1a14;border:1px solid rgba(255,200,61,.35);border-radius:10px;padding:7px 10px;margin-top:8px;font-size:13px;line-height:1.45}
 #aviso{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:clamp(16px,3.4vw,24px);opacity:0}
 #aviso .racha{font-size:1.4em;color:#ffc83d}
@@ -404,6 +405,7 @@ body.tactil #chatF{bottom:auto;top:30%}
       <label class="ajuste chk"><input type="checkbox" id="sFps"> <span>Mostrar los FPS (cuadros por segundo)</span></label>
       <label class="ajuste chk"><input type="checkbox" id="sAimTog"> <span>La mira queda puesta con un clic (no hay que mantener)</span></label>
       <div class="row tactil-solo" style="margin-top:10px"><button class="btn-p" id="ctrlBtn" style="flex:1">🎮 Acomodar controles</button></div>
+      <div id="kickBox" class="hidden"><div class="lbl" style="margin-top:10px">👑 Jugadores (sos el anfitrión)</div><div id="kickList"></div></div>
       <div class="row" style="margin-top:10px"><button class="btn-r" id="leaveBtnP" style="flex:1">🚪 Salir de la partida</button></div>
     </div>
   </div>
@@ -415,10 +417,10 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=29"></script>
-<script src="campana.js?v=29"></script>
-<script src="sala.js?v=29"></script>
-<script src="juego.js?v=29"></script>
+<script src="mundo.js?v=30"></script>
+<script src="campana.js?v=30"></script>
+<script src="sala.js?v=30"></script>
+<script src="juego.js?v=30"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -572,7 +574,7 @@ function createRoom(tries, g) {
   p.on('open', () => {
     if (p !== peer) return;
     hideBanner(); roomCode = code;
-    localRoom = new R.Room(code, { send: hostSend, onEmpty() {}, record: guardarRecord });
+    localRoom = new R.Room(code, { send: hostSend, onEmpty() {}, record: guardarRecord, echar: id => { const c = conns[id]; delete conns[id]; if (c) { c._pid = null; setTimeout(() => { try { c.close(); } catch (e) {} }, 400); } } });
     hookObservers(localRoom);
     const me = (g && localRoom.restaurar(g)) || localRoom.addPlayer({ name: myName(), avatar, skin });
     myId = me.id; token = me.token; if (!g) localRoom.setPrim(myId, prim);
@@ -611,7 +613,9 @@ function hostAccept(c) {
       return;
     }
     if (m.t === 'join') {
+      if (m.token && room.echados.has(String(m.token))) { try { c.send({ t: 'err', msg: '👢 El anfitrión te sacó de esta sala', expired: true }); } catch (e) {} return; }
       let p = m.token ? room.reconnect(String(m.token)) : null;
+      if (!p) p = room.porNombre(m.name);
       if (!p) p = room.addPlayer({ name: m.name, avatar: m.avatar });
       if (!p) { try { c.send({ t: 'err', msg: 'La sala está llena 😕', expired: true }); } catch (e) {} return; }
       c._pid = p.id; const old = conns[p.id]; conns[p.id] = c;
@@ -718,8 +722,19 @@ function onMsg(m) {
   }
 }
 function show(id) { ['home', 'lobby'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
+function echar(id) {
+  const p = S && S.players.find(x => x.id === id); if (!p) return;
+  if (confirm('¿Sacar a ' + p.name + ' de la sala?' + (p.connected ? '' : ' (está desconectado)'))) send({ t: 'kick', id });
+}
+function renderKick() {
+  const box = $('#kickBox'); if (!box) return;
+  const host = S && S.hostId === myId && mode === 'online', L = host ? S.players.filter(p => !p.bot && p.id !== myId) : [];
+  box.classList.toggle('hidden', !L.length);
+  const html = L.map(p => '<div class="kf"><span>' + esc(p.avatar) + ' ' + esc(p.name) + (p.connected ? '' : ' ⚠️ desconectado') + '</span><button class="btn-r" data-kick="' + p.id + '">👢 Sacar</button></div>').join('');
+  const k = $('#kickList'); if (k._h !== html) { k._h = html; k.innerHTML = html; k.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => echar(b.dataset.kick)); }
+}
 function setState(s) {
-  S = s; myId = s.me;
+  S = s; myId = s.me; renderKick();
   if (s.phase === 'lobby') { startedAt = null; if (Juego.activo()) { Juego.salir(); salirHorizontal(); } document.body.classList.remove('jugando'); show('lobby'); renderLobby(); }
   else {
     if (!startedAt) startedAt = Date.now();
@@ -749,7 +764,7 @@ function chip(p, s, host) {
     <span class="av">${esc(p.avatar)}</span><span class="nm">${esc(p.name)}${p.id === myId ? ' (vos)' : ''}</span>
     ${p.id === s.hostId ? '👑' : ''}${p.voice ? '🔊' : ''}<span title="${W.ARMAS[p.prim] ? W.ARMAS[p.prim].n : ''}">${W.ARMAS[p.prim] ? W.ARMAS[p.prim].ico : ''}</span>
     ${puedeCambiar ? `<button class="sw" data-sw="${p.id}" data-t="${p.team === 'r' ? 'a' : 'r'}" title="Cambiar de equipo">⇄</button>` : ''}
-    ${host && p.bot ? `<button class="x" data-rm="${p.id}">✕</button>` : ''}</div>`;
+    ${host && p.bot ? `<button class="x" data-rm="${p.id}">✕</button>` : ''}${host && !p.bot && p.id !== myId ? `<button class="x" data-kick="${p.id}" title="Sacar de la sala">👢</button>` : ''}${!p.bot && !p.connected ? ' ⚠️' : ''}</div>`;
 }
 function renderLobby() {
   const s = S, host = s.hostId === myId, st = s.settings;
@@ -762,6 +777,7 @@ function renderLobby() {
     box.innerHTML = ['r', 'a'].map(t => `<div class="tcol ${t}"><h4>${t === 'r' ? '🔴 Albirroja' : '🔵 Azules'}</h4><div class="plist-l">${s.players.filter(p => p.team === t).map(p => chip(p, s, host)).join('')}</div></div>`).join('');
   } else { box.className = 'plist-l'; box.innerHTML = s.players.map(p => chip(p, s, host)).join(''); }
   box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => send({ t: 'removeBot', id: b.dataset.rm }));
+  box.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => echar(b.dataset.kick));
   box.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => send({ t: 'team', id: b.dataset.sw, team: b.dataset.t }));
   $('#sMode').value = st.mode;
   fillSelect($('#sMap'), s.maps, st.map);
