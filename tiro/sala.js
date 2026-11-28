@@ -335,7 +335,7 @@
         }
         if (t.merc && a && !a.merc && !t.tgt) { t.tgt = a; t.vista = 0.2; }
         // francotirador a la cabeza: cualquier zombi cae de un tiro (menos el jefe)
-        if (w === 'franco' && head && t.zombi && t.tipo !== 'teju') v = Math.max(v, t.hp + 1);
+        if (w === 'franco' && head && (t.zombi || t.merc) && t.tipo !== 'teju' && t.tipo !== 'torreta') v = Math.max(v, t.hp + 1);
         t.hp -= v; const kill = t.hp <= 0;
         if (a) this.to(a.id, { t: 'hitm', head, kill, id: t.id, bl });
         if (kill) { if (t.merc) this.matarMerc(t, a, w, head); else this.matarZombi(t, a, w, head); }
