@@ -994,6 +994,30 @@
       if (!p.res || !A[m.w] || m.w === 'cuchillo') return;
       p.res[m.w] = Math.max(0, (p.res[m.w] | 0) - Math.max(0, Math.min(A[m.w].mag, m.n | 0)));
     };
+    // pasarle a un compañero un cargador o un botiquín (normal y difícil)
+    P.dar = function (p, m) {
+      const q = this.players.get(String(m.a || '')), tipo = m.tipo === 'botiquin' ? 'botiquin' : 'balas';
+      const no = txt => this.to(p.id, { t: 'dar', txt });
+      if (!p.alive || !p.res || !q || q === p || q.bot || !q.alive || !q.res) return;
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 4) return no('🎁 Acercate más a ' + q.name);
+      if (tipo === 'botiquin') {
+        if ((p.botiq | 0) <= 0) return no('💊 No tenés botiquines para pasar');
+        if ((q.botiq | 0) >= 2) return no('💊 ' + q.name + ' ya tiene la mochila llena de botiquines');
+        p.botiq--; q.botiq = (q.botiq | 0) + 1;
+        this.to(p.id, { t: 'dar', txt: '💊 Le pasaste un botiquín a ' + q.name });
+        this.to(q.id, { t: 'dar', txt: '💊 ' + p.name + ' te pasó un botiquín', recibe: 1 });
+      } else {
+        // a él: un cargador de su arma (o de la pistola si esa ya está llena); a vos: se te descuenta un cargador
+        const w = (q.res[q.prim] | 0) < A[q.prim].mag * 3 ? q.prim : (q.res.pistola | 0) < A.pistola.mag * 3 ? 'pistola' : null;
+        if (!w) return no('📦 ' + q.name + ' ya tiene la mochila llena de balas');
+        const mio = (p.res[p.prim] | 0) >= A[p.prim].mag ? p.prim : (p.res.pistola | 0) >= A.pistola.mag ? 'pistola' : null;
+        if (!mio) return no('📦 No te sobra ningún cargador para pasar');
+        p.res[mio] -= A[mio].mag; q.res[w] = Math.min(A[w].mag * 3, (q.res[w] | 0) + A[w].mag);
+        this.to(p.id, { t: 'dar', txt: '📦 Le pasaste un cargador a ' + q.name, res: p.res });
+        this.to(q.id, { t: 'dar', txt: '📦 ' + p.name + ' te pasó un cargador', res: q.res, recibe: 1 });
+      }
+      this.broadcastState();
+    };
     P.curar = function (p) {
       if (!p.alive || !p.res || (p.botiq | 0) <= 0 || p.hp >= 100) return;
       p.botiq--; p.hp = Math.min(100, p.hp + 60);

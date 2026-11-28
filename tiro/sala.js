@@ -772,6 +772,13 @@
         case 'settings': return this.setSettings(pid, m.s);
         case 'addBot': return this.addBot(pid);
         case 'removeBot': return this.removeBot(pid, m.id);
+        case 'marca': {
+          const now = Date.now(); if (!p.alive || now - (p.marcaT || 0) < 350 || !Array.isArray(m.p)) return; p.marcaT = now;
+          const q = m.p.slice(0, 3).map(v => Math.max(-300, Math.min(300, +v || 0)));
+          const e = typeof m.e === 'string' ? m.e.slice(0, 16) : null, msg = { t: 'marca', id: pid, p: q.map(r2), e };
+          for (const o of this.players.values()) if (!o.bot && (o === p || this.companero(p, o))) this.to(o.id, msg);
+          return;
+        }
         case 'rendirse': if (p.caido) { p.caido = null; p.sangro = true; p.alive = true; this.die(p, null, 'zombi', false); } return;
         case 'kick': return this.kick(pid, String(m.id || ''));
         case 'team': return this.setTeam(pid, String(m.id || pid), m.team);
@@ -780,6 +787,7 @@
         case 'usar': p.usando = !!m.on; return;
         case 'recarga': return this.camp && this.recargo(p, m);
         case 'curar': return this.camp && this.curar(p);
+        case 'dar': return this.camp && this.dar(p, m);
         case 'skin': if (SKINS.includes(m.skin)) { p.skin = m.skin; this.broadcastState(); } return;
         case 'start': return this.start(pid);
         case 'lobby': return this.toLobby(pid);

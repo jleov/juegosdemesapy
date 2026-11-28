@@ -1187,6 +1187,8 @@
         break;
       }
       case 'kill': feedKill(m); break;
+      case 'marca': nuevaMarca(m); break;
+      case 'dar': if (m.res) yo.res = Object.assign({}, m.res); aviso(m.txt, ''); if (m.recibe) { tono(880, 0, 0.06, 'triangle', 0.08); tono(1175, 0.07, 0.1, 'triangle', 0.08); } armaHUD(); break;
       case 'item': { if (m.res) yo.res = Object.assign({}, m.res); const t = { balas: ['📦 +1 cargador', 'para cada arma'], botiquin: ['💊 Botiquín guardado', 'Usalo con H (o 💊)'], granada: ['💣 +1 granada', ''], molotov: ['🔥 +1 molotov', ''] }[m.tipo] || ['+1', '']; aviso(t[0], t[1]); metal(0, 0.08, 1800, 900, 0.15, 3); tono(880, 0.05, 0.08, 'triangle', 0.08); armaHUD(); break; }
       case 'curado': yo.hp = m.hp; aviso('💊 +60 de vida', ''); tono(660, 0, 0.12, 'sine', 0.1); tono(990, 0.1, 0.2, 'sine', 0.1); break;
       case 'cnivel': case 'cfase': case 'cfin': case 'cfalla': case 'cpunto': case 'abrir': case 'jefe': case 'final': J.campMsg(m); break;
@@ -1285,6 +1287,7 @@
       if (document.pointerLockElement !== cv) return;
       if (e.button === 0) inp.fire = true;
       if (e.button === 2) inp.aim = aimToggle ? !inp.aim : true;
+      if (e.button === 1) { e.preventDefault(); marcar(); }
     });
     addEventListener('mouseup', e => { if (e.button === 0) { inp.fire = false; yo.latch = false; } if (e.button === 2 && !aimToggle) inp.aim = false; });
     cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -1308,6 +1311,9 @@
       if (k === 'KeyB') lanzar('ruido');
       if (k === 'KeyH') J.curar();
       if (k === 'KeyE') usar(true);
+      if (k === 'KeyZ') marcar();
+      if (k === 'KeyY') dar('balas');
+      if (k === 'KeyU') dar('botiquin');
       if (k === 'KeyV') lanzar('molotov');
       if (k === 'Digit1') ponerArma(yo.prim); if (k === 'Digit2') ponerArma('pistola'); if (k === 'KeyQ') cambiar();
     });
@@ -1368,6 +1374,8 @@
           else if (b === 'luz') { if (noche) J.linterna(); }
           else if (b === 'granada' || b === 'molotov' || b === 'ruido') lanzar(b);
           else if (b === 'usar') usar(true);
+          else if (b === 'marca') marcar();
+          else if (b === 'dar') darMenu();
           else if (b === 'curar') J.curar();
           continue;
         }
@@ -1867,8 +1875,70 @@
     const j = $('#jefeBar'); j.classList.toggle('hidden', campC[7] < 0);
     if (campC[7] >= 0) { j.querySelector('i').style.width = campC[7] + '%'; j.querySelector('span').textContent = campC[8] > 0 ? `❄️⚡ ¡AL DESCUBIERTO! Tírenle a la cabeza · ${campC[8]} s` : '🛡️ Blindado: activen DOS consolas a la vez (✋)'; j.classList.toggle('exp', campC[8] > 0); }
   }
+  // ---------- marcas: lugar (📍) o enemigo (⚠️) para los compañeros ----------
+  const pings = [];
+  let marcaT = 0;
+  function marcar() {
+    const now = performance.now(); if (!yo.alive || C.obs() || !mapaId || now - marcaT < 400) return; marcaT = now;
+    const o = cam.position, d = new T.Vector3(); cam.getWorldDirection(d);
+    const M = W.mapa(mapaId), lejos = W.rayMundo(M, [o.x, o.y, o.z], [d.x, d.y, d.z], 150);
+    // ¿hay un enemigo en la mira?
+    const S = C.S(), me = S && S.players.find(p => p.id === C.me()), cand = [];
+    for (const z of zombis.values()) if (z.estado !== 2 && z.cur) cand.push([z.id, z.cur, 1.1]);
+    for (const r of mercs.values()) if (r.alive && r.cur) cand.push([r.id, r.cur, 1.2]);
+    if (S && S.settings.mode !== 'zombis' && S.settings.mode !== 'campana') for (const [id, r] of remotos) { const p = S.players.find(x => x.id === id); if (r.alive && r.cur && p && !(S.settings.mode === 'equipos' && me && p.team === me.team)) cand.push([id, r.cur, 1.2]); }
+    let best = null, bt = lejos + 1.5;
+    for (const [id, c, h] of cand) {
+      const px = c.x - o.x, py = c.y + h - o.y, pz = c.z - o.z, t = px * d.x + py * d.y + pz * d.z;
+      if (t <= 0 || t >= bt) continue;
+      const qx = px - d.x * t, qy = py - d.y * t, qz = pz - d.z * t;
+      if (Math.hypot(qx, qy, qz) < 1.1 + t * 0.015) { best = [id, c]; bt = t; }
+    }
+    if (best) C.send({ t: 'marca', e: best[0], p: [best[1].x, best[1].y, best[1].z] });
+    else { const t = Math.min(lejos, 140) - 0.3; C.send({ t: 'marca', p: [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t] }); }
+  }
+  J.marcar = marcar;
+  // ---------- pasarle balas o un botiquín a un compañero ----------
+  function companeroCerca() {
+    const S = C.S(); if (!S || !yo.alive || !yo.s) return null;
+    let best = null, bd = 3.5;
+    for (const [id, r] of remotos) { const p = S.players.find(x => x.id === id); if (!p || p.bot || !p.lim || !r.alive || !r.cur) continue; const d = Math.hypot(r.cur.x - yo.s.x, r.cur.z - yo.s.z); if (d < bd) { bd = d; best = p; } }
+    return best;
+  }
+  function dar(tipo) {
+    const S = C.S(), me = S && S.players.find(p => p.id === C.me()); if (!me || !me.lim) return;
+    const q = companeroCerca(); if (!q) { aviso('🎁 Acercate a un compañero', 'para pasarle balas o un botiquín'); return; }
+    C.send({ t: 'dar', a: q.id, tipo }); $('#darMenu').classList.add('hidden');
+  }
+  function darMenu() {
+    const q = companeroCerca(); if (!q) { aviso('🎁 Acercate a un compañero', 'para pasarle balas o un botiquín'); return; }
+    $('#darA').textContent = '🎁 ¿Qué le pasás a ' + q.name + '?'; $('#darMenu').classList.remove('hidden');
+    $('#darBalas').onclick = () => dar('balas'); $('#darBq').onclick = () => dar('botiquin'); $('#darNo').onclick = () => $('#darMenu').classList.add('hidden');
+  }
+  function nuevaMarca(m) {
+    const now = performance.now();
+    const mias = pings.filter(p => p.quien === m.id); if (mias.length >= 2) pings.splice(pings.indexOf(mias[0]), 1);
+    pings.push({ quien: m.id, e: m.e, x: m.p[0], y: m.p[1], z: m.p[2], hasta: now + (m.e ? 9000 : 14000) });
+    if (m.e) { tono(880, 0, 0.07, 'square', 0.05); tono(660, 0.09, 0.09, 'square', 0.05); } else { tono(1320, 0, 0.06, 'sine', 0.09); tono(1760, 0.07, 0.1, 'sine', 0.08); }
+  }
+  function pingsLista() {
+    const now = performance.now(), L = [];
+    for (let i = pings.length - 1; i >= 0; i--) {
+      const p = pings[i]; if (now > p.hasta) { pings.splice(i, 1); continue; }
+      let x = p.x, y = p.y + 0.6, z = p.z;
+      if (p.e) {
+        const z2 = zombis.get(p.e), mr = mercs.get(p.e), rr = remotos.get(p.e), q = z2 && z2.estado !== 2 ? z2.cur : mr && mr.alive ? mr.cur : rr && rr.alive ? rr.cur : null;
+        if (!q) { pings.splice(i, 1); continue; }
+        x = q.x; y = q.y + 2.4; z = q.z;
+      }
+      const quien = p.quien === C.me() ? 'vos' : nombre(p.quien);
+      L.push([x, y, z, p.e ? '⚠️' : '📍', (p.e ? nombre(p.e) + ' · ' : '') + quien, p.e ? 'peligro' : 'ping']);
+    }
+    return L;
+  }
   function marcasTick() {
     const f = faseAct(), cont = $('#marcas'), L = [];
+    if (!cine) L.push(...pingsLista());
     if (!cine) for (const r of remotos.values()) if (r.caido && r.cur) L.push([r.cur.x, r.cur.y + 1.1, r.cur.z, '💔', (r.cprog > 0 ? '🙌 ' + Math.round(r.cprog * 100) + '% · ' : '') + r.caido + ' s']);
     if (f && campC[5] === 0 && !cine) {
       if (f.zona) L.push([f.zona[0], 1.6, f.zona[1], f.tipo === 'escapar' ? '🛗' : f.tipo === 'aguantar' ? '🛡️' : '🏁', '']);
@@ -1886,7 +1956,7 @@
       if (v.z > 1) { x = W2 - x; y = H2 - 60; }
       x = Math.max(26, Math.min(W2 - 26, x)); y = Math.max(70, Math.min(H2 - 50, y));
       const dist = Math.round(Math.hypot(m[0] - cam.position.x, m[2] - cam.position.z));
-      d.style.display = ''; d.style.transform = `translate(${x}px,${y}px)`;
+      d.style.display = ''; d.style.transform = `translate(${x}px,${y}px)`; const cl = 'marca' + (m[5] ? ' ' + m[5] : ''); if (d.className !== cl) d.className = cl;
       const html = `${m[3]}<small>${m[4] ? m[4] + ' · ' : ''}${dist} m</small>`; if (d._h !== html) { d._h = html; d.innerHTML = html; }
     });
   }
@@ -1895,6 +1965,9 @@
     const f = faseAct(); let txt = '', prog = 0, cerca = null;
     if (yo.alive && yo.s && !C.obs()) for (const r of remotos.values()) if (r.caido && r.cur && Math.hypot(r.cur.x - yo.s.x, r.cur.z - yo.s.z) < 2.2) cerca = r;
     if (cerca) { txt = 'levantar a ' + (cerca.name || 'tu compañero'); prog = cerca.cprog; }
+    const cq = !cerca && companeroCerca(), meS = C.S() && C.S().players.find(p => p.id === C.me());
+    document.querySelectorAll('[data-b="dar"]').forEach(b => b.classList.toggle('hidden', !(meS && meS.lim)));
+    if (!cq) $('#darMenu').classList.add('hidden');
     else if (f && campC[5] === 0 && yo.alive && yo.s && !C.obs()) {
       const s = yo.s;
       puntosDe(f).forEach(([x, z, t], i) => { const v = campC[3][i]; if (v === -1 || v === -2) return; if (Math.hypot(x - s.x, z - s.z) < 2.6) { txt = VERBO[t]; prog = Math.max(0, v); } });
@@ -1902,6 +1975,7 @@
     }
     const el = $('#usar');
     el.classList.toggle('hidden', !txt);
+    if (!txt && cq && meS && meS.lim && !tactil()) { el.classList.remove('hidden'); const t3 = '🎁 ' + cq.name + ' — Y: pasar un cargador · U: pasar un botiquín'; if (el._t !== t3) { el._t = t3; el.querySelector('span').textContent = t3; } el.querySelector('i').style.width = '0%'; return; }
     if (txt) { const t2 = (tactil() ? 'Mantené ✋ para ' : 'Mantené E para ') + txt; if (el._t !== t2) { el._t = t2; el.querySelector('span').textContent = t2; } el.querySelector('i').style.width = Math.round(Math.min(1, prog) * 100) + '%'; }
     document.querySelectorAll('[data-b="usar"]').forEach(b => b.classList.toggle('lista', !!txt));
   }
@@ -2116,7 +2190,7 @@
     jeep: { h: 2.3, frente: 0, asientos: [[-0.42, 0.62, 0.05], [0.42, 0.62, 0.05], [-0.42, 0.72, -0.95], [0.42, 0.72, -0.95]] },
     colectivo: { w: 2.9, h: 3.1, d: 9.5, frente: 0 },
     camion_militar: { h: 2.8, frente: 0 },
-    humvee: { h: 2, frente: Math.PI, asientos: [[-0.48, 0.12, 0.25], [0.48, 0.12, 0.25], [-0.48, 0.12, -0.75], [0.48, 0.12, -0.75]] },
+    humvee: { h: 2, frente: Math.PI / 2, asientos: [[-0.48, 0.12, 0.25], [0.48, 0.12, 0.25], [-0.48, 0.12, -0.75], [0.48, 0.12, -0.75]] },
     blindado: { h: 2.9, frente: Math.PI },
   };
   // punto y dirección a una distancia d del recorrido
@@ -2315,9 +2389,10 @@
     camionTick(dt); abriendoTick(dt); if (items.size) itemsTick();
     if (esCamp()) { marcasTick(); usarTick(); ambienteTick(dt); }
     else if (C.S() && C.S().settings.mode === 'zombis') { marcasTick(); usarTick(); }
+    else if (pings.length || $('#marcas').children.length) marcasTick();
   }
 
-  J._dbg = { yo, inp, remotos, VM, mercs };   // para probar desde la consola
+  J._dbg = { yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
   J.vivo = () => yo.alive;
   J.prim = () => yo.prim;
   J.setPrim = w => { if (A[w]) yo.prim = w; };
