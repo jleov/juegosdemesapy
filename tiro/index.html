@@ -183,6 +183,7 @@ body.cine #pausa,body.cine #brief,body.cine #hud,body.cine #tctl,body.cine #obj,
 .capa{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(6,10,20,.72);text-align:center;padding:20px;z-index:4}
 #muerte{background:linear-gradient(rgba(90,0,0,.35),rgba(6,10,20,.55));pointer-events:auto}
 #caido{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:22vh;text-align:center;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(150,0,0,.55) 100%);animation:latido 1.1s ease-in-out infinite;text-shadow:0 2px 6px #000}
+#caido .cAcc{pointer-events:auto;margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:420px;width:92%}#caido .cNota{font-size:.82em;opacity:.8}#cArmas{width:100%}
 #caido h2{margin:0 0 6px;font-size:1.9em;color:#ff6b5e}#cTxt{font-weight:700}#cLev{margin-top:6px;color:#7dff8a;font-weight:800;min-height:1.2em}
 #caido .cbar{width:min(320px,70vw);height:8px;border-radius:5px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden}#caido .cbar i{display:block;height:100%;width:0;background:#7dff8a;transition:width .15s}
 @keyframes latido{0%,100%{background-color:rgba(80,0,0,0)}50%{background-color:rgba(80,0,0,.18)}}
@@ -390,7 +391,9 @@ body.tactil #chatF{bottom:auto;top:30%}
     <div class="lbl" style="margin-top:10px">Para la próxima, ¿qué arma? <span class="pc-solo">(tocala o apretá 1, 2, 3 o 4)</span></div>
     <div class="armas" id="mArmas"></div>
   </div>
-  <div id="caido" class="hidden"><h2>💔 Estás caído</h2><div id="cTxt"></div><div class="cbar"><i></i></div><div id="cLev"></div></div>
+  <div id="caido" class="hidden"><h2>💔 Estás caído</h2><div id="cTxt"></div><div class="cbar"><i></i></div><div id="cLev"></div>
+    <div class="cAcc"><button class="btn-r" id="cRend">💀 Desangrarme ya <span class="pc-solo">(X)</span></button><div class="cNota" id="cNota"></div>
+    <div class="lbl" style="margin-top:8px">Si morís, ¿con qué arma volvés? <span class="pc-solo">(1, 2, 3 o 4)</span></div><div class="armas" id="cArmas"></div></div></div>
   <div id="pausa" class="capa hidden">
     <button class="jugar">▶️ Tocá para jugar</button>
     <div class="card no-lock">
@@ -418,10 +421,10 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=32"></script>
-<script src="campana.js?v=32"></script>
-<script src="sala.js?v=32"></script>
-<script src="juego.js?v=32"></script>
+<script src="mundo.js?v=33"></script>
+<script src="campana.js?v=33"></script>
+<script src="sala.js?v=33"></script>
+<script src="juego.js?v=33"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -452,7 +455,8 @@ function armarArmas(box) {
   box.innerHTML = ['fusil', 'subfusil', 'escopeta', 'franco'].map(w => `<button type="button" data-w="${w}"><b>${W.ARMAS[w].ico}</b>${W.ARMAS[w].n}<small>${ARM_TXT[w]}</small></button>`).join('');
   box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => elegirPrim(b.dataset.w));
 }
-['#armasH', '#armasL', '#mArmas'].forEach(q => armarArmas($(q)));
+['#armasH', '#armasL', '#mArmas', '#cArmas'].forEach(q => armarArmas($(q)));
+$('#cRend').onclick = () => { if (confirm('¿Desangrarte ya? Nadie te va a poder levantar.')) send({ t: 'rendirse' }); };
 function elegirPrim(w) {
   prim = w; store.set('tg_prim', w); Juego.elegirArma(w);
   document.querySelectorAll('.armas [data-w]').forEach(b => b.classList.toggle('sel', b.dataset.w === w));

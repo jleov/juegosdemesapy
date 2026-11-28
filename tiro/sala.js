@@ -770,6 +770,7 @@
         case 'settings': return this.setSettings(pid, m.s);
         case 'addBot': return this.addBot(pid);
         case 'removeBot': return this.removeBot(pid, m.id);
+        case 'rendirse': if (p.caido) { p.caido = null; p.sangro = true; p.alive = true; this.die(p, null, 'zombi', false); } return;
         case 'kick': return this.kick(pid, String(m.id || ''));
         case 'team': return this.setTeam(pid, String(m.id || pid), m.team);
         case 'prim': return this.setPrim(pid, m.w);

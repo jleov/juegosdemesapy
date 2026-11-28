@@ -1248,7 +1248,7 @@
     pintarElegir();
   }
   function pintarElegir() {
-    document.querySelectorAll('#mArmas [data-w]').forEach(b => b.classList.toggle('sel', b.dataset.w === yo.prim));
+    document.querySelectorAll('#mArmas [data-w], #cArmas [data-w]').forEach(b => b.classList.toggle('sel', b.dataset.w === yo.prim));
   }
   J.elegirArma = w => { if (!A[w] || w === 'pistola') return; yo.prim = w; store.set('tg_prim', w); C.send({ t: 'prim', w }); pintarElegir(); };
 
@@ -1298,7 +1298,8 @@
       const k = e.code;
       if (k === 'Tab') { e.preventDefault(); inp.tabla = true; tabla(); return; }
       // muerto: 1, 2, 3 o 4 elige el arma de la próxima vida
-      if (!yo.alive && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(k)) { const w = ['fusil', 'subfusil', 'escopeta', 'franco'][+k.slice(5) - 1]; const b = document.querySelector(`#mArmas [data-w="${w}"]`); if (b) b.click(); else J.elegirArma(w); return; }
+      if (yo.caido && k === 'KeyX') { C.send({ t: 'rendirse' }); return; }
+      if (!yo.alive && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(k)) { const w = ['fusil', 'subfusil', 'escopeta', 'franco'][+k.slice(5) - 1]; const b = document.querySelector(`${yo.caido ? '#cArmas' : '#mArmas'} [data-w="${w}"]`); if (b) b.click(); else J.elegirArma(w); return; }
       inp.keys.add(k);
       if (k === 'Space') { inp.jumpQ = true; e.preventDefault(); }
       if (k === 'KeyR') recargar();
@@ -1622,6 +1623,9 @@
   function caer() {
     yo.caido = { t0: performance.now() }; yo.alive = false; yo.deadAt = performance.now(); inp.fire = false; yo.curando = null; yo.tajo = null; usar(false);
     SFX.muero(); $('#caido').classList.remove('hidden'); $('#muerte').classList.add('hidden');
+    $('#cNota').textContent = esCamp() ? 'Así volvés en 15 s al lado de un compañero, en vez de esperar' : 'Igual volvés recién en la próxima oleada';
+    document.querySelectorAll('#cArmas [data-w]').forEach(b => b.classList.toggle('sel', b.dataset.w === yo.prim));
+    if (document.pointerLockElement) document.exitPointerLock();
   }
   function levantado() {
     yo.caido = null; yo.alive = true; $('#caido').classList.add('hidden');
