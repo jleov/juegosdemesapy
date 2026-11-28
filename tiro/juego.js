@@ -2203,7 +2203,7 @@
     gente.forEach((p, i) => {
       const g = muneco(p, 'campana'); scene.remove(g); grupo.add(g);
       const lado = (i - (gente.length - 1) / 2) * (E.sep || 1.3), px = gx - az * lado, pz = gz + ax * lado;
-      g.position.set(px, W.piso(M, px, pz, 1), pz); g.rotation.y = Math.atan2(ax, az);
+      g.position.set(px, W.piso(M, px, pz, 1), pz); g.rotation.y = Math.atan2(-ax, -az);   // los muñecos miran hacia -z
       if (g.userData.nom) g.userData.nom.visible = false; if (g.userData.haz) g.userData.haz.visible = noche;
       rs.push({ g, w: 0, alive: true, crouch: false, tiroT: 0, velS: 3, desde: g.position.clone(), hasta: [puerta[0] - az * lado * 0.4, puerta[1] + ax * lado * 0.4] });
     });
@@ -2228,7 +2228,7 @@
       // los vehículos abiertos (jeep, humvee, helicóptero): se los ve sentados adentro
       const as = c.V.asientos && c.V.asientos[i];
       if (as && c.t >= 2.8 + i * 0.12) {
-        if (!r.sentado) { r.sentado = true; veh.add(r.g); r.g.position.set(as[0], as[1], as[2]); r.g.rotation.set(0, as[3] ? as[3] * Math.PI / 2 : 0, 0); r.crouch = true; }
+        if (!r.sentado) { r.sentado = true; veh.add(r.g); r.g.position.set(as[0], as[1], as[2]); r.g.rotation.set(0, as[3] ? as[3] * Math.PI / 2 : Math.PI, 0); r.crouch = true; }
         if (r.g.userData.modelo) animar(r, 0, dt);
         return;
       }
