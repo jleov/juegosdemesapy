@@ -335,11 +335,11 @@
         { tipo: 'aguantar', seg: 90, zona: [0, -2, 13], txt: 'Aguanten cerca de la estación mientras el vagón se mueve', cp: [0, 0], z: { cada: 0.75, max: 18, corre: 0.45 }, horda: 8, abre: 'vagon' },
         { tipo: 'llegar', zona: [25, -24, 6], txt: '¡El paso está abierto! Crucen las vías', cp: [0, -2], z: { cada: 1.2, max: 14, corre: 0.5 } },
       ], fin: 'El vagón se aparta y la ruta queda libre. Más adelante, en Caacupé, alguien pide ayuda por radio.' },
-    { id: 4, n: 'El Asedio', lugar: 'Basílica de Caacupé', mapa: 'c_caacupe', inicio: [0, 32], noche: true, luna: 0.3, niebla: ['#0b1020', 8, 85], enemigos: '🧟 Hordas masivas',
+    { id: 4, n: 'El Asedio', lugar: 'Basílica de Caacupé', mapa: 'c_caacupe', inicio: [0, 32], balasX: 2.5, noche: true, luna: 0.3, niebla: ['#0b1020', 8, 85], enemigos: '🧟 Hordas masivas',
       historia: 'Un grupo de civiles se refugió dentro de la Basílica. Hay que organizar la defensa: dos cubren la explanada desde abajo y dos pueden subir a las torres de los costados con el francotirador, mientras se evacúa a la gente por la parte de atrás. Si los zombis rompen la puerta, todo está perdido.',
       fases: [
         { tipo: 'llegar', zona: [0, -6, 7], txt: 'Suban a la explanada de la Basílica', z: { cada: 2, max: 10 } },
-        { tipo: 'aguantar', seg: 150, puerta: [0, -10.8, 4200], txt: 'Defiendan la puerta mientras evacúan a la gente', cp: [0, -6], z: { cada: 0.6, max: 20, corre: 0.35 }, horda: 10 },
+        { tipo: 'aguantar', seg: 150, puerta: [0, -10.8, 4200], reabastece: 20, txt: 'Defiendan la puerta mientras evacúan a la gente', cp: [0, -6], z: { cada: 0.6, max: 20, corre: 0.35 }, horda: 10 },
         { tipo: 'llegar', zona: [30, -32, 6], txt: 'Salgan por atrás de la Basílica', cp: [0, -8], z: { cada: 1, max: 16, corre: 0.4 } },
       ], fin: 'La gente quedó a salvo. Por la radio interceptan una transmisión: la corporación quiere sacar muestras del virus hacia Brasil.' },
     { id: 5, n: 'Guerra en la Frontera', lugar: 'Puente de la Amistad · Ciudad del Este', mapa: 'c_cde', inicio: [-33, 33], enemigos: '⚔️ Guerra de 3 bandos: ustedes, mercenarios y zombis',
@@ -929,7 +929,7 @@
       if (!d) return;
       const N = NIVELES[c.nivel], cps = N.fases.map(f => f.cp);
       for (const tipo of TIPOS_I) {
-        for (let i = 0; i < CANT[d][tipo]; i++) {
+        for (let i = 0, n = Math.round(CANT[d][tipo] * (tipo === 'balas' && N.balasX ? N.balasX : 1)); i < n; i++) {
           let p;
           // la mitad cerca de los puntos de control (para poder seguir), el resto repartido
           if (i % 2 === 0) { const cp = cps[(i / 2) % cps.length | 0]; const q = this.libreCerca(cp[0] + (Math.random() - 0.5) * 10, cp[1] + (Math.random() - 0.5) * 10); p = [q[0], 0, q[1]]; }
@@ -957,7 +957,18 @@
       }
     };
     P.itemsTick = function () {
-      const c = this.camp;
+      const c = this.camp, f = c.f;
+      // desde adentro les alcanzan cajas de balas mientras defienden (si no hay ya un par tiradas cerca)
+      if (f && f.reabastece && this.difCamp() && c.estado === 'juego') {
+        const now = Date.now();
+        if (c.reabF !== c.fase) { c.reabF = c.fase; c.reabAt = now + f.reabastece * 1000; }
+        if (now >= c.reabAt) {
+          c.reabAt = now + f.reabastece * 1000;
+          const cp = f.cp; let cerca = 0;
+          for (const it of (c.items || new Map()).values()) if (it.tipo === 'balas' && Math.hypot(it.x - cp[0], it.z - cp[1]) < 9) cerca++;
+          if (cerca < 2) { const q = this.libreCerca(cp[0] + (Math.random() - 0.5) * 6, cp[1] + 1 + Math.random() * 3); this.nuevoItem('balas', q[0], q[1]); this.sys('📦 Desde la Basílica les alcanzan una caja de balas.'); }
+        }
+      }
       if (c.vuelven && c.vuelven.length) { const now = Date.now(); c.vuelven = c.vuelven.filter(v => { if (now < v.at) return true; this.nuevoItem(v.tipo, v.x, v.z, true); return false; }); }
       if (!c.items || !c.items.size) return;
       for (const p of this.players.values()) {

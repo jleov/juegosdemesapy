@@ -958,18 +958,21 @@
     const rel = Math.atan2(-dx, -dz) - cam.rotation.y;
     pasoSnd(vol, -Math.sin(rel) * Math.min(1, d / 3));
   }
-  function tiroSnd(w, vol) {
+  function tiroSnd(w, vol, lejos, pan) {
     if (!soundOn || !actx || vol < 0.02) return;
     try {
       const t = actx.currentTime, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+      // de lejos: más grave y apagado; y se escucha del costado de donde viene
+      const ap = lejos ? 1 / (1 + lejos / 12) : 1, sal = pan && actx.createStereoPanner ? actx.createStereoPanner() : null;
+      const dest = sal ? (sal.pan.value = pan, sal.connect(actx.destination), sal) : actx.destination;
       src.buffer = ruido();
       if (w === 'cuchillo') { raspa(0, 0.12, 4000, 1500, 0.18 * vol); return; }
       const cfg = { fusil: [1400, 0.12], escopeta: [700, 0.28], franco: [900, 0.45], pistola: [2000, 0.1], subfusil: [2400, 0.07] }[w] || [1200, 0.15];
-      f.type = 'lowpass'; f.frequency.setValueAtTime(cfg[0] * 2, t); f.frequency.exponentialRampToValueAtTime(cfg[0] / 3, t + cfg[1]);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(Math.max(200, cfg[0] * 2 * ap), t); f.frequency.exponentialRampToValueAtTime(Math.max(120, cfg[0] / 3 * ap), t + cfg[1]);
       g.gain.setValueAtTime(0.5 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + cfg[1]);
-      src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t); src.stop(t + cfg[1] + 0.05);
+      src.connect(f); f.connect(g); g.connect(dest); src.start(t); src.stop(t + cfg[1] + 0.05);
       const o = actx.createOscillator(), g2 = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-      g2.gain.setValueAtTime(0.35 * vol, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.14); o.connect(g2); g2.connect(actx.destination); o.start(t); o.stop(t + 0.16);
+      g2.gain.setValueAtTime(0.35 * vol * ap, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.14); o.connect(g2); g2.connect(dest); o.start(t); o.stop(t + 0.16);
     } catch (e) { }
   }
   // ruiditos de metal para recargar: golpe seco, clic, raspado del cerrojo
@@ -1177,7 +1180,9 @@
         const o = m.o;
         for (const e of m.e) { trazo(o, e); polvo(e, '#cfc6b0'); }
         const d = Math.hypot(o[0] - (yo.s ? yo.s.x : 0), o[2] - (yo.s ? yo.s.z : 0));
-        tiroSnd(m.w, 1 / (1 + d / 10));
+        const dd = Math.max(0, d - 6), vt = d > 90 ? 0 : 1 / (1 + Math.pow(dd / 8, 1.5));
+        const ang = Math.atan2(o[0] - (yo.s ? yo.s.x : 0), o[2] - (yo.s ? yo.s.z : 0)) - yo.ry - Math.PI;
+        tiroSnd(m.w, vt, d, Math.max(-0.85, Math.min(0.85, -Math.sin(ang))));
         r.fuego = 0.06; r.tiroT = 0.45;
         break;
       }
