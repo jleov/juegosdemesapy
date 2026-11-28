@@ -1113,7 +1113,8 @@
     for (const z of zombis.values()) scene.remove(z.g); zombis.clear(); yo.ola = null;
     limpiarTiros(); campLimpiar();
     if (visionNoche) visionNocturna(false);
-    yo.alive = false; inp.fire = false; inp.aim = false;
+    yo.alive = false; yo.caido = null; yo.curando = null; inp.fire = false; inp.aim = false; $('#caido').classList.add('hidden');
+    if (yo.s) Object.assign(yo.s, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
     if (document.pointerLockElement) document.exitPointerLock();
     $('#juego').classList.add('hidden'); $('#muerte').classList.add('hidden'); $('#pausa').classList.add('hidden');
     $('#feed').innerHTML = ''; $('#clog').innerHTML = '';
@@ -1188,6 +1189,7 @@
       }
       case 'kill': feedKill(m); break;
       case 'marca': nuevaMarca(m); break;
+      case 'pos': if (yo.s && yo.alive) { Object.assign(yo.s, { x: m.p[0], y: m.p[1], z: m.p[2], vx: 0, vy: 0, vz: 0 }); yo.bueno = null; } break;
       case 'dar': if (m.res) yo.res = Object.assign({}, m.res); aviso(m.txt, ''); if (m.recibe) { tono(880, 0, 0.06, 'triangle', 0.08); tono(1175, 0.07, 0.1, 'triangle', 0.08); } armaHUD(); break;
       case 'item': { if (m.res) yo.res = Object.assign({}, m.res); const t = { balas: ['📦 +1 cargador', 'para cada arma'], botiquin: ['💊 Botiquín guardado', 'Usalo con H (o 💊)'], granada: ['💣 +1 granada', ''], molotov: ['🔥 +1 molotov', ''] }[m.tipo] || ['+1', '']; aviso(t[0], t[1]); metal(0, 0.08, 1800, 900, 0.15, 3); tono(880, 0.05, 0.08, 'triangle', 0.08); armaHUD(); break; }
       case 'curado': yo.hp = m.hp; aviso('💊 +60 de vida', ''); tono(660, 0, 0.12, 'sine', 0.1); tono(990, 0.1, 0.2, 'sine', 0.1); break;

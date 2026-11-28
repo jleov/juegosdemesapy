@@ -449,6 +449,20 @@
       this.sys(`🎯 ${f.txt}`);
       if (f.aviso) this.sys('⚠️ ' + f.aviso);
     };
+    // al volver a una partida guardada: salta a la parte del nivel donde estaban
+    P.campSaltar = function (fase) {
+      const c = this.camp, N = NIVELES[c.nivel];
+      fase = Math.min(fase | 0, N.fases.length - 1);
+      if (fase <= 0 || N.fases.slice(0, fase + 1).some(f => f.tipo === 'escoltar' || f.defiende || f.paradas)) return false;
+      this.zombis.clear(); this.mercs = new Map(); this.proy = []; this.areas = [];
+      for (let i = 0; i < fase; i++) { const f = N.fases[i]; if (f.abre && W.abrir(this.M, f.abre)) this.all({ t: 'abrir', id: f.abre }); }
+      this.campFase(fase);
+      for (const p of this.players.values()) p.alive = false;
+      for (const p of this.players.values()) this.respawn(p, true);
+      this.broadcastState();
+      for (const p of this.players.values()) this.spawnMsg(p);
+      return true;
+    };
     P.campReintentar = function () {
       const c = this.camp, f = c.f;
       this.zombis.clear(); this.mercs = new Map(); this.proy = []; this.areas = [];

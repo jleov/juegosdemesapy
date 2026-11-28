@@ -137,7 +137,7 @@
     sendInitial(id) {
       const p = this.players.get(id); if (!p) return;
       this.to(id, this.stateFor(id));
-      if (this.phase === 'play' && p.alive) this.to(id, { t: 'spawn', id, p: [r2(p.x), r2(p.y), r2(p.z)], ry: r2(p.ry), w: p.w });
+      if (this.phase === 'play' && p.alive) this.to(id, { t: 'spawn', id, p: [r2(p.x), r2(p.y), r2(p.z)], ry: r2(p.ry), w: p.w, res: p.res || null });
     }
     guardar() {
       const now = Date.now(), fp = p => ({ token: p.token || null, name: p.name, avatar: p.avatar, skin: p.skin, prim: p.prim, bot: !!p.bot, team: p.team, k: p.k | 0, d: p.d | 0 });
@@ -145,7 +145,7 @@
         code: this.code, at: now, settings: Object.assign({}, this.settings), phase: this.phase,
         players: this.list().map(p => Object.assign(fp(p), { host: p.id === this.hostId })), idos: [...this.idos.values()].map(fp),
         score: Object.assign({}, this.score), resta: this.phase === 'play' ? Math.max(0, this.endAt - now) : 0,
-        ola: this.ola ? this.ola.n : 0, nivel: this.camp ? this.camp.nivel : null,
+        ola: this.ola ? this.ola.n : 0, nivel: this.camp ? this.camp.nivel : null, fase: this.camp ? this.camp.fase : 0,
         reg: this.reg ? { mode: this.reg.mode, lleva: now - this.reg.t0, desde: this.reg.desde, dif: this.reg.dif, map: this.reg.map } : null,
       };
     }
@@ -168,7 +168,8 @@
         if (this.settings.mode === 'zombis' && this.ola && g.ola > 1) this.ola.n = g.ola - 1;
         if (this.settings.mode === 'ffa' || this.settings.mode === 'equipos') { this.endAt = Date.now() + Math.max(30000, g.resta); this.score = g.score || this.score; }
         if (g.reg && this.reg) { this.reg.t0 = Date.now() - g.reg.lleva; this.reg.desde = g.reg.desde; }
-        this.sys('🔁 El anfitrión volvió: siguen desde donde estaban' + (this.settings.mode === 'campana' ? ' (desde el principio del nivel ' + ((g.nivel | 0) + 1) + ')' : '') + '. Los demás vuelven a entrar solos.');
+        const salto = this.camp && g.fase > 0 && this.campSaltar && this.campSaltar(g.fase | 0);
+        this.sys('🔁 El anfitrión volvió: siguen desde donde estaban' + (this.settings.mode === 'campana' ? (salto ? ' (nivel ' + ((g.nivel | 0) + 1) + ', desde el último punto de control)' : ' (desde el principio del nivel ' + ((g.nivel | 0) + 1) + ')') : '') + '. Los demás vuelven a entrar solos.');
       }
       this.broadcastState();
       return host;
@@ -662,6 +663,11 @@
       const [x, y, z] = m.p.map(Number);
       if (![x, y, z].every(Number.isFinite)) return;
       const S = this.M.S + 1;
+      if (Math.hypot(x - p.x, z - p.z) > 20 && !p.bot) {
+        const now = Date.now();
+        if (now - (p.corrT || 0) > 600) { p.corrT = now; this.to(pid, { t: 'pos', p: [r2(p.x), r2(p.y), r2(p.z)] }); }
+        return;
+      }
       p.x = Math.max(-S, Math.min(S, x)); p.y = Math.max(0, Math.min(20, y)); p.z = Math.max(-S, Math.min(S, z));
       p.ry = +m.ry || 0; p.rx = Math.max(-1.55, Math.min(1.55, +m.rx || 0));
       p.crouch = !!m.c; if (A[m.w] && (m.w === p.prim || m.w === 'pistola')) p.w = m.w;
