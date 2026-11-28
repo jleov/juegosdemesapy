@@ -403,6 +403,7 @@ body.tactil #chatF{bottom:auto;top:30%}
       <div class="nota" id="gNota"></div>
       <div class="ajuste"><span>Límite FPS</span><select id="sFpsLim"><option value="0">Sin límite</option><option value="60">60 FPS</option><option value="30">30 FPS (ahorra batería)</option></select></div>
       <label class="ajuste chk"><input type="checkbox" id="sFps"> <span>Mostrar los FPS (cuadros por segundo)</span></label>
+      <label class="ajuste chk pc-solo"><input type="checkbox" id="sPcFull"> <span>Pantalla completa al jugar (así <b>Ctrl + W</b> no cierra el juego sin querer)</span></label>
       <label class="ajuste chk"><input type="checkbox" id="sAimTog"> <span>La mira queda puesta con un clic (no hay que mantener)</span></label>
       <div class="row tactil-solo" style="margin-top:10px"><button class="btn-p" id="ctrlBtn" style="flex:1">🎮 Acomodar controles</button></div>
       <div id="kickBox" class="hidden"><div class="lbl" style="margin-top:10px">👑 Jugadores (sos el anfitrión)</div><div id="kickList"></div></div>
@@ -417,10 +418,10 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=30"></script>
-<script src="campana.js?v=30"></script>
-<script src="sala.js?v=30"></script>
-<script src="juego.js?v=30"></script>
+<script src="mundo.js?v=31"></script>
+<script src="campana.js?v=31"></script>
+<script src="sala.js?v=31"></script>
+<script src="juego.js?v=31"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -823,6 +824,7 @@ function horizontal() {
   const d = document.documentElement, trabar = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
   if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(trabar).catch(trabar); else trabar();
 }
+addEventListener('beforeunload', e => { if (S && S.phase === 'play' && Juego.activo() && !amObs) { e.preventDefault(); e.returnValue = ''; return ''; } });
 function salirHorizontal() {
   try { screen.orientation.unlock(); } catch (e) {}
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});

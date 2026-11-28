@@ -1249,7 +1249,15 @@
 
   // ================= controles =================
   function pausa(v) { $('#pausa').classList.toggle('hidden', !v); }
-  function bloquear() { if (!tactil() && ren && activo && !C.obs()) { try { const p = ren.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } } }
+  let pcCompleta = store.get('tg_pcfull', true);
+  const TECLAS_LOCK = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyN', 'KeyF', 'KeyG', 'KeyH', 'KeyB', 'KeyV', 'KeyC', 'Tab', 'Space', 'Digit1', 'Digit2'];
+  function teclado() { try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(TECLAS_LOCK).catch(() => { }); } catch (e) { } }
+  function bloquear() {
+    if (tactil() || !ren || !activo || C.obs()) return;
+    if (pcCompleta && !document.fullscreenElement && document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(teclado).catch(() => { }); } catch (e) { } }
+    else if (document.fullscreenElement) teclado();
+    try { const p = ren.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { }
+  }
   J.bloquear = bloquear;
   function chatAbierto() { return document.activeElement === $('#cin'); }
   function controles() {
@@ -1278,6 +1286,7 @@
     cv.addEventListener('wheel', e => { if (activo && document.pointerLockElement === cv) cambiar(); }, { passive: true });
     addEventListener('keydown', e => {
       if (!activo) return;
+      if ((e.ctrlKey || e.metaKey) && !chatAbierto() && e.code !== 'KeyC' && e.code !== 'KeyV') e.preventDefault();
       if (chatAbierto()) { if (e.key === 'Escape') { $('#cin').value = ''; $('#cin').blur(); bloquear(); } return; }
       if (e.key === 'Enter' || (e.key === 't' && document.pointerLockElement)) { e.preventDefault(); abrirChat(); return; }
       if (C.obs()) { if (e.key === 'ArrowRight' || e.key === ' ') mira++; if (e.key === 'ArrowLeft') mira--; if (e.key === 'Tab') { e.preventDefault(); inp.tabla = true; tabla(); } return; }
@@ -1313,6 +1322,7 @@
     $('#sFpsLim').value = String(fpsLim); $('#sFpsLim').onchange = e => { fpsLim = +e.target.value; store.set('tg_fpslim', fpsLim); };
     $('#sFps').checked = verFps; $('#sFps').onchange = e => { verFps = e.target.checked; store.set('tg_verfps', verFps); $('#fps').classList.toggle('hidden', !verFps); };
     $('#fps').classList.toggle('hidden', !verFps);
+    $('#sPcFull').checked = pcCompleta; $('#sPcFull').onchange = e => { pcCompleta = e.target.checked; store.set('tg_pcfull', pcCompleta); if (!pcCompleta && document.fullscreenElement && !tactil()) { try { navigator.keyboard && navigator.keyboard.unlock(); } catch (x) { } document.exitFullscreen().catch(() => { }); } };
     $('#sAimTog').checked = aimToggle; $('#sAimTog').onchange = e => { aimToggle = e.target.checked; store.set('tg_aimtog', aimToggle); };
     tactilCtl();
   }
