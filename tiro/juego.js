@@ -171,8 +171,8 @@
     mapaId = id; const M = W.mapa(id), cfg = CIELO[id] || M.cielo || CIELO.mercado;
     puertasB = {};
     // reflectores de algunos mapas (la fachada de la Basílica)
-    for (const [x, y, z, col, it, dist] of (M.luces || [])) { const l = new T.PointLight(col, it, dist, 1.5); l.position.set(x, y, z); mapGroup.add(l); }
     mapGroup = new T.Group();
+    for (const [x, y, z, col, it, dist] of (M.luces || [])) { const l = new T.PointLight(col, it, dist, 1.5); l.position.set(x, y, z); mapGroup.add(l); }
     scene.background = new T.Color(cfg[0]); scene.fog = new T.Fog(cfg[0], 45, 150);
     let ft; if (cfg[2] === 'estadio') ft = pisoEstadio(M); else { ft = tex(cfg[2]).clone(); ft.needsUpdate = true; ft.repeat.set(M.S, M.S); }
     const piso = new T.Mesh(new T.PlaneGeometry(2 * M.S + 2, 2 * M.S + 2), new T.MeshPhongMaterial({ color: cfg[1], map: ft, shininess: 4, specular: 0x0a0a0a }));
