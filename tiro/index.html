@@ -331,7 +331,7 @@ body.tactil #chatF{bottom:auto;top:30%}
         <form id="chatForm"><input id="chatIn" maxlength="120" placeholder="Escribí algo..." autocomplete="off"><button class="btn-p">➤</button></form></div>
       <div class="panel card ayuda">
         <b>Cómo se juega</b><br>
-        🖥️ <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverse · mouse apuntar · clic izquierdo tirar · clic derecho mira · <kbd>Espacio</kbd> saltar · <kbd>Shift</kbd> agacharse (corriendo, te deslizás) · <kbd>R</kbd> recargar · <kbd>Q</kbd>/<kbd>1</kbd>/<kbd>2</kbd> cambiar arma · <kbd>Tab</kbd> tabla · <kbd>Z</kbd> o rueda del mouse: marcar lugar o enemigo · en la campaña, al lado de un compañero: <kbd>Y</kbd> pasarle un cargador y <kbd>U</kbd> un botiquín · <kbd>Enter</kbd> chat · <kbd>Esc</kbd> ajustes · <kbd>F</kbd> linterna, <kbd>G</kbd> granada y <kbd>V</kbd> molotov (con zombis)<br>
+        🖥️ <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> moverse · mouse apuntar · clic izquierdo tirar · clic derecho mira · <kbd>Espacio</kbd> saltar · <kbd>Shift</kbd> agacharse (corriendo, te deslizás) · <kbd>R</kbd> recargar · <kbd>Q</kbd>/<kbd>1</kbd>/<kbd>2</kbd> cambiar arma · <kbd>Tab</kbd> tabla · <kbd>Z</kbd> o rueda del mouse: marcar lugar o enemigo · en la campaña, al lado de un compañero: <kbd>Y</kbd> pasarle un cargador y <kbd>U</kbd> un botiquín · <kbd>Enter</kbd> chat · <kbd>Esc</kbd> ajustes · <kbd>F</kbd> linterna, <kbd>G</kbd> granada y <kbd>V</kbd> molotov (con zombis) · <kbd>B</kbd> bazuca (si agarraste una, contra el jefe final)<br>
         📱 palanca a la izquierda para caminar, arrastrá a la derecha para mirar, y botones para tirar, apuntar, saltar y agacharte.<br>
         🎯 A la cabeza hace muchísimo más daño (3 a 4 veces más; el francotirador mata de un tiro). La vida se recupera sola si no te pegan un rato.<br>
         <small>Personajes y armas en 3D: <a href="https://quaternius.com/packs/toonshootergamekit.html" target="_blank" rel="noopener" style="color:inherit">Toon Shooter Game Kit de Quaternius</a> (CC0, uso libre). Zombis: Zombie Apocalypse Kit de Quaternius vía <a href="https://poly.pizza/bundle/Post-Apocolypse-Pack-jg0We8Clu0" target="_blank" rel="noopener" style="color:inherit">Poly Pizza</a> (CC0 y CC-BY 3.0). Objetos del laberinto y el estadio vía <a href="https://poly.pizza" target="_blank" rel="noopener" style="color:inherit">Poly Pizza</a>: Quaternius, Isa y Kay (CC0); arco, colectivo, portón y pelota de Poly by Google, lapacho de konta, ángel y torres de luz de Zsky, cantina de sirkitree y barreras de J-Toastie (CC-BY 3.0). Campaña Operación Yvy: modelos de Quaternius, Kenney y Kay (CC0, el jefe Teju Jagua es el Dragon Evolved de Quaternius) y de sirkitree, J-Toastie, Poly by Google, Zsky, S, Paul, Bruno, KolosStudios, Nicholas, Alex, madtrollstudio, Jeremy y Jason (CC-BY 3.0), vía Poly Pizza. Cuchillo Kabar de Pichuliru, granada y molotov de CreativeTrio (CC0); inyectable de J-Toastie, pastillas y venda de Poly by Google (CC-BY 3.0).</small>
@@ -371,7 +371,7 @@ body.tactil #chatF{bottom:auto;top:30%}
     <div id="palanca"><div id="bolita"></div></div>
     <div class="tb" data-b="fire">🔫</div><div class="tb" data-b="aim">🎯</div><div class="tb" data-b="jump">⬆️</div>
     <div class="tb" data-b="crouch">⬇️</div><div class="tb" data-b="reload">🔄</div><div class="tb" data-b="swap">🔁</div>
-    <div class="tb" data-b="tabla">📋</div><div class="tb" data-b="chat">💬</div><div class="tb" data-b="luz">🔦</div><div class="tb" data-b="granada">💣</div><div class="tb" data-b="molotov">🔥</div><div class="tb hidden" data-b="ruido">📢</div><div class="tb hidden" data-b="usar">✋</div><div class="tb hidden" data-b="curar">💊</div><div class="tb" data-b="marca">📍</div><div class="tb hidden" data-b="dar">🎁</div>
+    <div class="tb" data-b="tabla">📋</div><div class="tb" data-b="chat">💬</div><div class="tb" data-b="luz">🔦</div><div class="tb" data-b="granada">💣</div><div class="tb" data-b="molotov">🔥</div><div class="tb hidden" data-b="ruido">📢</div><div class="tb hidden" data-b="cohete">🚀</div><div class="tb hidden" data-b="usar">✋</div><div class="tb hidden" data-b="curar">💊</div><div class="tb" data-b="marca">📍</div><div class="tb hidden" data-b="dar">🎁</div>
   </div>
   <div id="editCtrl"></div>
   <div id="ePanel">
@@ -425,10 +425,10 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=40"></script>
-<script src="campana.js?v=40"></script>
-<script src="sala.js?v=40"></script>
-<script src="juego.js?v=40"></script>
+<script src="mundo.js?v=41"></script>
+<script src="campana.js?v=41"></script>
+<script src="sala.js?v=41"></script>
+<script src="juego.js?v=41"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -843,8 +843,8 @@ document.addEventListener('pointerdown', () => { if (tactil && document.body.cla
 // ---------- controles del celular: cada uno los acomoda a su manera (se guarda en el aparato) ----------
 // [lado l/r, distancia a ese borde, arriba t / abajo b, distancia, tamaño]
 const CT_DEF = { fire: ['r', 28, 'b', 110, 84], aim: ['r', 126, 'b', 150, 54], jump: ['r', 30, 'b', 24, 54], crouch: ['r', 96, 'b', 24, 54], reload: ['r', 126, 'b', 84, 54], swap: ['r', 162, 'b', 24, 54],
-  granada: ['r', 200, 'b', 110, 54], molotov: ['r', 200, 'b', 174, 54], ruido: ['r', 200, 'b', 238, 54], usar: ['r', 236, 'b', 24, 60], marca: ['r', 240, 'b', 92, 46], dar: ['l', 24, 't', 206, 46], curar: ['l', 24, 't', 150, 48], tabla: ['r', 14, 't', 60, 40], chat: ['r', 60, 't', 60, 40], luz: ['r', 106, 't', 60, 40], palanca: ['l', 40, 'b', 60, 110] };
-const CT_NOM = { fire: '🔫 disparar', aim: '🎯 apuntar', jump: '⬆️ saltar', crouch: '⬇️ agacharse', reload: '🔄 recargar', swap: '🔁 cambiar arma', granada: '💣 granada', molotov: '🔥 molotov', ruido: '📢 granada de ruido', usar: '✋ usar / activar', marca: '📍 marcar lugar o enemigo', dar: '🎁 pasar balas o botiquín', curar: '💊 botiquín', tabla: '📋 tabla', chat: '💬 chat', luz: '🔦 linterna', palanca: '🕹️ la palanca' };
+  granada: ['r', 200, 'b', 110, 54], molotov: ['r', 200, 'b', 174, 54], ruido: ['r', 200, 'b', 238, 54], cohete: ['r', 264, 'b', 160, 58], usar: ['r', 236, 'b', 24, 60], marca: ['r', 240, 'b', 92, 46], dar: ['l', 24, 't', 206, 46], curar: ['l', 24, 't', 150, 48], tabla: ['r', 14, 't', 60, 40], chat: ['r', 60, 't', 60, 40], luz: ['r', 106, 't', 60, 40], palanca: ['l', 40, 'b', 60, 110] };
+const CT_NOM = { fire: '🔫 disparar', aim: '🎯 apuntar', jump: '⬆️ saltar', crouch: '⬇️ agacharse', reload: '🔄 recargar', swap: '🔁 cambiar arma', granada: '💣 granada', molotov: '🔥 molotov', ruido: '📢 granada de ruido', cohete: '🚀 bazuca', usar: '✋ usar / activar', marca: '📍 marcar lugar o enemigo', dar: '🎁 pasar balas o botiquín', curar: '💊 botiquín', tabla: '📋 tabla', chat: '💬 chat', luz: '🔦 linterna', palanca: '🕹️ la palanca' };
 let CT = {}; try { CT = JSON.parse(localStorage.getItem('tiro_ctrl') || '{}') || {}; } catch (e) {}
 const ctEl = id => id === 'palanca' ? $('#palanca') : document.querySelector('#tctl [data-b="' + id + '"]');
 function ctAplicar() {

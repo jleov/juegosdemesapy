@@ -674,7 +674,7 @@
   const esZombi = id => typeof id === 'string' && zombis.has(id);
 
   // ================= granadas, molotov y ácido =================
-  const PROY = ['granada', 'molotov', 'acido', 'ruido', 'humo'];
+  const PROY = ['granada', 'molotov', 'acido', 'ruido', 'humo', 'cohete'];
   const proys = new Map(), areas = [], humos = [];
   let geoG = null;
   function proyNuevo(tipo) {
@@ -683,6 +683,16 @@
     const glp = (tipo === 'granada' || tipo === 'molotov') && GLBP['item_' + tipo];
     if (glp) { const m = glp.scene.clone(true), c = glp.caja, sz = c.getSize(new T.Vector3()), ce = c.getCenter(new T.Vector3()), k = (tipo === 'granada' ? 0.2 : 0.34) / sz.y; m.scale.setScalar(k); m.position.set(-ce.x * k, -ce.y * k, -ce.z * k); g.add(m); if (tipo === 'molotov') { const llama = new T.Sprite(new T.SpriteMaterial({ map: brillo('#ffb040'), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); llama.scale.set(0.35, 0.35, 1); llama.position.y = 0.2; g.add(llama); } }
     else if (tipo === 'granada') { g.add(new T.Mesh(geoG.esfera, new T.MeshPhongMaterial({ color: '#3d4a2a' }))); g.children[0].scale.setScalar(0.1); }
+    else if (tipo === 'cohete') {
+      const c = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.6, 8), new T.MeshPhongMaterial({ color: '#4d5a32' })); c.rotation.x = Math.PI / 2; g.add(c);
+      const pu = new T.Mesh(new T.ConeGeometry(0.06, 0.18, 8), new T.MeshPhongMaterial({ color: '#8a2a1a' })); pu.rotation.x = -Math.PI / 2; pu.position.z = -0.38; g.add(pu);
+      const ll = new T.Sprite(new T.SpriteMaterial({ map: brillo('#ffa030'), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); ll.scale.set(0.7, 0.7, 1); ll.position.z = 0.4; g.add(ll);
+    }
+    else if (tipo === 'bazuca') {
+      const m = new T.MeshPhongMaterial({ color: '#4d5a32' }), t = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 1.1, 10), m); t.rotation.z = Math.PI / 2; g.add(t);
+      const b = new T.Mesh(new T.CylinderGeometry(0.12, 0.09, 0.2, 10), m); b.rotation.z = Math.PI / 2; b.position.x = 0.6; g.add(b);
+      const e = new T.Mesh(new T.BoxGeometry(0.08, 0.2, 0.06), new T.MeshPhongMaterial({ color: '#222' })); e.position.set(-0.1, -0.15, 0); g.add(e);
+    }
     else if (tipo === 'molotov') {
       const b = new T.Mesh(geoG.botella, new T.MeshPhongMaterial({ color: '#6b3d12', transparent: true, opacity: 0.85 })); g.add(b);
       const llama = new T.Sprite(new T.SpriteMaterial({ map: brillo('#ffb040'), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); llama.scale.set(0.35, 0.35, 1); llama.position.y = 0.2; g.add(llama);
@@ -717,7 +727,8 @@
     const k = Math.min(1, dt * 14);
     for (const p of proys.values()) {
       p.g.position.x += (p.obj[0] - p.g.position.x) * k; p.g.position.y += (p.obj[1] - p.g.position.y) * k; p.g.position.z += (p.obj[2] - p.g.position.z) * k;
-      p.g.rotation.x += dt * 9; p.g.rotation.z += dt * 6;
+      if (p.tipo === 'cohete') { const dx = p.obj[0] - p.g.position.x, dy = p.obj[1] - p.g.position.y, dz = p.obj[2] - p.g.position.z; if (dx * dx + dy * dy + dz * dz > 1e-4) p.g.lookAt(p.g.position.x - dx, p.g.position.y - dy, p.g.position.z - dz); if (Math.random() < dt * 40) humoNegro(p.g.position.x, p.g.position.y, p.g.position.z); }
+      else { p.g.rotation.x += dt * 9; p.g.rotation.z += dt * 6; }
     }
     // fuegos y charcos de ácido
     let fuegoCerca = null, fd = 1e9;
@@ -819,7 +830,8 @@
   // tirar (G granada, V molotov)
   function lanzar(tipo) {
     const S = C.S(); if (!S || (S.settings.mode !== 'zombis' && S.settings.mode !== 'campana') || !yo.alive) return;
-    const me = S.players.find(p => p.id === C.me()); if (!me || (tipo === 'granada' ? me.gr : tipo === 'ruido' ? me.ru : me.mo) <= 0) return;
+    const me = S.players.find(p => p.id === C.me()); if (!me || (tipo === 'granada' ? me.gr : tipo === 'ruido' ? me.ru : tipo === 'cohete' ? me.co : me.mo) <= 0) return;
+    if (tipo === 'cohete') { boomSnd(0.25); raspa(0, 0.5, 900, 200, 0.4); yo.kick = (yo.kick || 0) + 0.25; yo.temblor = Math.max(yo.temblor || 0, 0.15); }
     C.send({ t: 'lanza', tipo, d: W.dir(yo.ry, yo.rx).map(v => Math.round(v * 1000) / 1000) });
     yo.cambioT = 0.35; raspa(0, 0.2, 400, 1600, 0.25);
   }
@@ -834,6 +846,8 @@
     document.querySelectorAll('[data-b="usar"]').forEach(b => b.classList.toggle('hidden', !z));
     document.querySelectorAll('[data-b="curar"]').forEach(b => b.classList.toggle('hidden', !(me && me.lim)));
     if (z && me && me.lim) el.textContent += `   💊 ${me.bq | 0}`;
+    if (z && me && me.co > 0) el.textContent += `   🚀 ${me.co} (B)`;
+    document.querySelectorAll('[data-b="cohete"]').forEach(b => b.classList.toggle('hidden', !(z && me && me.co > 0)));
   }
   function limpiarTiros() {
     for (const p of proys.values()) scene.remove(p.g); proys.clear();
@@ -1191,7 +1205,7 @@
       case 'marca': nuevaMarca(m); break;
       case 'pos': if (yo.s && yo.alive) { Object.assign(yo.s, { x: m.p[0], y: m.p[1], z: m.p[2], vx: 0, vy: 0, vz: 0 }); yo.bueno = null; } break;
       case 'dar': if (m.res) yo.res = Object.assign({}, m.res); aviso(m.txt, ''); if (m.recibe) { tono(880, 0, 0.06, 'triangle', 0.08); tono(1175, 0.07, 0.1, 'triangle', 0.08); } armaHUD(); break;
-      case 'item': { if (m.res) yo.res = Object.assign({}, m.res); const t = { balas: ['📦 +1 cargador', 'para cada arma'], botiquin: ['💊 Botiquín guardado', 'Usalo con H (o 💊)'], granada: ['💣 +1 granada', ''], molotov: ['🔥 +1 molotov', ''] }[m.tipo] || ['+1', '']; aviso(t[0], t[1]); metal(0, 0.08, 1800, 900, 0.15, 3); tono(880, 0.05, 0.08, 'triangle', 0.08); armaHUD(); break; }
+      case 'item': { if (m.res) yo.res = Object.assign({}, m.res); const t = { balas: ['📦 +1 cargador', 'para cada arma'], botiquin: ['💊 Botiquín guardado', 'Usalo con H (o 💊)'], granada: ['💣 +1 granada', ''], molotov: ['🔥 +1 molotov', ''], bazuca: ['🚀 ¡Agarraste una bazuca!', (tactil() ? 'Tocá 🚀' : 'Apretá B') + ' para tirar un cohete (tenés 2). Mejor cuando el jefe está al descubierto'] }[m.tipo] || ['+1', '']; aviso(t[0], t[1]); metal(0, 0.08, 1800, 900, 0.15, 3); tono(880, 0.05, 0.08, 'triangle', 0.08); armaHUD(); break; }
       case 'curado': yo.hp = m.hp; aviso('💊 +60 de vida', ''); tono(660, 0, 0.12, 'sine', 0.1); tono(990, 0.1, 0.2, 'sine', 0.1); break;
       case 'cnivel': case 'cfase': case 'cfin': case 'cfalla': case 'cpunto': case 'abrir': case 'jefe': case 'final': J.campMsg(m); break;
       case 'ola': if (m.n) { aviso('🧟 ¡Oleada ' + m.n + '!', 'Vienen zombis...'); SFX.aparece(); } else if (m.fin) aviso('✅ ¡Pasaron la oleada ' + m.fin + '!', 'Respiren: la próxima en 8 segundos'); break;
@@ -1223,7 +1237,7 @@
     return S.settings.mode === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : CAMIS_TXT[p.col % CAMIS_TXT.length];
   }
   function feedKill(m) {
-    const me = C.me(), w = { zombi: { ico: '🧟' }, granada: { ico: '💣' }, molotov: { ico: '🔥' }, acido: { ico: '🧪' }, hack: { ico: '✋🔧' }, explosivo: { ico: '💥' }, derrumbe: { ico: '🪨' } }[m.w] || A[m.w] || A.fusil;
+    const me = C.me(), w = { zombi: { ico: '🧟' }, granada: { ico: '💣' }, molotov: { ico: '🔥' }, cohete: { ico: '🚀' }, acido: { ico: '🧪' }, hack: { ico: '✋🔧' }, explosivo: { ico: '💥' }, derrumbe: { ico: '🪨' } }[m.w] || A[m.w] || A.fusil;
     const d = document.createElement('div'); d.className = 'fk' + (m.a === me || m.v === me ? ' mio' : '');
     d.innerHTML = m.a && m.a !== m.v ? `<b style="color:${colorDe(m.a)}">${esc(nombre(m.a, m.an))}</b> <span>${w.ico}${m.h ? '🎯' : ''}</span> <b style="color:${colorDe(m.v)}">${esc(nombre(m.v, m.vn))}</b>` : `💀 <b>${esc(nombre(m.v))}</b>`;
     const f = $('#feed'); f.prepend(d); while (f.children.length > 5) f.lastChild.remove();
@@ -1310,6 +1324,7 @@
       if (k === 'KeyR') recargar();
       if (k === 'KeyF' && noche) J.linterna();
       if (k === 'KeyG') lanzar('granada');
+      if (k === 'KeyB') lanzar('cohete');
       if (k === 'KeyB') lanzar('ruido');
       if (k === 'KeyH') J.curar();
       if (k === 'KeyE') usar(true);
@@ -1374,7 +1389,7 @@
           else if (b === 'tabla') { inp.tabla = !inp.tabla; tabla(); }
           else if (b === 'chat') abrirChat();
           else if (b === 'luz') { if (noche) J.linterna(); }
-          else if (b === 'granada' || b === 'molotov' || b === 'ruido') lanzar(b);
+          else if (b === 'granada' || b === 'molotov' || b === 'ruido' || b === 'cohete') lanzar(b);
           else if (b === 'usar') usar(true);
           else if (b === 'marca') marcar();
           else if (b === 'dar') darMenu();
@@ -1948,6 +1963,7 @@
       if (f.puerta) L.push([f.puerta[0], 3, f.puerta[1], '⛪', campC[6] + '%']);
       if (campK && (f.tipo === 'escoltar' || f.defiende)) L.push([campK[0], 3.4, campK[1], '🚚', campK[3] + '%']);
       if (f.tipo === 'matar') for (const r of mercs.values()) if (r.alive && r.tipo === 'torreta' && r.cur) L.push([r.cur.x, r.cur.y + 1.5, r.cur.z, '🔧', '']);
+      for (const it of items.values()) if (it.tipo === 'bazuca') L.push([it.g.position.x, it.y + 1.2, it.g.position.z, '🚀', 'bazuca']);
     }
     while (cont.children.length < L.length) { const d = document.createElement('div'); d.className = 'marca'; cont.appendChild(d); }
     const W2 = innerWidth, H2 = innerHeight, v = new T.Vector3();
@@ -2064,7 +2080,7 @@
     else if (tipo === 'balas') { const b = new T.Mesh(new T.BoxGeometry(0.55, 0.3, 0.32), itemGeo.caja); b.position.y = 0.15; g.add(b); const f = new T.Mesh(new T.BoxGeometry(0.56, 0.06, 0.33), itemGeo.fr); f.position.y = 0.2; g.add(f); }
     else if (tipo === 'botiquin') { const b = new T.Mesh(new T.BoxGeometry(0.5, 0.32, 0.36), itemGeo.cruz); b.position.y = 0.16; g.add(b); }
     else { const p = proyNuevo(tipo); scene.remove(p); p.scale.setScalar(1.6); p.position.y = 0.2; g.add(p); }
-    const brillo2 = new T.Sprite(new T.SpriteMaterial({ map: brillo(tipo === 'botiquin' ? '#ff6a6a' : tipo === 'balas' ? '#ffe070' : '#ffb040'), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
+    const brillo2 = new T.Sprite(new T.SpriteMaterial({ map: brillo(tipo === 'botiquin' ? '#ff6a6a' : tipo === 'balas' ? '#ffe070' : tipo === 'bazuca' ? '#7dff6a' : '#ffb040'), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
     brillo2.scale.set(1.3, 1.3, 1); brillo2.position.y = 0.25; g.add(brillo2);
     scene.add(g); return g;
   }

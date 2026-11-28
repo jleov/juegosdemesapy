@@ -382,7 +382,8 @@
       fases: [
         { tipo: 'matar', txt: 'Venzan al comandante, su guardia y las torretas (✋ desactiva las torretas)', m: [['comandante', 0, 6], ['merc', -7, 9], ['merc', 7, 9], ['escudo', -3, 3], ['escudo', 3, 3], ['torreta', -10, 10, 1], ['torreta', 10, 10, 1], ['merc', -24, 8], ['merc', 24, 8]], abre: 'compuerta' },
         { tipo: 'jefe', txt: 'Su piel es antibalas: activen DOS consolas a la vez (válvulas de agua helada o descargas) para dejar al descubierto su punto débil', cp: [0, 4], jefe: [0, -18], aviso: '¡El comandante se inyectó la cepa original! Es el Proyecto Teju Jagua.',
-          puntos: [[-26, -10.4, 'valvula'], [26, -10.4, 'valvula'], [-22, -26.4, 'tablero'], [22, -26.4, 'tablero']], seg: 2, z: { cada: 2.6, max: 8 } },
+          puntos: [[-26, -10.4, 'valvula'], [26, -10.4, 'valvula'], [-22, -26.4, 'tablero'], [22, -26.4, 'tablero']], seg: 2, z: { cada: 2.6, max: 8 },
+          bazucas: [[-31, -4], [31, -4], [-13, -31], [13, -31]], bazucaCada: 40 },
         { tipo: 'escapar', seg: 120, zona: [0, -32, 3.2], txt: '¡Autodestrucción! Corran al ascensor de emergencia', cp: [0, -10], z: { cada: 0.8, max: 16, corre: 0.55 }, aviso: '¡Se activó la autodestrucción del búnker! Tienen 2 minutos.' },
       ], fin: '' },
   ];
@@ -422,7 +423,7 @@
       this.zombis.clear(); this.mercs = new Map(); this.proy = []; this.areas = []; this.ola = null;
       this.camp = { items: new Map(), iVer: 0, nivel, fase: -1, estado: 'juego', gracia: Date.now() + 7000, zT: 2, refT: 0, ruido: 0, puntos: [], camion: null, puerta: null, jefe: null, hasta: 0, prog: 0, refN: 0 };
       this.all({ t: 'cnivel', n: nivel });
-      for (const p of this.players.values()) this.respawn(p, true);
+      for (const p of this.players.values()) { p.cohetes = 0; this.respawn(p, true); }
       this.campItems();
       this.campFase(0);
       this.broadcastState();
@@ -444,6 +445,13 @@
       c.guardado = c.camion ? { x: c.camion.x, z: c.camion.z, hp: c.camion.hp } : null;
       if (f.m) f.m.forEach(([t, x, z, y]) => this.nuevoMerc(t, x, z, y || 0, i));
       if (f.jefe) this.nuevoJefe(f.jefe[0], f.jefe[1]);
+      if (f.bazucas) {
+        // dos bazucas en dos rincones al azar; las demás aparecen de a una cada tanto
+        const L = f.bazucas.slice().sort(() => Math.random() - 0.5).slice(0, 2);
+        L.forEach(([x, z]) => { const q = this.libreCerca(x, z); this.nuevoItem('bazuca', q[0], q[1], true); });
+        c.bazT = Date.now() + f.bazucaCada * 1000;
+        setTimeout(() => this.camp === c && c.fase === i && this.sys('🚀 Hay bazucas escondidas en los rincones de la caverna. Con un cohete le sacan mucha vida, y al descubierto mucho más.'), 4000);
+      }
       if (f.horda) for (let k = 0; k < f.horda; k++) this.campZombi(f.z || {});
       this.all({ t: 'cfase', n: c.nivel, f: i });
       this.sys(`🎯 ${f.txt}`);
@@ -929,8 +937,8 @@
     //         la vida no se cura sola: hay que encontrar botiquines
     // difícil: igual, pero con muy pocas cosas en el suelo; sin balas queda el cuchillo
     const KIT = { normal: { prim: 1, pis: 1, gr: 1, mo: 0, bq: 1 }, dificil: { prim: 0, pis: 0, gr: 0, mo: 0, bq: 0 } };
-    const CANT = { normal: { balas: 13, botiquin: 5, granada: 4, molotov: 3 }, dificil: { balas: 6, botiquin: 2, granada: 1, molotov: 1 } };
-    const TIPOS_I = ['balas', 'botiquin', 'granada', 'molotov'];
+    const CANT = { normal: { balas: 13, botiquin: 5, granada: 4, molotov: 3, bazuca: 0 }, dificil: { balas: 6, botiquin: 2, granada: 1, molotov: 1, bazuca: 0 } };
+    const TIPOS_I = ['balas', 'botiquin', 'granada', 'molotov', 'bazuca'];
     P.difCamp = function () { return this.camp && this.settings.dif && this.settings.dif !== 'facil' ? this.settings.dif : null; };
     P.campKit = function (p) {
       const d = this.difCamp(); if (!d || p.bot) { p.res = null; p.botiq = 0; return; }
@@ -983,11 +991,17 @@
           if (cerca < 2) { const q = this.libreCerca(cp[0] + (Math.random() - 0.5) * 6, cp[1] + 1 + Math.random() * 3); this.nuevoItem('balas', q[0], q[1]); this.sys('📦 Desde la Basílica les alcanzan una caja de balas.'); }
         }
       }
+      if (f && f.bazucas && c.estado === 'juego') {
+        const now = Date.now(), hay = [...(c.items || new Map()).values()].some(it => it.tipo === 'bazuca'), tienen = [...this.players.values()].some(p => (p.cohetes | 0) > 0);
+        if (hay || tienen) c.bazT = Math.max(c.bazT || 0, now + f.bazucaCada * 1000);
+        else if (now >= (c.bazT || 0)) { c.bazT = now + f.bazucaCada * 1000; const b = f.bazucas[(Math.random() * f.bazucas.length) | 0], q = this.libreCerca(b[0], b[1]); this.nuevoItem('bazuca', q[0], q[1], true); this.sys('🚀 Apareció otra bazuca en un rincón de la caverna.'); }
+      }
       if (c.vuelven && c.vuelven.length) { const now = Date.now(); c.vuelven = c.vuelven.filter(v => { if (now < v.at) return true; this.nuevoItem(v.tipo, v.x, v.z, true); return false; }); }
       if (!c.items || !c.items.size) return;
       for (const p of this.players.values()) {
-        if (!p.alive || p.bot || !p.res) continue;
+        if (!p.alive || p.bot) continue;
         for (const it of c.items.values()) {
+          if (!p.res && it.tipo !== 'bazuca') continue;
           if (Math.hypot(it.x - p.x, it.z - p.z) > 1.4 || Math.abs(it.y - p.y) > 1.6) continue;
           let ok = false;
           if (it.tipo === 'balas') {
@@ -995,6 +1009,7 @@
           } else if (it.tipo === 'botiquin') { if ((p.botiq | 0) < 2) { p.botiq = (p.botiq | 0) + 1; ok = true; } }
           else if (it.tipo === 'granada') { if ((p.granadas | 0) < 3) { p.granadas++; ok = true; } }
           else if (it.tipo === 'molotov') { if ((p.molotov | 0) < 3) { p.molotov++; ok = true; } }
+          else if (it.tipo === 'bazuca') { if ((p.cohetes | 0) < 2) { p.cohetes = 2; ok = true; this.sys('🚀 ' + p.name + ' agarró una bazuca'); } }
           if (!ok) continue;
           c.items.delete(it.id); c.iVer++;
           if (it.fijo && it.tipo === 'balas' && this.difCamp() === 'normal') (c.vuelven = c.vuelven || []).push({ tipo: 'balas', x: it.x, z: it.z, at: Date.now() + 120000 });
@@ -1080,5 +1095,5 @@
     };
   }
 
-  G.TiroCampana = { NIVELES, MT, TIPOS_M, TIPOS_I: ['balas', 'botiquin', 'granada', 'molotov'], instalar };
+  G.TiroCampana = { NIVELES, MT, TIPOS_M, TIPOS_I: ['balas', 'botiquin', 'granada', 'molotov', 'bazuca'], instalar };
 })(typeof window !== 'undefined' ? window : globalThis);

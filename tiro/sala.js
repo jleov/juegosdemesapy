@@ -30,7 +30,7 @@
   const TIPOS_Z = ['zombi', 'gordo', 'brazo', 'medio', 'explosivo', 'teju'];
   const MAX_Z = 16;
   const PG = 18;   // gravedad de lo que se tira (granadas, molotov, ácido)
-  const PROY = ['granada', 'molotov', 'acido', 'ruido', 'humo'];
+  const PROY = ['granada', 'molotov', 'acido', 'ruido', 'humo', 'cohete'];
   // punto adentro de una caja del mapa
   function dentro(M, x, y, z) {
     const B = M.boxes;
@@ -64,7 +64,7 @@
       const now = Date.now();
       return {
         t: 'state', me: id, code: this.code, phase: this.phase, hostId: this.hostId, settings: this.settings,
-        players: this.list().map(p => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot, team: p.team, col: p.col, k: p.k, d: p.d, connected: !!p.bot || p.connected, voice: !!p.voice, prim: p.prim, skin: p.skin, gr: p.granadas | 0, mo: p.molotov | 0, ru: p.ruidos | 0, bq: p.botiq | 0, lim: !!p.res })),
+        players: this.list().map(p => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot, team: p.team, col: p.col, k: p.k, d: p.d, connected: !!p.bot || p.connected, voice: !!p.voice, prim: p.prim, skin: p.skin, gr: p.granadas | 0, mo: p.molotov | 0, co: p.cohetes | 0, ru: p.ruidos | 0, bq: p.botiq | 0, lim: !!p.res })),
         remaining: this.phase === 'play' ? Math.max(0, this.endAt - now) : 0, ola: this.ola ? { n: this.ola.n, quedan: this.ola.quedan + this.zVivos() } : null, score: this.score, ranking: this.ranking, winner: this.winner,
         maps: W.MAPA_IDS.map(k => [k, W.mapa(k).n]),
         camp: this.camp ? { n: this.camp.nivel, ab: (this.M.abiertas || []).slice() } : null,
@@ -326,9 +326,10 @@
         if (!t.alive) return;
         let bl = false;
         // Teju Jagua: casi antibalas, salvo cuando queda al descubierto
-        if (t.tipo === 'teju') { if (now < t.expHasta) v *= head ? 1.8 : 1; else { v *= 0.04; bl = true; } }
+        if (t.tipo === 'teju' && w === 'cohete') { if (now < t.expHasta) v *= 1.5; else { v *= 0.4; bl = true; } }
+        else if (t.tipo === 'teju') { if (now < t.expHasta) v *= head ? 1.8 : 1; else { v *= 0.04; bl = true; } }
         // mercenario con escudo: de frente casi no le entra
-        if (t.merc && t.tipo === 'escudo' && a && w !== 'granada' && w !== 'molotov') {
+        if (t.merc && t.tipo === 'escudo' && a && w !== 'granada' && w !== 'molotov' && w !== 'cohete') {
           const f = W.dir(t.ry, 0), dx = a.x - t.x, dz = a.z - t.z, L = Math.hypot(dx, dz) || 1;
           if ((f[0] * dx + f[2] * dz) / L > 0.45) { v *= head && !t.crouch ? 0.6 : 0.1; bl = true; }
         }
@@ -561,12 +562,16 @@
       this.proy.push({ id: 'p' + (++this.pc), tipo, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], t: 0, dueno });
     }
     tirar(p, m) {   // un jugador tira una granada o un molotov
-      if (!(this.ola || this.camp) || !p.alive || (m.tipo !== 'granada' && m.tipo !== 'molotov' && m.tipo !== 'ruido')) return;
-      const k = m.tipo === 'granada' ? 'granadas' : m.tipo === 'ruido' ? 'ruidos' : 'molotov';
+      if (!(this.ola || this.camp) || !p.alive || (m.tipo !== 'granada' && m.tipo !== 'molotov' && m.tipo !== 'ruido' && m.tipo !== 'cohete')) return;
+      const k = m.tipo === 'granada' ? 'granadas' : m.tipo === 'ruido' ? 'ruidos' : m.tipo === 'cohete' ? 'cohetes' : 'molotov';
       if ((p[k] | 0) <= 0) return;
       let d = Array.isArray(m.d) ? m.d.slice(0, 3).map(Number) : W.dir(p.ry, p.rx);
       const L = Math.hypot(d[0], d[1], d[2]); if (!(L > 0)) return; d = d.map(v => v / L);
       p[k]--;
+      if (m.tipo === 'cohete') {
+        this.lanzar('cohete', [p.x + d[0] * 0.6, p.y + 1.45 + d[1] * 0.6, p.z + d[2] * 0.6], [d[0] * 34, d[1] * 34, d[2] * 34], p);
+        this.all({ t: 'tira', id: p.id, tipo: 'cohete' }); this.broadcastState(); return;
+      }
       const vel = m.tipo === 'granada' ? 15 : 14;
       this.lanzar(m.tipo, [p.x + d[0] * 0.4, p.y + 1.45, p.z + d[2] * 0.4], [d[0] * vel, d[1] * vel + 2.5, d[2] * vel], p);
       this.all({ t: 'tira', id: p.id, tipo: m.tipo });
@@ -576,6 +581,7 @@
       const M = this.M;
       for (let i = this.proy.length - 1; i >= 0; i--) {
         const p = this.proy[i]; p.t += dt; let pego = false;
+        if (p.tipo === 'cohete') { if (this.coheteTick(p, dt) || p.t > 3) { this.explotaCohete(p); this.proy.splice(i, 1); } continue; }
         const N = 4, h = dt / N;
         for (let k = 0; k < N; k++) {
           p.vy -= PG * h;
@@ -589,6 +595,26 @@
         if (p.tipo === 'granada') { if (p.t >= 2.2) { this.explotar(p); this.proy.splice(i, 1); } }
         else if (pego || p.t > 6) { if (p.tipo !== 'humo' || p.t > 1.2 || p.vy * p.vy < 4) { this.area(p.tipo === 'molotov' ? 'fuego' : p.tipo, p, now); this.proy.splice(i, 1); } }
       }
+    }
+    coheteTick(p, dt) {
+      const M = this.M, N = 6, h = dt / N;
+      for (let k = 0; k < N; k++) {
+        const nx = p.x + p.vx * h, ny = p.y + p.vy * h, nz = p.z + p.vz * h;
+        if (ny <= 0.05 || dentro(M, nx, ny, nz)) return true;
+        p.x = nx; p.y = ny; p.z = nz;
+        for (const z of this.zombis.values()) if (z.alive && Math.hypot(z.x - p.x, z.z - p.z) < (z.ancho || 0.45) + 0.35 && p.y > z.y - 0.2 && p.y < z.y + (z.alto || 1.9)) return true;
+        if (this.mercs) for (const m of this.mercs.values()) if (m.alive && Math.hypot(m.x - p.x, m.z - p.z) < 0.8 && p.y > m.y - 0.2 && p.y < m.y + 2) return true;
+      }
+      return false;
+    }
+    explotaCohete(p) {
+      this.all({ t: 'boom', x: r2(p.x), y: r2(p.y), z: r2(p.z), grande: 1 });
+      for (const z of this.zombis.values()) {
+        if (!z.alive) continue;
+        const d = Math.max(0, Math.hypot(z.x - p.x, z.z - p.z) - (z.ancho || 0.45)), dy = p.y < z.y ? z.y - p.y : p.y > z.y + (z.alto || 1.9) ? p.y - z.y - (z.alto || 1.9) : 0, D = Math.hypot(d, dy);
+        if (D < 5.5) this.hurt(z, z.tipo === 'teju' ? 700 * (1 - D / 11) : 120 + 380 * (1 - D / 5.5), p.dueno, false, 'cohete');
+      }
+      if (this.mercs) for (const m of this.mercs.values()) { if (!m.alive) continue; const d = Math.hypot(m.x - p.x, m.y + 0.9 - p.y, m.z - p.z); if (d < 5.5) this.hurt(m, 100 + 320 * (1 - d / 5.5), p.dueno, false, 'cohete'); }
     }
     explotar(p) {
       this.all({ t: 'boom', x: r2(p.x), y: r2(p.y), z: r2(p.z) });
