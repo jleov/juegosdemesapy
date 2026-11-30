@@ -1,11 +1,11 @@
 {
-  "version": 7,
-  "zip": "deckcelu-7.zip",
-  "zipSha": "38c068d253f37ac71b048d3b48d78fe9c427b2bff3a1834ad38bc74d09026471",
+  "version": 8,
+  "zip": "deckcelu-8.zip",
+  "zipSha": "27fcb0961a0e0942630988880e4158ce0ed42e6d31dae70b0cc70571d8cfbf55",
   "apkVersion": 6,
   "apk": "Deck.apk",
   "apkSha": "47bf3fde7bf772f19b092d027d53dada1c3f596adaf826c7291c30378009cbc6",
-  "notas": "La app puede entrar por internet con el ID de la PC (fuera de casa o con datos móviles)",
-  "fecha": "2026-11-30T01:40:19.025Z",
-  "firma": "en11920zBLMrOR/WnUSxKfCsPGdLiqH7theWbsQfn0Sgtyb/Ww8zmcCrikql3ujPDmBVoP07NNGJJUEMHr3DCA=="
+  "notas": "Ver y controlar la PC desde el celular (tipo AnyDesk) y arreglo del panel de video",
+  "fecha": "2026-11-30T01:56:09.715Z",
+  "firma": "K9/bvJQbcZ8Ptre96rx5h+PaaodXVGUfuSpscrJlPNqJaJGezeyIr6ydZWbPWSfr1JcbjMUb2Sf3zS3d1dhzAw=="
 }
