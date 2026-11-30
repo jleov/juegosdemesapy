@@ -7,8 +7,9 @@ const pagina = (cuerpo) => new Response(`<!doctype html><html lang="es"><head><m
 
 export async function onRequestGet({ params, env, request }) {
   // ?pc=1 → desde otra PC: la pantalla para manejarla con mouse y teclado (/control); si no, el Deck del celular
-  const destino = new URL(request.url).searchParams.get('pc') ? '/control' : '/';
   const id = String(params.id || '');
+  // ?n=ID: si es el ID de un celular que comparte por esa PC, la PC lo lleva a su pantalla
+  const destino = (new URL(request.url).searchParams.get('pc') ? '/control' : '/') + '?n=' + id;
   if (!/^\d{9}$/.test(id)) return pagina('<div><div style="font-size:42px">❓</div><h2>Ese ID no existe</h2><p>Revisá los 9 números.</p></div>');
   let fila = null;
   try { fila = env.DB ? await env.DB.prepare('SELECT url, ts FROM deck_pcs WHERE id = ?').bind(id).first() : null; } catch {}
