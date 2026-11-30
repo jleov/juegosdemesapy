@@ -1,11 +1,11 @@
 {
-  "version": 8,
-  "zip": "deckcelu-8.zip",
-  "zipSha": "27fcb0961a0e0942630988880e4158ce0ed42e6d31dae70b0cc70571d8cfbf55",
+  "version": 9,
+  "zip": "deckcelu-9.zip",
+  "zipSha": "336930ce303dc2d343dda72fbac0af1d3e504958ecbb41cd0bad401b78ed9e74",
   "apkVersion": 6,
   "apk": "Deck.apk",
   "apkSha": "47bf3fde7bf772f19b092d027d53dada1c3f596adaf826c7291c30378009cbc6",
-  "notas": "Ver y controlar la PC desde el celular (tipo AnyDesk) y arreglo del panel de video",
-  "fecha": "2026-11-30T01:56:09.715Z",
-  "firma": "K9/bvJQbcZ8Ptre96rx5h+PaaodXVGUfuSpscrJlPNqJaJGezeyIr6ydZWbPWSfr1JcbjMUb2Sf3zS3d1dhzAw=="
+  "notas": "Arreglos: los toques en la pantalla de la PC ya no se pierden y la tecla de controlar la PC no se confunde con Mostrar escritorio",
+  "fecha": "2026-11-30T02:19:58.706Z",
+  "firma": "keFKx/R+eSDuFOlJftaSFBaLBZOpfyi9Mqe6vHqlUYY7p65OXi/U+ZmcEAcAQWVepldqrb7AG6UExNti23ChBg=="
 }
