@@ -1,11 +1,11 @@
 {
-  "version": 16,
-  "zip": "deckcelu-16.zip",
-  "zipSha": "5d971963b8cef395ec46dd8fb176e4928786d0df7ad45169b1340d642e4216dc",
-  "apkVersion": 8,
+  "version": 17,
+  "zip": "deckcelu-17.zip",
+  "zipSha": "60bf1a0d1dfe69df0e855530d315cefe7d23e1ac9ea569c3fc80c245ae7fbb36",
+  "apkVersion": 9,
   "apk": "Deck.apk",
-  "apkSha": "4d10f78bdf11641dd6c0a32411b665e4ccca30565a89266cbc4bd6e44c8d2100",
-  "notas": "Mandar archivos a la PC: Compartir → Deck desde el celular, Mandar a esta carpeta y arrastrar archivos a la otra PC",
-  "fecha": "2026-11-30T03:28:11.657Z",
-  "firma": "05oKmib5tRrynzVR3l4J3Byk9C7dYS21/nW13NAt03q+bI1D2HHLF7eXCT93HxBOhOo7g/i5S/t13JDNJ1LfDw=="
+  "apkSha": "8926b779dd57c87561c257aba7d64e442a25ec66db411368fb12bb7c42aa0566",
+  "notas": "Compartir el celular con la PC: ver su pantalla en vivo con sonido y manejarlo con el mouse y el teclado (app ⚙️ → Compartir este celular; en la PC → 📱 Celulares).",
+  "fecha": "2026-11-30T16:38:05.412Z",
+  "firma": "COfyOVSIX8bfCDS+wTZAjWZQ0AJQc5CZ9pAfpiDDk/yMKW+B9qJtuQfZROjOKLc9QvvYi41fHVV009CXuvIHBQ=="
 }
