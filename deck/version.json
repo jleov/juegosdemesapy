@@ -1,11 +1,11 @@
 {
-  "version": 13,
-  "zip": "deckcelu-13.zip",
-  "zipSha": "0a5c33fb2c7332af9af2919f597eae292c38045a515879663fbd8714612521d0",
+  "version": 14,
+  "zip": "deckcelu-14.zip",
+  "zipSha": "abaa3ddcccbdf58b8f3893bbea8c0c5bfcbe0270a776a9b62191f7d241beadaa",
   "apkVersion": 7,
   "apk": "Deck.apk",
   "apkSha": "48157743644fef76a584dd222e5947f8dada803768a703ada2da346b4239a83e",
-  "notas": "Controlar otra PC desde la PC con ID y contraseña (con historial), archivos de la PC en el celular y botón Buscar actualizaciones",
-  "fecha": "2026-11-30T02:55:35.488Z",
-  "firma": "sPTIgt6t/SIR3Dcjf4Xw/8qGsM4IpIlRKy65sQYhXbwzMuJaNUSxv2M1jBVF1y+Z+b299GlU8QTr6ww+vDyQAQ=="
+  "notas": "Control remoto: botón Desconectar con aviso, pedir permiso sin contraseña y aviso cuando la PC está bloqueada",
+  "fecha": "2026-11-30T03:07:48.978Z",
+  "firma": "eUnymWM5ZIQd4HNInWwRH2fqLZ+dXlQ/iq5l6gIRMj70r7cV2F1yKAZOo1plOhWj+Xt2P5vZceLGDEmqdbeGBQ=="
 }
