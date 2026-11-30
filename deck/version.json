@@ -1,11 +1,11 @@
 {
-  "version": 5,
-  "zip": "deckcelu-5.zip",
-  "zipSha": "c8a7f22d9f4e268c77932f3d54ca77f7e8787899f07df692de4a924cb701d23b",
-  "apkVersion": 4,
+  "version": 6,
+  "zip": "deckcelu-6.zip",
+  "zipSha": "79430dacfea21282af593429c853612da49ef164385a9450cf2f5b091bbf0989",
+  "apkVersion": 5,
   "apk": "Deck.apk",
-  "apkSha": "117db1aefd677f00d682838ff6967e9cff63605246927aa95b83cfc85cd80b09",
-  "notas": "Panel de video (Netflix, YouTube y Shorts, TikTok y más), lista de celulares conectados y la app ya no se queda en negro al abrir",
-  "fecha": "2026-11-30T01:22:48.991Z",
-  "firma": "5847P3wTdAPewTlwNZQTF6fjbmeV277gpTC1Jr6aMfi06IaXA1MKRWZAXTTg0meSl1DkC4FKAOQTNLya1mCECw=="
+  "apkSha": "8d559d7e1d07766dcd10a16924ef716c8705c3a0f1dccc511d6688123a6d08b4",
+  "notas": "Arreglo: la app ya no se queda en negro cuando otra app del celular usa el mismo puerto",
+  "fecha": "2026-11-30T01:29:39.891Z",
+  "firma": "k4uy7a0zgLNumA6vxCCD7hSxCz0HMLgM8hqOpl6zOVe61dd3B+oNRTMRWjH49+323P4Is/74qUwh/mhdw40VBg=="
 }
