@@ -5,7 +5,9 @@ const pagina = (cuerpo) => new Response(`<!doctype html><html lang="es"><head><m
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#000;color:#e8eaf0;font-family:system-ui,sans-serif;text-align:center;padding:20px;box-sizing:border-box}p{color:#9aa1ad}</style></head><body>${cuerpo}</body></html>`,
   { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 
-export async function onRequestGet({ params, env }) {
+export async function onRequestGet({ params, env, request }) {
+  // ?pc=1 → desde otra PC: la pantalla para manejarla con mouse y teclado (/control); si no, el Deck del celular
+  const destino = new URL(request.url).searchParams.get('pc') ? '/control' : '/';
   const id = String(params.id || '');
   if (!/^\d{9}$/.test(id)) return pagina('<div><div style="font-size:42px">❓</div><h2>Ese ID no existe</h2><p>Revisá los 9 números.</p></div>');
   let fila = null;
@@ -17,12 +19,12 @@ export async function onRequestGet({ params, env }) {
   return pagina(`<div><div style="font-size:42px">🔌</div><h2>Conectando con la PC…</h2></div>
 <script>
 (function () {
-  var id = ${JSON.stringify(id)}, url = ${url}, clave = 'deckllave-' + id;
+  var id = ${JSON.stringify(id)}, url = ${url}, destino = ${JSON.stringify(destino)}, clave = 'deckllave-' + id;
   var g = /#guardar=([a-f0-9]{64})/.exec(location.hash);
   try { if (g) localStorage.setItem(clave, g[1]); } catch (e) {}
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', location.pathname + location.search);
   var llave = null; try { llave = localStorage.getItem(clave); } catch (e) {}
-  location.replace(g || !llave ? url + '/' : url + '/entrar#llave=' + llave);
+  location.replace(g || !llave ? url + destino : url + destino + '#llave=' + llave);
 })();
 </script>`);
 }
