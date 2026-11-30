@@ -1,11 +1,11 @@
 {
-  "version": 14,
-  "zip": "deckcelu-14.zip",
-  "zipSha": "abaa3ddcccbdf58b8f3893bbea8c0c5bfcbe0270a776a9b62191f7d241beadaa",
+  "version": 15,
+  "zip": "deckcelu-15.zip",
+  "zipSha": "0a41c82fb715652099bea378daec81038a034656a1fba0676f5348e392fc9fcb",
   "apkVersion": 7,
   "apk": "Deck.apk",
   "apkSha": "48157743644fef76a584dd222e5947f8dada803768a703ada2da346b4239a83e",
-  "notas": "Control remoto: botón Desconectar con aviso, pedir permiso sin contraseña y aviso cuando la PC está bloqueada",
-  "fecha": "2026-11-30T03:07:48.978Z",
-  "firma": "eUnymWM5ZIQd4HNInWwRH2fqLZ+dXlQ/iq5l6gIRMj70r7cV2F1yKAZOo1plOhWj+Xt2P5vZceLGDEmqdbeGBQ=="
+  "notas": "Desbloquear a distancia como AnyDesk: ver y usar la pantalla de bloqueo y Ctrl+Alt+Supr (se instala desde la ventana Deck Celu)",
+  "fecha": "2026-11-30T03:17:37.879Z",
+  "firma": "scjXt6005dN31xT7qHK/mMEH/kZHQJNsmtAQVJVeVTashsQrAFosWLUet4UhJ4c2aJWvduBkxw2tgqs6wtooDw=="
 }
