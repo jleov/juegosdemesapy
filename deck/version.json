@@ -1,11 +1,11 @@
 {
-  "version": 6,
-  "zip": "deckcelu-6.zip",
-  "zipSha": "79430dacfea21282af593429c853612da49ef164385a9450cf2f5b091bbf0989",
-  "apkVersion": 5,
+  "version": 7,
+  "zip": "deckcelu-7.zip",
+  "zipSha": "38c068d253f37ac71b048d3b48d78fe9c427b2bff3a1834ad38bc74d09026471",
+  "apkVersion": 6,
   "apk": "Deck.apk",
-  "apkSha": "8d559d7e1d07766dcd10a16924ef716c8705c3a0f1dccc511d6688123a6d08b4",
-  "notas": "Arreglo: la app ya no se queda en negro cuando otra app del celular usa el mismo puerto",
-  "fecha": "2026-11-30T01:29:39.891Z",
-  "firma": "k4uy7a0zgLNumA6vxCCD7hSxCz0HMLgM8hqOpl6zOVe61dd3B+oNRTMRWjH49+323P4Is/74qUwh/mhdw40VBg=="
+  "apkSha": "47bf3fde7bf772f19b092d027d53dada1c3f596adaf826c7291c30378009cbc6",
+  "notas": "La app puede entrar por internet con el ID de la PC (fuera de casa o con datos móviles)",
+  "fecha": "2026-11-30T01:40:19.025Z",
+  "firma": "en11920zBLMrOR/WnUSxKfCsPGdLiqH7theWbsQfn0Sgtyb/Ww8zmcCrikql3ujPDmBVoP07NNGJJUEMHr3DCA=="
 }
