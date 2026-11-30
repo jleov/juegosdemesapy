@@ -1,11 +1,11 @@
 {
-  "version": 4,
-  "zip": "deckcelu-4.zip",
-  "zipSha": "c52a2974e84d890fadc5a92e7fb8b9a8e228ad347091789c63aef451dd69cb23",
-  "apkVersion": 3,
+  "version": 5,
+  "zip": "deckcelu-5.zip",
+  "zipSha": "c8a7f22d9f4e268c77932f3d54ca77f7e8787899f07df692de4a924cb701d23b",
+  "apkVersion": 4,
   "apk": "Deck.apk",
-  "apkSha": "282ba2989583cb95fcb5046bd6d180452e01bc0f530f6c7a3cd19d40b3d24cc1",
-  "notas": "Ventana Deck Celu con tu ID y contraseña, acceso desde cualquier lugar y app del celular nueva",
-  "fecha": "2026-11-30T00:20:46.340Z",
-  "firma": "yIVUKMesJ6HF0t9iFpEJzyC22QiaazUHoRHx+6iqQh+BgUqokPyCAd8U7sFluKbo9i8ooG02YbmpHRF5eodCBA=="
+  "apkSha": "117db1aefd677f00d682838ff6967e9cff63605246927aa95b83cfc85cd80b09",
+  "notas": "Panel de video (Netflix, YouTube y Shorts, TikTok y más), lista de celulares conectados y la app ya no se queda en negro al abrir",
+  "fecha": "2026-11-30T01:22:48.991Z",
+  "firma": "5847P3wTdAPewTlwNZQTF6fjbmeV277gpTC1Jr6aMfi06IaXA1MKRWZAXTTg0meSl1DkC4FKAOQTNLya1mCECw=="
 }
