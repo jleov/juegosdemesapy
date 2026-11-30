@@ -1,11 +1,11 @@
 {
-  "version": 10,
-  "zip": "deckcelu-10.zip",
-  "zipSha": "820e98b46d3815c3eb68562fdc3e5f5ffa60f1aa1ec31a78aa8cf783967419be",
+  "version": 11,
+  "zip": "deckcelu-11.zip",
+  "zipSha": "8a216185573fb20c28357927cc5c9a9882f28d192e8eec5be7c1ea9a0b07e54b",
   "apkVersion": 6,
   "apk": "Deck.apk",
   "apkSha": "47bf3fde7bf772f19b092d027d53dada1c3f596adaf826c7291c30378009cbc6",
-  "notas": "Sonido de la PC en el celular al ver la pantalla (botón Sonido)",
-  "fecha": "2026-11-30T02:29:23.461Z",
-  "firma": "L9DY1NvwETpi/RSYvJQaQOii8RB6HRFepUAF3VsSeskZX+6cF83Wr1Mck2+7BOCzEaCo079M0lIw6Kr2bgI4AQ=="
+  "notas": "Pantalla de la PC: teclas F1 a F12, bloquear la PC y apagar monitores",
+  "fecha": "2026-11-30T02:37:40.304Z",
+  "firma": "0fcggcM0WpTZQvdPZOQgJue7YVky5bwab5U7io6Bqh7kvwA7/J5+OSpYeld4hYAKpJp/6espJX0p8XuNsT4pAg=="
 }
