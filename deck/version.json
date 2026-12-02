@@ -1,11 +1,11 @@
 {
-  "version": 17,
-  "zip": "deckcelu-17.zip",
-  "zipSha": "60bf1a0d1dfe69df0e855530d315cefe7d23e1ac9ea569c3fc80c245ae7fbb36",
-  "apkVersion": 9,
+  "version": 18,
+  "zip": "deckcelu-18.zip",
+  "zipSha": "3058dea1f82b68520a509da3fad13976852c68ffc31010e7bf672d621ccf1395",
+  "apkVersion": 10,
   "apk": "Deck.apk",
-  "apkSha": "8926b779dd57c87561c257aba7d64e442a25ec66db411368fb12bb7c42aa0566",
-  "notas": "Compartir el celular con la PC: ver su pantalla en vivo con sonido y manejarlo con el mouse y el teclado (app ⚙️ → Compartir este celular; en la PC → 📱 Celulares).",
-  "fecha": "2026-11-30T16:38:05.412Z",
-  "firma": "COfyOVSIX8bfCDS+wTZAjWZQ0AJQc5CZ9pAfpiDDk/yMKW+B9qJtuQfZROjOKLc9QvvYi41fHVV009CXuvIHBQ=="
+  "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
+  "notas": "Desbloquear la PC con la huella del celular (tambien con un boton en la barra de arriba), copiar y pegar texto entre el celular y la PC, bloquear la PC sola cuando te vas, prender la PC suspendida desde el celular, y cada celular con su propio ID y clave. La app nueva ya no deja tocar el celular desde la PC, para que Play Protect no la bloquee.",
+  "fecha": "2026-12-02T21:52:33.945Z",
+  "firma": "J8jgO47jtMLu6BDHqoFfKDJwhkpImhimoA4/KrUtmvLcLalAH7B4Xh4JkLvoNFX+VBE0kqSKbielTxyDrsM2Dg=="
 }
