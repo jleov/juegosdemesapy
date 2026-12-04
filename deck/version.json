@@ -1,11 +1,11 @@
 {
-  "version": 18,
-  "zip": "deckcelu-18.zip",
-  "zipSha": "3058dea1f82b68520a509da3fad13976852c68ffc31010e7bf672d621ccf1395",
+  "version": 19,
+  "zip": "deckcelu-19.zip",
+  "zipSha": "dc364f9b66e6f5dedc6c4eca7b736f262e49edf1823c62fe72162aa372c2a649",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "Desbloquear la PC con la huella del celular (tambien con un boton en la barra de arriba), copiar y pegar texto entre el celular y la PC, bloquear la PC sola cuando te vas, prender la PC suspendida desde el celular, y cada celular con su propio ID y clave. La app nueva ya no deja tocar el celular desde la PC, para que Play Protect no la bloquee.",
-  "fecha": "2026-12-02T21:52:33.945Z",
-  "firma": "J8jgO47jtMLu6BDHqoFfKDJwhkpImhimoA4/KrUtmvLcLalAH7B4Xh4JkLvoNFX+VBE0kqSKbielTxyDrsM2Dg=="
+  "notas": "Mi red: escanea los equipos conectados en tu casa (IP, marca, cable o Wi-Fi) y avisa quien entro y quien ya no esta. Ver y controlar la PC ahora se maneja como el mousepad de una notebook (con un boton se vuelve al modo tactil).",
+  "fecha": "2026-12-04T18:15:17.126Z",
+  "firma": "C9yqRl0jJatonA5YXzUqHGexhHpAxPUdnSA2VZ0GUfvSOM51Hehy0BBB76dZi4MhJy2bt3+kOmvhsVQpFgD2BQ=="
 }
