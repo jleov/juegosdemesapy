@@ -204,10 +204,14 @@ dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;ba
 @media (min-width:901px){ #btnSide{display:none} }
 
 /* 📺 mandar a la TV: menú en la sala y la vista limpia que se transmite */
-#tvMenu{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 32px));box-shadow:0 8px 28px #000a}
-#tvMenu button{text-align:left;background:var(--panel2);border:0;color:var(--text);border-radius:8px;padding:10px 12px;font:inherit;cursor:pointer}
-#tvMenu button:hover{background:var(--hover)}
-#tvMenu small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+#tvMenu,#shareMenu{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;width:min(360px,calc(100% - 32px));box-shadow:0 8px 28px #000a}
+#tvMenu button,#shareMenu button{text-align:left;background:var(--panel2);border:0;color:var(--text);border-radius:8px;padding:10px 12px;font:inherit;cursor:pointer}
+#tvMenu button:hover,#shareMenu button:hover{background:var(--hover)}
+#tvMenu small,#shareMenu small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+/* 📹 compartir un dispositivo (capturadora USB o cámara) */
+#devPrev{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;margin-top:10px;object-fit:contain;display:block}
+#devMeter{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin-top:6px}
+#devMeter i{display:block;height:100%;width:0;background:var(--green);transition:width .08s}
 #btnTv.act{color:var(--green)}
 body.tv #room{grid-template-columns:1fr}
 body.tv #inicioBtn,body.tv #inicioTip,body.tv #esquina,body.tv #side,body.tv #bar,body.tv #strip,body.tv #chat,body.tv #update,body.tv .tile .tools,body.tv .tile .badge,body.tv .tile .tag{display:none!important}
@@ -348,12 +352,27 @@ body.tv,body.tv #main{background:#000}
   <footer><button class="btn" id="btnSetOk">Listo</button></footer>
 </dialog>
 
+<dialog id="dlgDev">
+  <div class="in">
+    <h3>📹 Compartir dispositivo</h3>
+    <small style="color:var(--muted)">Una capturadora USB (consola, deco, cámara HDMI) o una cámara web.</small>
+    <h4>Imagen</h4>
+    <select id="devVideo"></select>
+    <video id="devPrev" autoplay muted playsinline></video>
+    <h4>Sonido</h4>
+    <select id="devAudio"></select>
+    <div id="devMeter"><i></i></div>
+    <label class="opt"><input type="checkbox" id="devListen"><span><b>Escucharlo también en esta PC</b><small>Para jugar con la consola conectada a la capturadora. Usá auriculares para que no se acople con tu micrófono.</small></span></label>
+  </div>
+  <footer><button class="btn ghost" id="devCancel">Cancelar</button><button class="btn" id="devGo">Compartir</button></footer>
+</dialog>
+
 <div id="toast" class="hidden"></div>
 <button id="update" class="hidden" type="button">🔄 Hay una versión nueva — tocá para actualizar</button>
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="../ice.js"></script>
 <script src="../inicio.js"></script>
-<script type="module" src="app.js?v=20261128"></script>
+<script type="module" src="app.js?v=20261205"></script>
 </body>
 </html>

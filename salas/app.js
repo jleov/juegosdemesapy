@@ -202,7 +202,7 @@ async function enter(name, room) {
     $('#roomCode').onclick = () => navigator.clipboard.writeText(code).then(() => toast('Código copiado: ' + code)).catch(() => {});
   }
   document.title = nice + ' · Salas de Voz';
-  if (!navigator.mediaDevices.getDisplayMedia) $('#btnShare').classList.add('hidden');
+  if (!navigator.mediaDevices.getDisplayMedia && !navigator.mediaDevices.getUserMedia) $('#btnShare').classList.add('hidden');
   S.local.set('mic', { sid: 'mic', kind: 'mic', stream: A.dest.stream, label: 'voz', calls: new Map() });
   renderBar(); render();
   netStart();
@@ -788,20 +788,135 @@ async function shareScreen() {
     catch (e2) { if (e2 && e2.name !== 'NotAllowedError') toast('No se pudo compartir: ' + (e2.message || e.message) + '. Tocá de nuevo el botón de pantalla.', 7000); return; }
   }
   const v = st.getVideoTracks()[0];
-  if (v) v.contentHint = cfg.quality === 'detail' ? 'detail' : 'motion';
   const surf = v && v.getSettings ? v.getSettings().displaySurface : '';
+  const ls = addShare(st, surf === 'browser' ? 'Pestaña ' : surf === 'window' ? 'Ventana ' : 'Pantalla ', qk);
+  if (!st.getAudioTracks().length && !sysAudioBusy) toast('Se comparte sin sonido. Para compartir el sonido elegí una pestaña o «Toda la pantalla» y marcá «Compartir audio».', 7000);
+  shareHint(ls);
+}
+
+// una pantalla o dispositivo nuevo: se manda a todos y se muestra (cada uno viaja en su propia llamada)
+function addShare(st, kindLabel, qk) {
+  const v = st.getVideoTracks()[0];
+  if (v) v.contentHint = cfg.quality === 'detail' ? 'detail' : 'motion';
   S.shares++;
-  const label = (surf === 'browser' ? 'Pestaña ' : surf === 'window' ? 'Ventana ' : 'Pantalla ') + S.shares;
-  const ls = { sid: 's' + rand(6), kind: 'screen', stream: st, label, calls: new Map(), sub: null, q: qk, hint: cfg.quality };
+  const ls = { sid: 's' + rand(6), kind: 'screen', stream: st, label: kindLabel + S.shares, calls: new Map(), sub: null, q: qk, hint: cfg.quality };
   S.local.set(ls.sid, ls);
   if (v) v.addEventListener('ended', () => stopShare(ls.sid));
   S.peers.forEach((p, id) => callStream(id, ls));
   S.focus = '';   // se ven todas las pantallas juntas en cuadrícula
-  const many = [...S.local.values()].filter(l => l.kind === 'screen').length;
-  if (st.getAudioTracks().length) { if (cfg.autoSub) startSubs(ls); }
-  else if (!sysAudioBusy) toast('Se comparte sin sonido. Para compartir el sonido elegí una pestaña o «Toda la pantalla» y marcá «Compartir audio».', 7000);
-  if (many === 1) setTimeout(() => toast('¿Querés compartir otra cosa a la vez? Tocá de nuevo el botón de pantalla (+).', 6000), st.getAudioTracks().length ? 0 : 7500);
+  if (st.getAudioTracks().length && cfg.autoSub) startSubs(ls);
   renderBar(); renderTiles(); renderMembers();
+  return ls;
+}
+function shareHint(ls) {
+  if ([...S.local.values()].filter(l => l.kind === 'screen').length !== 1) return;
+  setTimeout(() => toast('¿Querés compartir otra cosa a la vez? Tocá de nuevo el botón de pantalla (+).', 6000), ls.stream.getAudioTracks().length ? 0 : 7500);
+}
+
+/* ---------------- 📹 compartir un dispositivo: capturadora USB (consola, deco, HDMI) o cámara ----------------
+   Como «Compartir dispositivo» de Discord: la imagen sale de una entrada de video y el sonido de su entrada
+   de audio (la capturadora suele traer las dos, con el mismo grupo o un nombre parecido). */
+const CAPTURE = /usb video|capture|captura|cam link|hdmi|elgato|avermedia|digital audio interface|ezcap|uvc|game/i;
+const dev = { prev: null, meter: null, iv: 0 };
+function devPreviewStop() {
+  clearInterval(dev.iv);
+  if (dev.prev) dev.prev.getTracks().forEach(t => t.stop());
+  if (dev.meter) { try { dev.meter.ctx.close(); } catch (e) {} }
+  dev.prev = dev.meter = null;
+  $('#devPrev').srcObject = null;
+  $('#devMeter i').style.width = '0';
+}
+async function devList() {
+  let all = await navigator.mediaDevices.enumerateDevices();
+  // sin permiso de cámara los nombres vienen vacíos: se pide una vez para poder mostrarlos
+  if (all.some(d => d.kind === 'videoinput' && !d.label)) {
+    try { (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach(t => t.stop()); } catch (e) {}
+    all = await navigator.mediaDevices.enumerateDevices();
+  }
+  return all;
+}
+function devAudioFor(vid, all) {
+  const v = all.find(d => d.deviceId === vid);
+  const ins = all.filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  if (!v) return '';
+  const same = ins.find(a => a.groupId && a.groupId === v.groupId);
+  if (same) return same.deviceId;
+  if (CAPTURE.test(v.label)) { const c = ins.find(a => CAPTURE.test(a.label) && a.deviceId !== A.micId); if (c) return c.deviceId; }
+  return '';
+}
+async function devPreview() {
+  devPreviewStop();
+  const vid = $('#devVideo').value, aid = $('#devAudio').value;
+  if (!vid) return;
+  try {
+    dev.prev = await navigator.mediaDevices.getUserMedia({
+      video: { deviceId: { exact: vid } },
+      audio: aid ? { deviceId: { exact: aid }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
+    });
+  } catch (e) { toast('No se pudo abrir ese dispositivo: ' + (e.message || e.name) + '. Fijate que no lo esté usando otro programa (OBS, Discord…).', 8000); return; }
+  $('#devPrev').srcObject = dev.prev;
+  if (dev.prev.getAudioTracks().length) {
+    // barrita que se mueve si llega sonido del dispositivo
+    const ctx = new AudioContext(), an = ctx.createAnalyser(), buf = new Float32Array(1024);
+    an.fftSize = 1024; ctx.createMediaStreamSource(dev.prev).connect(an);
+    dev.meter = { ctx };
+    dev.iv = setInterval(() => { $('#devMeter i').style.width = Math.max(0, Math.min(100, (levelDb(an, buf) + 70) * 1.6)) + '%'; }, 80);
+  }
+}
+async function openDevice() {
+  let all;
+  try { all = await devList(); } catch (e) { toast('Este navegador no deja usar dispositivos de video.'); return; }
+  const vids = all.filter(d => d.kind === 'videoinput');
+  if (!vids.length) { toast('No encontré ninguna capturadora ni cámara. Conectala por USB y volvé a intentar.', 7000); return; }
+  const auds = all.filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  const vSel = $('#devVideo'), aSel = $('#devAudio');
+  vSel.innerHTML = vids.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Dispositivo de video ' + (i + 1))}</option>`).join('');
+  aSel.innerHTML = '<option value="">Sin sonido</option>' + auds.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Entrada de sonido ' + (i + 1))}${d.deviceId === A.micId ? ' (tu micrófono)' : ''}</option>`).join('');
+  // la última que se usó; si no, la que parece capturadora
+  const pick = vids.find(d => d.deviceId === cfg.devVideo) || vids.find(d => CAPTURE.test(d.label)) || vids[0];
+  vSel.value = pick.deviceId;
+  aSel.value = (cfg.devVideo === pick.deviceId && auds.some(a => a.deviceId === cfg.devAudio)) ? cfg.devAudio : devAudioFor(pick.deviceId, all);
+  $('#devListen').checked = !!cfg.devListen;
+  vSel.onchange = () => { aSel.value = devAudioFor(vSel.value, all); devPreview(); };
+  aSel.onchange = devPreview;
+  $('#dlgDev').showModal();
+  devPreview();
+}
+$('#devCancel').onclick = () => $('#dlgDev').close();
+$('#dlgDev').addEventListener('close', devPreviewStop);
+$('#devGo').onclick = async () => {
+  const vid = $('#devVideo').value, aid = $('#devAudio').value;
+  cfg.devVideo = vid; cfg.devAudio = aid; cfg.devListen = $('#devListen').checked; saveCfg();
+  $('#dlgDev').close();
+  const qk = cfg.res, q = qual(qk);
+  let st;
+  try {
+    st = await navigator.mediaDevices.getUserMedia({
+      video: { deviceId: { exact: vid }, width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: q.fps } },
+      audio: aid ? { deviceId: { exact: aid }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } } : false,
+    });
+  } catch (e) { toast('No se pudo compartir el dispositivo: ' + (e.message || e.name) + '. Fijate que no lo esté usando otro programa.', 8000); return; }
+  const ls = addShare(st, 'Dispositivo ', qk);
+  if (cfg.devListen && st.getAudioTracks().length) {
+    ls.monitor = new Audio(); ls.monitor.srcObject = new MediaStream(st.getAudioTracks()); applySink(ls.monitor);
+    ls.monitor.play().catch(() => {});
+  }
+  if (!aid) toast('Se comparte la imagen sin sonido (elegiste «Sin sonido»).', 5000);
+  shareHint(ls);
+};
+
+// el botón de pantalla abre un menú: pantalla/ventana/pestaña o un dispositivo de video
+function shareMenu(e) {
+  e.stopPropagation();
+  const old = $('#shareMenu'); if (old) { old.remove(); return; }
+  const canScreen = !!navigator.mediaDevices.getDisplayMedia;
+  if (!canScreen) return openDevice();   // en el celular solo se pueden compartir dispositivos
+  const m = document.createElement('div'); m.id = 'shareMenu';
+  const item = (title, sub, fn) => { const b = document.createElement('button'); b.innerHTML = `${title}<small>${sub}</small>`; b.onclick = () => { m.remove(); fn(); }; m.appendChild(b); };
+  item('🖥️ Pantalla, ventana o pestaña', 'Lo que se ve en tu PC, con su sonido.', shareScreen);
+  item('📹 Dispositivo', 'Capturadora USB (consola, deco, HDMI) o cámara, con su sonido.', openDevice);
+  document.body.appendChild(m);
+  setTimeout(() => document.addEventListener('click', function close(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('click', close); } }), 0);
 }
 
 function stopShare(sid) {
@@ -809,6 +924,7 @@ function stopShare(sid) {
   S.local.delete(sid);
   stopSubs(ls);
   ls.stream.getTracks().forEach(t => t.stop());
+  if (ls.monitor) { ls.monitor.pause(); ls.monitor.srcObject = null; }
   ls.calls.forEach(c => { try { c.close(); } catch (e) {} });
   broadcast({ t: 'unshare', sid });
   const key = 'me|' + sid;
@@ -1331,7 +1447,7 @@ $('#setSubSize').onchange = e => { cfg.subSize = e.target.value; saveCfg(); docu
 /* ---------------- botones ---------------- */
 $('#btnMic').onclick = () => { if (S.deaf) setDeaf(false); else setMuted(!S.muted); };
 $('#btnDeaf').onclick = () => setDeaf(!S.deaf);
-$('#btnShare').onclick = shareScreen;
+$('#btnShare').onclick = shareMenu;
 
 /* ---------------- 📺 mandar a la TV (Chromecast) ----------------
    La vista TV es otra página que entra a la sala solo a mirar: muestra lo compartido con su sonido.
