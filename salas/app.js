@@ -844,17 +844,47 @@ function devAudioFor(vid, all) {
   if (CAPTURE.test(v.label)) { const c = ins.find(a => CAPTURE.test(a.label) && a.deviceId !== A.micId); if (c) return c.deviceId; }
   return '';
 }
+// abre la capturadora en su mejor modo panorámico (16:9) hasta la calidad elegida en Ajustes:
+// muchas capturadoras arrancan en 640×480 (4:3) si no se les pide un tamaño exacto
+async function devOpen(vid, aid, q, forShare) {
+  const st = await navigator.mediaDevices.getUserMedia({
+    video: { deviceId: { exact: vid }, width: { ideal: q.w }, height: { ideal: q.h }, aspectRatio: { ideal: 16 / 9 }, frameRate: { ideal: q.fps } },
+    audio: aid ? { deviceId: { exact: aid }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(forShare ? { channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } } : {}) } : false,
+  });
+  const v = st.getVideoTracks()[0];
+  if (v) await devBestMode(v, q);
+  return st;
+}
+async function devBestMode(v, q) {
+  const wide = s => s.width && s.height && Math.abs(s.width / s.height - 16 / 9) < 0.05;
+  let s = v.getSettings();
+  if (wide(s) && s.width >= Math.min(q.w, 1920)) return;
+  const caps = v.getCapabilities ? v.getCapabilities() : {};
+  const maxW = (caps.width && caps.width.max) || 1920, maxH = (caps.height && caps.height.max) || 1080;
+  const modes = [[q.w, q.h], [1920, 1080], [1600, 900], [1280, 720], [960, 540], [854, 480]]
+    .filter(([w, h], i, a) => w <= q.w && w <= maxW && h <= maxH && a.findIndex(m => m[0] === w) === i);
+  // primero un modo propio de la capturadora (sin estirar); si no tiene, uno escalado por el navegador
+  for (const resizeMode of ['none', 'crop-and-scale']) {
+    for (const [w, h] of modes) {
+      try {
+        await v.applyConstraints({ width: { exact: w }, height: { exact: h }, frameRate: { ideal: q.fps }, resizeMode });
+        if (wide(v.getSettings())) return;
+      } catch (e) {}
+    }
+  }
+}
+const devInfo = st => { const s = (st.getVideoTracks()[0] || { getSettings: () => ({}) }).getSettings(); return s.width ? `${s.width}×${s.height}${s.frameRate ? ' · ' + Math.round(s.frameRate) + ' fps' : ''}` : ''; };
+
 async function devPreview() {
   devPreviewStop();
   const vid = $('#devVideo').value, aid = $('#devAudio').value;
   if (!vid) return;
-  try {
-    dev.prev = await navigator.mediaDevices.getUserMedia({
-      video: { deviceId: { exact: vid } },
-      audio: aid ? { deviceId: { exact: aid }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
-    });
-  } catch (e) { toast('No se pudo abrir ese dispositivo: ' + (e.message || e.name) + '. Fijate que no lo esté usando otro programa (OBS, Discord…).', 8000); return; }
+  $('#devInfo').textContent = 'Abriendo…';
+  try { dev.prev = await devOpen(vid, aid, qual(cfg.res)); }
+  catch (e) { $('#devInfo').textContent = ''; toast('No se pudo abrir ese dispositivo: ' + (e.message || e.name) + '. Fijate que no lo esté usando otro programa (OBS, Discord…).', 8000); return; }
   $('#devPrev').srcObject = dev.prev;
+  const s = dev.prev.getVideoTracks()[0].getSettings();
+  $('#devInfo').textContent = 'Se va a ver en ' + devInfo(dev.prev) + (s.width && s.width / s.height < 1.5 ? ' (4:3: esta capturadora no ofrece pantalla ancha)' : '');
   if (dev.prev.getAudioTracks().length) {
     // barrita que se mueve si llega sonido del dispositivo
     const ctx = new AudioContext(), an = ctx.createAnalyser(), buf = new Float32Array(1024);
@@ -890,19 +920,15 @@ $('#devGo').onclick = async () => {
   $('#dlgDev').close();
   const qk = cfg.res, q = qual(qk);
   let st;
-  try {
-    st = await navigator.mediaDevices.getUserMedia({
-      video: { deviceId: { exact: vid }, width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: q.fps } },
-      audio: aid ? { deviceId: { exact: aid }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } } : false,
-    });
-  } catch (e) { toast('No se pudo compartir el dispositivo: ' + (e.message || e.name) + '. Fijate que no lo esté usando otro programa.', 8000); return; }
+  try { st = await devOpen(vid, aid, q, true); }
+  catch (e) { toast('No se pudo compartir el dispositivo: ' + (e.message || e.name) + '. Fijate que no lo esté usando otro programa.', 8000); return; }
   const ls = addShare(st, 'Dispositivo ', qk);
+  toast('📹 Compartiendo el dispositivo en ' + devInfo(st), 5000);
   if (cfg.devListen && st.getAudioTracks().length) {
     ls.monitor = new Audio(); ls.monitor.srcObject = new MediaStream(st.getAudioTracks()); applySink(ls.monitor);
     ls.monitor.play().catch(() => {});
   }
   if (!aid) toast('Se comparte la imagen sin sonido (elegiste «Sin sonido»).', 5000);
-  shareHint(ls);
 };
 
 // el botón de pantalla abre un menú: pantalla/ventana/pestaña o un dispositivo de video
