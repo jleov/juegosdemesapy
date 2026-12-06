@@ -635,7 +635,13 @@ function callStream(pid, ls) {
   ls.calls.set(pid, call);
   const pc = call.peerConnection;
   if (pc) pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected') { tune(pc, ls, pid); applyPause(ls, pid); } });
-  call.on('close', () => { if (ls.calls.get(pid) === call) ls.calls.delete(pid); });
+  // si la voz se corta sola (por ejemplo, el celular cambió de wifi a datos) y el amigo sigue en la sala, se vuelve a llamar
+  const again = () => setTimeout(() => {
+    const p = S.peers.get(pid);
+    if (ls.kind === 'mic' && S.local.get(ls.sid) === ls && p && p.conn && p.conn.open && !S.left && (!ls.calls.get(pid) || ls.calls.get(pid) === call)) callStream(pid, ls);
+  }, 2500);
+  if (pc) pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') again(); });
+  call.on('close', () => { if (ls.calls.get(pid) === call) { ls.calls.delete(pid); again(); } });
   call.on('error', e => console.warn('call', e));
 }
 
@@ -2068,6 +2074,40 @@ function bgVoice(hidden) {
   if (!hidden && A.ctx.state === 'suspended') A.ctx.resume().catch(() => {});
 }
 document.addEventListener('visibilitychange', () => bgVoice(document.hidden));
+
+// Volver a escuchar: al salir un rato (otra app, una llamada, se apagó el auricular) el sistema puede
+// pausar el sonido de la página y no lo vuelve a arrancar solo. Se revisa seguido y al volver a la página.
+async function revive() {
+  if (!S.me || S.left || TV) return;
+  if (A.ctx && A.ctx.state !== 'running' && A.ctx.state !== 'closed') A.ctx.resume().catch(() => {});
+  // si el parlante o auricular elegido ya no está, se usa el normal hasta que vuelva
+  let out = cfg.out || '';
+  if (out && canSink) {
+    try { const outs = await navigator.mediaDevices.enumerateDevices(); if (!outs.some(d => d.kind === 'audiooutput' && d.deviceId === out)) out = ''; } catch (e) {}
+  }
+  let stuck = false;
+  const tries = [];
+  S.remote.forEach(r => {
+    const el = r.el; if (!el) return;
+    if (canSink && el.sinkId !== out) el.setSinkId(out).catch(() => {});
+    if (el.paused) tries.push(el.play().catch(() => { stuck = true; }));
+  });
+  if (A.ctx && A.ctx.setSinkId && canSink && (A.ctx.sinkId || '') !== out) A.ctx.setSinkId(out).catch(() => {});
+  await Promise.all(tries);
+  const b = $('#reviveBtn');
+  if (stuck && !b) {
+    const x = document.createElement('button'); x.id = 'reviveBtn'; x.className = 'btn';
+    x.textContent = '🔊 Tocá acá para volver a escuchar a los demás';
+    x.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;padding:12px 18px;font-size:15px;box-shadow:0 4px 20px #0008';
+    x.onclick = () => { x.remove(); revive(); };
+    document.body.appendChild(x);
+  } else if (!stuck && b) b.remove();
+}
+setInterval(revive, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(revive, 300); });
+window.addEventListener('focus', () => setTimeout(revive, 300));
+document.addEventListener('pointerdown', () => { if (S.me && !S.left && !TV) { S.remote.forEach(r => r.el && r.el.paused && r.el.play().catch(() => {})); A.ctx && A.ctx.state !== 'running' && A.ctx.resume().catch(() => {}); } }, true);
+navigator.mediaDevices && navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', () => setTimeout(revive, 500));
 
 // controles en la notificación del celular / teclas multimedia
 function mediaSession() {
