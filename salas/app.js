@@ -207,6 +207,7 @@ async function enter(name, room) {
   renderBar(); render();
   netStart();
   mediaSession();
+  muUI();
   sysMsg('Entraste a la sala.');
 }
 
@@ -405,6 +406,7 @@ function setDeaf(v) {
   if (v) { S.wasMuted = S.muted; setMuted(true); } else setMuted(!!S.wasMuted);
   S.remote.forEach(applyVolume);
   broadcast({ t: 'state', muted: S.muted, deaf: S.deaf });
+  muVol();
   renderBar(); renderMembers();
 }
 // volumen de 0 a 200 % (como Discord): hasta 100 lo hace el reproductor; más arriba el sonido pasa por
@@ -469,7 +471,7 @@ function netStart() {
   });
   // aviso de vida a la lista y reintento con los que faltan
   setInterval(() => {
-    if (S.regConn && S.regConn.open) try { S.regConn.send({ t: 'ping' }); } catch (e) {}
+    if (S.regConn && S.regConn.open) try { S.regConn.send({ t: 'ping', c: performance.now() }); } catch (e) {}
     onList(S.roster);
   }, 4000);
 }
@@ -482,8 +484,13 @@ function joinRegistry() {
   if (!c) return;
   S.regConn = c;
   let opened = false;
-  c.on('open', () => { opened = true; c.send({ t: 'hello', name: S.name }); });
-  c.on('data', d => { if (d && d.t === 'list') onList(d.list); });
+  c.on('open', () => { opened = true; c.send({ t: 'hello', name: S.name, mus: muWants(), mu: muCarry() }); muClockStart(); });
+  c.on('data', d => {
+    if (!d) return;
+    if (d.t === 'list') onList(d.list);
+    else if (d.t === 'mu') onMu(d.st);
+    else if (d.t === 'pong') onPong(d);
+  });
   c.on('close', () => {
     if (S.regConn !== c || S.left) return;
     S.regConn = null;
@@ -507,20 +514,30 @@ function becomeRegistry() {
   r.on('open', () => joinRegistry());
   r.on('error', e => {
     if (e.type === 'unavailable-id') {   // otro ya la tomó
-      clearInterval(r._iv); r.destroy(); if (S.reg === r) S.reg = null;
+      clearInterval(r._iv); clearInterval(r._iv3); r.destroy(); if (S.reg === r) S.reg = null;
       setTimeout(joinRegistry, 300 + Math.random() * 700);
     } else console.warn('lista', e.type);
   });
   r.on('disconnected', () => { if (!r.destroyed) setTimeout(() => { if (!r.destroyed && r.disconnected) r.reconnect(); }, 1500); });
+  const mu = muRegistry(members);
   r.on('connection', c => {
     c.on('data', d => {
       if (!d) return;
-      if (d.t === 'hello') { members.set(c.peer, { name: String(d.name || '?').slice(0, 24), conn: c, seen: Date.now() }); send(); }
+      if (d.t === 'hello') {
+        const name = String(d.name || '?').slice(0, 24);
+        members.set(c.peer, { name, conn: c, seen: Date.now(), mus: d.mus !== false && !isTvName(name) });
+        send(); mu.hello(c, d.mu);
+      }
       else if (d.t === 'peek') { watchers.add(c); c.send({ t: 'list', list: [...members].map(([id, m]) => ({ id, name: m.name })) }); }
-      else { const m = members.get(c.peer); if (m) m.seen = Date.now(); }
+      else {
+        const m = members.get(c.peer); if (m) m.seen = Date.now();
+        if (d.t === 'ping' && d.c) { try { c.send({ t: 'pong', c: d.c, s: performance.now() }); } catch (e) {} }
+        else if (d.t === 'mcmd' && m) mu.cmd(d, m, c.peer);
+      }
     });
-    c.on('close', () => { watchers.delete(c); const m = members.get(c.peer); if (m && m.conn === c) { members.delete(c.peer); send(); } });
+    c.on('close', () => { watchers.delete(c); const m = members.get(c.peer); if (m && m.conn === c) { members.delete(c.peer); send(); mu.check(); } });
   });
+  r._iv3 = setInterval(mu.check, 500);
   r._iv = setInterval(() => {
     let ch = false;
     members.forEach((m, id) => { if (Date.now() - m.seen > 15000) { members.delete(id); try { m.conn.close(); } catch (e) {} ch = true; } });
@@ -1195,6 +1212,445 @@ function paintStats() {
 }
 
 /* =====================================================================
+   MÚSICA DE LA SALA: YouTube sincronizado, como un bot de música.
+   Cada uno lo escucha directo de YouTube en su aparato (con su propio volumen);
+   la lista y el «por dónde va» los lleva quien tiene la lista de la sala.
+   Antes de arrancar cada canción se espera a que a todos les cargue (y les pasen los anuncios).
+   ===================================================================== */
+const pnow = () => performance.now();
+const muClamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const okVid = v => typeof v === 'string' && /^[\w-]{11}$/.test(v);
+const durSec = s => { if (typeof s === 'number') return s; const p = String(s || '').split(':').map(Number); return !p.length || p.some(isNaN) ? 0 : p.reduce((a, x) => a * 60 + x, 0); };
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const MU_EMPTY = () => ({ v: 0, sid: '', vid: '', title: '', ch: '', by: '', dur: 0, playing: false, pos: 0, at: 0, queue: [], hist: [], loop: 0, mark: 0, wait: 0, rdy: 0, tot: 0, pend: [], log: { n: 0, text: '' } });
+const muItem = x => x && okVid(x.vid) ? { k: String(x.k || rand(6)).slice(0, 8), vid: x.vid, title: String(x.title || '').slice(0, 150), ch: String(x.ch || '').slice(0, 60), dur: muClamp(durSec(x.dur) || 0, 0, 36000), by: String(x.by || '').slice(0, 24) } : null;
+S.mu = MU_EMPTY();
+if (cfg.mvol == null) cfg.mvol = 50;
+if (cfg.mOn == null) cfg.mOn = true;
+
+/* ---------------- lo que hace quien tiene la lista ---------------- */
+function muRegistry(members) {
+  const R = MU_EMPTY();
+  const prep = { got: new Set(), until: 0 };
+  const sendSt = () => { const m = { t: 'mu', st: R }; members.forEach(x => { try { x.conn.open && x.conn.send(m); } catch (e) {} }); };
+  const cur = () => R.playing && !R.wait ? R.pos + Math.max(0, pnow() - R.at) / 1000 : R.pos;
+  const log = text => { R.log = { n: R.log.n + 1, text }; };
+  const adopt = st => {
+    if (!st || (!okVid(st.vid) && !(st.queue || []).length)) return;
+    const it = muItem(st);
+    Object.assign(R, {
+      sid: String(st.sid || rand(6)).slice(0, 8), vid: it ? it.vid : '', title: it ? it.title : '', ch: it ? it.ch : '', by: it ? it.by : '', dur: it ? it.dur : 0,
+      playing: !!st.playing && !!it, pos: muClamp(+st.pos || 0, 0, 36000), at: pnow(), wait: 0, pend: [],
+      queue: (st.queue || []).map(muItem).filter(Boolean).slice(0, 300), hist: (st.hist || []).map(muItem).filter(Boolean).slice(-30),
+      loop: [0, 1, 2].includes(st.loop) ? st.loop : 0, mark: (st.mark | 0) + 1,
+    });
+    R.v++;
+  };
+  if (S.mu.vid || S.mu.queue.length) adopt(muCarry());
+  const listeners = () => [...members].filter(([, m]) => m.mus);
+  // espera a que todos tengan la canción cargada y lista (pasados los anuncios); si alguien tarda demasiado, arranca igual
+  const prepare = ms => { R.playing = true; R.wait = 1; R.at = pnow() + 600000; R.rdy = 0; R.tot = listeners().length; R.pend = []; prep.got = new Set(); prep.until = pnow() + ms; };
+  const go = () => { R.wait = 0; R.pend = []; R.at = pnow() + 800; R.v++; sendSt(); };
+  const check = () => {
+    if (!R.wait) return;
+    const ls = listeners();
+    const pend = ls.filter(([id]) => !prep.got.has(id)).map(([, m]) => m.name);
+    if (!pend.length || pnow() > prep.until) return go();
+    const rdy = ls.length - pend.length;
+    if (rdy !== R.rdy || ls.length !== R.tot || pend.join('|') !== R.pend.join('|')) { R.rdy = rdy; R.tot = ls.length; R.pend = pend; R.v++; sendSt(); }
+  };
+  const curItem = () => R.vid ? { k: rand(6), vid: R.vid, title: R.title, ch: R.ch, dur: R.dur, by: R.by } : null;
+  const toHist = () => { const c = curItem(); if (c) { R.hist.push(c); if (R.hist.length > 30) R.hist.shift(); } return c; };
+  const setSong = it => { Object.assign(R, { sid: rand(6), vid: it.vid, title: it.title, ch: it.ch, dur: it.dur, by: it.by, pos: 0 }); prepare(60000); };
+  const startNext = () => {
+    const c = toHist();
+    if (c && R.loop === 1) R.queue.push({ ...c, k: rand(6) });   // repetir la lista: vuelve al final
+    const it = R.queue.shift();
+    if (it) setSong(it);
+    else Object.assign(R, { sid: '', vid: '', title: '', ch: '', by: '', dur: 0, pos: 0, playing: false, wait: 0, pend: [], at: pnow() });
+    R.mark++;
+  };
+  const items = (d, who) => (Array.isArray(d.items) ? d.items : [d]).slice(0, 200).map(x => muItem({ ...x, k: '', by: who })).filter(Boolean);
+  const cmd = (d, m, from) => {
+    const who = m.name;
+    switch (d.op) {
+      case 'ready': if (R.wait && d.sid === R.sid && d.mark === R.mark) { prep.got.add(from); check(); } return;
+      case 'mon': m.mus = !!d.on; check(); return;
+      case 'add': {
+        const its = items(d, who); if (!its.length) return;
+        R.queue.push(...its.slice(0, Math.max(0, 300 - R.queue.length)));
+        log(its.length > 1 ? `${who} agregó ${its.length} canciones a la cola` : `${who} agregó «${its[0].title}» a la cola`);
+        if (!R.vid) startNext();
+        break;
+      }
+      case 'now': {
+        const its = items(d, who); if (!its.length) return;
+        toHist();
+        R.queue.unshift(...its.slice(1)); R.queue = R.queue.slice(0, 300);
+        setSong(its[0]); R.mark++;
+        log(`${who} puso «${its[0].title}»` + (its.length > 1 ? ` (y ${its.length - 1} más de la lista)` : ''));
+        break;
+      }
+      case 'next': if (!R.vid && !R.queue.length) return; startNext(); log(`${who} pasó a la siguiente`); break;
+      case 'ended':
+        if (!R.vid || d.sid !== R.sid || R.wait) return;
+        if (R.loop === 2) { R.sid = rand(6); R.pos = 0; prepare(60000); R.mark++; }   // repetir esta canción
+        else startNext();
+        break;
+      case 'err': {
+        if (!R.vid || d.sid !== R.sid) return;
+        log(`No se pudo reproducir «${R.title}»${d.code === 101 || d.code === 150 ? ' (su dueño no deja verla fuera de YouTube)' : ''}; pasamos a la siguiente`);
+        const lp = R.loop; if (lp) R.loop = 0;
+        startNext(); R.loop = lp;
+        break;
+      }
+      case 'prev': {
+        const restart = () => { R.pos = 0; if (R.playing) prepare(15000); else R.at = pnow(); R.mark++; };
+        if (R.vid && cur() > 5) { restart(); break; }   // como en cualquier reproductor: primero vuelve al principio
+        const it = R.hist.pop();
+        if (!it) { if (!R.vid) return; restart(); break; }
+        const c = curItem(); if (c) R.queue.unshift(c);
+        setSong(it); R.mark++;
+        log(`${who} volvió a «${it.title}»`);
+        break;
+      }
+      case 'play': if (!R.vid || R.playing) return; R.pos = cur(); prepare(30000); R.mark++; break;   // también espera: al que recién entró le puede salir un anuncio
+      case 'pause': if (!R.playing) return; R.pos = cur(); R.playing = false; R.wait = 0; R.pend = []; R.at = pnow(); R.mark++; break;
+      case 'seek': case 'rel': {
+        if (!R.vid) return;
+        const p = d.op === 'rel' ? cur() + (+d.d || 0) : +d.pos || 0;
+        R.pos = muClamp(p, 0, R.dur > 2 ? R.dur - 2 : 36000);
+        if (R.playing) prepare(15000); else R.at = pnow();
+        R.mark++; break;
+      }
+      case 'loop': R.loop = [0, 1, 2].includes(d.mode) ? d.mode : 0; log(`${who} ${['sacó la repetición', 'puso repetir la lista', 'puso repetir esta canción'][R.loop]}`); break;
+      case 'shuffle':
+        for (let i = R.queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [R.queue[i], R.queue[j]] = [R.queue[j], R.queue[i]]; }
+        log(`${who} mezcló la cola`); break;
+      case 'rm': R.queue = R.queue.filter(x => x.k !== d.k); break;
+      case 'up': { const i = R.queue.findIndex(x => x.k === d.k); if (i > 0) R.queue.unshift(R.queue.splice(i, 1)[0]); break; }
+      case 'clear': if (!R.queue.length) return; R.queue = []; log(`${who} vació la cola`); break;
+      case 'stop': if (!R.vid) return; toHist(); R.queue = []; Object.assign(R, { sid: '', vid: '', title: '', ch: '', by: '', dur: 0, pos: 0, playing: false, wait: 0, pend: [], at: pnow() }); R.mark++; log(`${who} apagó la música`); break;
+      case 'force': if (!R.wait) return; log(`${who} arrancó sin esperar a ${R.pend.join(', ')}`); R.wait = 0; R.pend = []; R.at = pnow() + 800; break;
+      default: return;
+    }
+    R.v++; sendSt();
+  };
+  return {
+    hello: (c, st) => { if (!R.vid && !R.queue.length && st) adopt(st); try { c.send({ t: 'mu', st: R }); } catch (e) {} check(); },
+    cmd, check,
+  };
+}
+
+/* ---------------- reloj compartido con quien tiene la lista ---------------- */
+const CK = { s: [], off: 0 };
+const regNow = () => pnow() + CK.off;
+function muClockStart() {
+  CK.s = [];
+  for (let i = 0; i < 8; i++) setTimeout(() => { try { S.regConn && S.regConn.open && S.regConn.send({ t: 'ping', c: pnow() }); } catch (e) {} }, 80 + i * 200);
+}
+function onPong(d) {
+  const rtt = pnow() - d.c;
+  if (!(rtt >= 0 && rtt < 5000)) return;
+  CK.s.push({ rtt, off: d.s - (d.c + rtt / 2) });
+  if (CK.s.length > 15) CK.s.shift();
+  CK.off = CK.s.reduce((a, x) => x.rtt < a.rtt ? x : a).off;   // la medición más rápida es la más exacta
+}
+// en qué segundo de la canción tiene que estar la sala ahora
+const muExpected = (st = S.mu) => st.playing && !st.wait ? st.pos + (regNow() - st.at) / 1000 : st.pos;
+const muWants = () => !TV && cfg.mOn !== false;
+const muCarry = () => S.mu.vid || S.mu.queue.length ? { ...S.mu, pos: muExpected() } : null;
+function mcmd(op, extra = {}, quiet) {
+  if (S.regConn && S.regConn.open) { try { S.regConn.send({ t: 'mcmd', op, ...extra }); } catch (e) {} }
+  else if (!quiet) toast('Conectando con la sala… probá de nuevo en un momento.');
+}
+
+/* ---------------- el reproductor de cada uno ---------------- */
+const MU = { yt: null, ready: false, sid: '', warm: false, warmAt: 0, readyFor: '', lastSeek: 0, drifts: [], lag: 0.2, lagCheck: false, startFor: '', startT: 0, endFor: '', dragging: false, logKey: '', first: true, ad: false, adTold: '', tapFor: '', want: 0, sn: 0 };
+window.__musica = { S, MU, CK };   // para revisar desde la consola
+
+function loadYT() {
+  return new Promise(ok => {
+    if (window.YT && YT.Player) return ok();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(); };
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); }
+  });
+}
+async function muPlayerStart() {
+  if (MU.yt || TV) return;
+  MU.yt = 'cargando';
+  await loadYT();
+  MU.yt = new YT.Player('mPlayer', {
+    width: '100%', height: '100%',
+    playerVars: { controls: 0, disablekb: 1, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, modestbranding: 1, autoplay: 1, origin: location.origin },
+    events: {
+      onReady: () => { MU.ready = true; muVol(); muTick(); },
+      onStateChange: e => { if (e.data === 0) muEnded(); if (e.data === 1) $('#mTap').classList.add('hidden'); },
+      onError: e => { const st = S.mu; if (st.vid && MU.sid === st.sid) mcmd('err', { sid: st.sid, code: e.data }, true); },
+    },
+  });
+  setInterval(muTick, 250);
+}
+function muVol() {
+  if (!MU.ready || MU.warm) return;
+  const v = S.deaf || !muWants() ? 0 : cfg.mvol;
+  try { MU.yt.setVolume(v); if (v > 0 && MU.yt.isMuted()) MU.yt.unMute(); } catch (e) {}
+}
+function muEnded() {
+  const st = S.mu;
+  if (!st.vid || MU.sid !== st.sid || !st.playing || st.wait) return;
+  const k = st.sid + '|' + st.mark;
+  if (MU.endFor === k) return;
+  MU.endFor = k;
+  mcmd('ended', { sid: st.sid }, true);
+}
+// ¿lo que se ve es un anuncio y no la canción?
+function muInAd() {
+  try {
+    const d = MU.yt.getVideoData && MU.yt.getVideoData();
+    if (d && d.video_id && d.video_id !== S.mu.vid) return true;
+    const du = MU.yt.getDuration();
+    if (S.mu.dur > 20 && du > 0 && Math.abs(du - S.mu.dur) > 5) return true;
+  } catch (e) {}
+  return false;
+}
+// quieto en un lugar (en pausa o esperando la hora de arrancar)
+function muHold(ps, cur, hold) {
+  if (MU.warm) { MU.warm = false; muVol(); }
+  try {
+    if (ps === 1 || ps === 3) MU.yt.pauseVideo();
+    if (Math.abs(cur - hold) > 0.3 && pnow() - MU.lastSeek > 700) { MU.yt.seekTo(hold, true); MU.lastSeek = pnow(); }
+  } catch (e) {}
+}
+function muTapAsk() {
+  if (MU.tapFor === MU.sid) return;
+  MU.tapFor = MU.sid;
+  $('#mTap').classList.remove('hidden');
+  musicOpen(true);
+  toast('🎵 El navegador no dejó arrancar la música solo: tocá ▶ sobre el video.', 6000);
+}
+
+function muTick() {
+  if (!MU.ready) return;
+  const y = MU.yt, st = S.mu;
+  let ps = -1, cur = 0, dur = 0;
+  try { ps = y.getPlayerState(); cur = y.getCurrentTime() || 0; dur = y.getDuration() || 0; } catch (e) { return; }
+  muPaintTime(st.vid && MU.sid === st.sid && !MU.warm ? cur : muExpected(), st.dur || dur);
+  if (!st.vid || !muWants()) {
+    if (MU.sid) { try { y.stopVideo(); } catch (e) {} MU.sid = ''; MU.warm = false; muVol(); }
+    muPaintWait(); return;
+  }
+  const key = st.sid + '|' + st.mark;
+  if (MU.sid !== st.sid) {
+    // canción nueva: se carga en silencio (con los anuncios, si le tocan) hasta que la sala arranque
+    MU.sid = st.sid; MU.readyFor = ''; MU.drifts = []; MU.endFor = ''; MU.lastSeek = pnow(); MU.want = pnow();
+    MU.warm = true; MU.warmAt = pnow();
+    try { y.setVolume(0); y.loadVideoById({ videoId: st.vid, startSeconds: Math.max(0, st.wait || !st.playing ? st.pos : muExpected()) }); } catch (e) {}
+    muPaintWait(); return;
+  }
+  if (st.wait) {
+    const hold = st.pos;
+    if (MU.readyFor === key) { muHold(ps, cur, hold); muPaintWait(); return; }
+    if (!MU.warm) { MU.warm = true; MU.warmAt = pnow(); try { y.setVolume(0); y.seekTo(hold, true); y.playVideo(); } catch (e) {} MU.lastSeek = pnow(); muPaintWait(); return; }
+    const ad = muInAd();
+    let frac = 0; try { frac = y.getVideoLoadedFraction() || 0; } catch (e) {}
+    const content = ps === 1 && !ad && cur >= hold + 0.6;
+    const buf = frac >= 0.99 || (dur > 0 && frac * dur - hold >= 5);
+    if (content && buf) {
+      MU.readyFor = key; MU.warm = false; MU.ad = false;
+      try { y.pauseVideo(); y.seekTo(hold, true); } catch (e) {}
+      MU.lastSeek = pnow(); muVol();
+      mcmd('ready', { sid: st.sid, mark: st.mark }, true);
+    } else if (!ad) {
+      if (ps === 1 && (cur < hold - 1 || cur > hold + 8) && pnow() - MU.lastSeek > 1500) { try { y.seekTo(hold, true); } catch (e) {} MU.lastSeek = pnow(); }
+      if ((ps === -1 || ps === 5 || ps === 2) && pnow() - MU.warmAt > 1500) { try { y.playVideo(); } catch (e) {} if (pnow() - MU.warmAt > 8000) muTapAsk(); }
+    }
+    MU.ad = ad || (pnow() - MU.warmAt > 4000 && !content);
+    muPaintWait(); return;
+  }
+  MU.ad = false;
+  if (!st.playing) { muHold(ps, cur, st.pos); muPaintWait(); return; }
+  const target = muExpected();
+  const behind = st.pos - target;   // > 0: todavía no llegó la hora de arrancar
+  if (behind > 0.03) {
+    muHold(ps, cur, st.pos);
+    if (MU.startFor !== key) {
+      MU.startFor = key; clearTimeout(MU.startT); MU.want = pnow() + behind * 1000;
+      MU.startT = setTimeout(() => { try { MU.yt.playVideo(); } catch (e) {} }, behind * 1000);
+    }
+    muPaintWait(); return;
+  }
+  muPaintWait();
+  if (MU.warm) { MU.warm = false; muVol(); }   // la sala arrancó sin esperarme
+  if (ps === 0) return;
+  if (muInAd()) { MU.drifts = []; return; }    // un anuncio en el medio: después se alcanza
+  if (ps !== 1) {
+    if (ps !== 3) { try { y.playVideo(); } catch (e) {} if (pnow() - MU.want > 5000) muTapAsk(); }
+    MU.drifts = []; return;
+  }
+  MU.want = pnow();
+  if (CK.s.length < 3) return;   // todavía no se midió bien el reloj
+  MU.drifts.push(cur - target); if (MU.drifts.length > 5) MU.drifts.shift();
+  if (MU.drifts.length < 3) return;
+  const med = [...MU.drifts].sort((a, b) => a - b)[MU.drifts.length >> 1];
+  if (MU.lagCheck) { MU.lagCheck = false; MU.lag = muClamp(MU.lag - med * 0.8, 0, 1.5); }   // aprende cuánto tarda en saltar
+  if (Math.abs(med) > 0.35 && pnow() - MU.lastSeek > 2500) {
+    try { y.seekTo(target + MU.lag, true); } catch (e) {}
+    MU.lastSeek = pnow(); MU.drifts = []; MU.lagCheck = true;
+  }
+}
+
+function onMu(st) {
+  if (!st || typeof st !== 'object') return;
+  st.queue = st.queue || []; st.hist = st.hist || []; st.pend = st.pend || []; st.log = st.log || { n: 0, text: '' };
+  S.mu = st;
+  const lk = st.log.n + '|' + st.log.text;
+  if (lk !== MU.logKey) { if (!MU.first && st.log.text) sysMsg('🎵 ' + st.log.text); MU.logKey = lk; }
+  MU.first = false;
+  if (st.vid && muWants() && !MU.yt) muPlayerStart();
+  muRender();
+  muTick();
+}
+
+/* ---------------- pantalla de la música ---------------- */
+const thumbOf = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+function musicOpen(show) {
+  $('#music').classList.toggle('mclosed', !show);
+  $('#btnMusic').classList.toggle('on', show);
+  if (show && !MU.yt && muWants()) muPlayerStart();
+  renderTiles();
+}
+function muRender() {
+  const st = S.mu;
+  $('#mNow b').textContent = st.vid ? (st.title || 'Video de YouTube') : 'Nada sonando';
+  $('#mNow small').textContent = st.vid ? [st.ch, st.by ? 'puesta por ' + st.by : ''].filter(Boolean).join(' · ') : 'Buscá una canción o pegá un link de YouTube Music';
+  $('#mEmpty').classList.toggle('hidden', !!st.vid);
+  $('#mPlay').textContent = st.playing ? '⏸' : '▶';
+  $('#mPlay').title = st.playing ? 'Pausa (para todos)' : 'Reproducir (para todos)';
+  const lp = $('#mLoop');
+  lp.textContent = st.loop === 2 ? '🔂' : '🔁';
+  lp.classList.toggle('on', !!st.loop);
+  lp.title = ['Repetir: no', 'Repetir: toda la lista', 'Repetir: esta canción'][st.loop || 0] + ' (tocá para cambiar)';
+  const b = $('#btnMusic');
+  b.classList.toggle('act', !!(st.vid && st.playing));
+  b.dataset.tip = st.vid ? '🎵 ' + (st.title || 'Música') : 'Música de la sala';
+  const q = st.queue, box = $('#mQueue');
+  $('#mQn').textContent = q.length ? `(${q.length})` : '';
+  $('#mQtools').classList.toggle('hidden', q.length < 2);
+  box.innerHTML = q.length ? q.map((x, i) => `
+    <div class="mrow"><img loading="lazy" src="${thumbOf(x.vid)}" alt="">
+      <div class="t"><b>${i + 1}. ${esc(x.title || x.vid)}</b><small>${esc([x.ch, x.dur ? fmtT(x.dur) : '', x.by ? 'de ' + x.by : ''].filter(Boolean).join(' · '))}</small></div>
+      <div class="acts">${i ? `<button class="mini" data-up="${esc(x.k)}" title="Que suene después de esta">⬆</button>` : ''}<button class="mini" data-rm="${esc(x.k)}" title="Sacar de la cola">✕</button></div></div>`).join('')
+    : '<div class="empty" style="padding:8px">La cola está vacía. Agregá canciones con «+».</div>';
+  box.querySelectorAll('[data-up]').forEach(x => x.onclick = () => mcmd('up', { k: x.dataset.up }));
+  box.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => mcmd('rm', { k: x.dataset.rm }));
+  muPaintWait();
+}
+function muPaintTime(cur, dur) {
+  if (MU.dragging) return;
+  const s = $('#mSeek'); if (!s) return;
+  s.max = Math.max(1, Math.floor(dur || 0)); s.value = Math.floor(cur || 0); s.disabled = !S.mu.vid;
+  $('#mCur').textContent = fmtT(S.mu.vid ? cur : 0); $('#mDur').textContent = fmtT(S.mu.vid ? dur : 0);
+}
+function muPaintWait() {
+  const st = S.mu, w = $('#mWait'); if (!w) return;
+  if (!st.vid || !st.wait) { w.classList.add('hidden'); return; }
+  const mine = muWants() && MU.readyFor !== st.sid + '|' + st.mark;
+  const others = st.pend.filter(n => n !== S.name);
+  let h = '';
+  if (mine && MU.ad) {
+    h = '📺 <b>Te salió un anuncio</b> (o todavía está cargando). Los demás te esperan; si aparece «Saltar», tocá en el video.';
+    if (MU.adTold !== st.sid + '|' + st.mark && $('#music').classList.contains('mclosed')) { MU.adTold = st.sid + '|' + st.mark; toast('🎵 Te salió un anuncio: los demás te esperan. Abrí 🎵 Música si querés saltarlo.', 6000); }
+  } else if (others.length) h = `⏳ Esperando a <b>${esc(others.join(', '))}</b> (anuncio o cargando) para arrancar todos juntos…`;
+  else h = '⏳ Preparando la canción para todos…';
+  w.innerHTML = h + (others.length ? ' <button class="mini" id="mForce">Arrancar sin esperar</button>' : '');
+  w.classList.remove('hidden');
+  const f = $('#mForce'); if (f) f.onclick = () => mcmd('force');
+}
+
+// link de YouTube / YouTube Music: video y/o lista
+function muLink(s) {
+  try {
+    const u = new URL(s.trim());
+    if (!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(u.hostname)) return null;
+    const v = u.searchParams.get('v') || (u.hostname === 'youtu.be' ? u.pathname.slice(1, 12) : (u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1] || '');
+    const list = u.searchParams.get('list') || '';
+    return { v: okVid(v) ? v : '', list: /^[\w-]{10,80}$/.test(list) ? list : '' };
+  } catch (e) { return null; }
+}
+async function muSearch(q) {
+  const box = $('#mResults'), n = ++MU.sn;
+  box.innerHTML = '<div class="empty" style="padding:8px">Buscando…</div>';
+  const link = muLink(q);
+  let list = [], isList = false, err = '';
+  try {
+    if (link && link.list) {
+      const d = await fetch(API + 'yt?list=' + link.list + (link.v ? '&id=' + link.v : '')).then(r => r.json()).catch(() => ({}));
+      list = d.list || []; isList = list.length > 1;
+      if (!list.length) err = /^(LM|LL|WL)$/.test(link.list) ? 'Esa es tu lista personal y es privada.' : 'No se pudo leer la lista.';
+    }
+    if (!list.length && link && link.v) {
+      const d = await fetch(API + 'yt?id=' + link.v).then(r => r.json()).catch(() => ({}));
+      list = [{ id: link.v, title: d.title || 'Video de YouTube', ch: d.ch || '', dur: '' }];
+    } else if (!link && q.trim()) {
+      const r = await fetch(API + 'yt?q=' + encodeURIComponent(q.trim())); const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'error');
+      list = d.list || [];
+    }
+  } catch (e) { list = []; }
+  if (n !== MU.sn) return;
+  if (!list.length) {
+    box.innerHTML = `<div class="empty" style="padding:8px">${err ? esc(err) + ' En YouTube Music poné la lista como «No listada» o «Pública» y copiá el link. ' : ''}${link ? '' : 'No se encontró nada. Probá con otras palabras o pegá el link.'}</div>`;
+    return;
+  }
+  const its = list.map(v => ({ vid: v.id, title: v.title, ch: v.ch, dur: v.dur }));
+  box.innerHTML = (isList ? `<div class="mlist"><b>Lista con ${its.length} canciones</b><div><button class="mini go" id="mAllNow">▶ Reproducir la lista</button><button class="mini" id="mAllAdd">+ Todas a la cola</button></div></div>` : '') +
+    its.map((v, i) => `
+    <div class="mrow"><img loading="lazy" src="${thumbOf(v.vid)}" alt="">
+      <div class="t"><b>${esc(v.title)}</b><small>${esc([v.ch, v.dur].filter(Boolean).join(' · '))}</small></div>
+      <div class="acts"><button class="mini go" data-now="${i}" title="Que suene ya (para todos)">▶</button><button class="mini" data-add="${i}" title="Agregar a la cola">+</button></div></div>`).join('') +
+    '<button class="mini" id="mResClose" style="align-self:center">Cerrar resultados</button>';
+  box.querySelectorAll('[data-now]').forEach(b => b.onclick = () => mcmd('now', its[+b.dataset.now]));
+  box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { mcmd('add', its[+b.dataset.add]); b.textContent = '✓'; b.disabled = true; });
+  if (isList) {
+    $('#mAllNow').onclick = () => { mcmd('now', { items: its }); box.innerHTML = ''; $('#mQ').value = ''; };
+    $('#mAllAdd').onclick = () => { mcmd('add', { items: its }); box.innerHTML = ''; $('#mQ').value = ''; };
+  }
+  $('#mResClose').onclick = () => { box.innerHTML = ''; };
+}
+
+function muUI() {
+  $('#btnMusic').onclick = () => musicOpen($('#music').classList.contains('mclosed'));
+  $('#mClose').onclick = () => musicOpen(false);
+  $('#mPlay').onclick = () => S.mu.vid ? mcmd(S.mu.playing ? 'pause' : 'play') : $('#mQ').focus();
+  $('#mPrev').onclick = () => mcmd('prev');
+  $('#mNext').onclick = () => mcmd('next');
+  $('#mBack').onclick = () => mcmd('rel', { d: -10 });
+  $('#mFwd').onclick = () => mcmd('rel', { d: 10 });
+  $('#mLoop').onclick = () => mcmd('loop', { mode: ((S.mu.loop || 0) + 1) % 3 });
+  $('#mShuffle').onclick = () => mcmd('shuffle');
+  $('#mClear').onclick = () => mcmd('clear');
+  $('#mStop').onclick = () => { if (confirm('¿Apagar la música y vaciar la cola para todos?')) mcmd('stop'); };
+  $('#mSeek').oninput = () => { MU.dragging = true; $('#mCur').textContent = fmtT(+$('#mSeek').value); };
+  $('#mSeek').onchange = () => { MU.dragging = false; mcmd('seek', { pos: +$('#mSeek').value }); };
+  const vol = $('#mVol');
+  vol.value = cfg.mvol; $('#mVolTxt').textContent = cfg.mvol + ' %';
+  vol.oninput = () => { cfg.mvol = +vol.value; $('#mVolTxt').textContent = cfg.mvol + ' %'; saveCfg(); muVol(); };
+  vol.ondblclick = () => { vol.value = 50; vol.oninput(); };
+  $('#mOn').checked = cfg.mOn !== false;
+  $('#mOn').onchange = () => {
+    cfg.mOn = $('#mOn').checked; saveCfg();
+    mcmd('mon', { on: cfg.mOn }, true);
+    if (cfg.mOn && S.mu.vid && !MU.yt) muPlayerStart();
+    muVol(); muTick(); muPaintWait();
+  };
+  $('#mTap').onclick = () => { $('#mTap').classList.add('hidden'); MU.want = pnow(); try { MU.yt.unMute(); MU.yt.playVideo(); } catch (e) {} };
+  $('#mForm').onsubmit = e => { e.preventDefault(); const q = $('#mQ').value.trim(); if (q) muSearch(q); };
+  muRender();
+}
+
+/* =====================================================================
    DIBUJO
    ===================================================================== */
 function render() { renderMembers(); renderTiles(); renderBar(); }
@@ -1549,7 +2005,7 @@ $('#btnLeave').onclick = () => {
   S.local.forEach(ls => { if (ls.kind === 'screen') stopShare(ls.sid); });
   tvStop();
   try { S.me && S.me.destroy(); } catch (e) {}
-  try { S.reg && (clearInterval(S.reg._iv), S.reg.destroy()); } catch (e) {}
+  try { S.reg && (clearInterval(S.reg._iv), clearInterval(S.reg._iv3), S.reg.destroy()); } catch (e) {}
   location.href = location.pathname + '?sala=' + S.room;
 };
 document.addEventListener('keydown', e => {
@@ -1640,6 +2096,6 @@ window.INICIO = {
     S.local.forEach(ls => { if (ls.kind === 'screen') stopShare(ls.sid); });
     tvStop();
     try { S.me && S.me.destroy(); } catch (e) {}
-    try { S.reg && (clearInterval(S.reg._iv), S.reg.destroy()); } catch (e) {}
+    try { S.reg && (clearInterval(S.reg._iv), clearInterval(S.reg._iv3), S.reg.destroy()); } catch (e) {}
   },
 };

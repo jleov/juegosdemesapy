@@ -63,7 +63,7 @@ input[type=text]:focus,select:focus{border-color:var(--accent)}
 .err{color:#ff8a8d;font-size:13px;margin-top:10px}
 
 /* ---------- sala ---------- */
-#room{height:100%;display:grid;grid-template-columns:240px 1fr auto;grid-template-rows:1fr}
+#room{height:100%;display:grid;grid-template-columns:240px 1fr auto auto;grid-template-rows:1fr}
 #side{background:var(--panel);display:flex;flex-direction:column;min-width:0}
 #side header{padding:14px 14px 10px 58px;border-bottom:1px solid #0003}
 #side header h2{margin:0;font-size:16px;display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -155,6 +155,45 @@ input[type=text]:focus,select:focus{border-color:var(--accent)}
 .cb .count{position:absolute;top:-2px;right:-2px;background:var(--red);color:#fff;font-size:11px;border-radius:10px;padding:0 5px;font-weight:700}
 .cb[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:56px;left:50%;transform:translateX(-50%);background:#111214;color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;pointer-events:none}
 
+#music{width:340px;background:var(--panel);display:flex;flex-direction:column;border-left:1px solid #0003;min-height:0;min-width:0}
+#music.mclosed{position:fixed;left:-10000px;top:0;height:100%}
+#music header{padding:14px;font-weight:700;border-bottom:1px solid #0003;display:flex;justify-content:space-between;align-items:center}
+#music header button{background:none;border:0;color:var(--muted)}
+#mBody{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+#mVid{position:relative;height:200px;border-radius:8px;overflow:hidden;background:#000;flex:none}
+#mVid iframe{width:100%;height:100%;display:block;border:0}
+#mEmpty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);background:var(--panel2);font-size:14px}
+#mTap{position:absolute;inset:0;margin:auto;width:max-content;height:max-content}
+#mNow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mNow small{color:var(--muted);font-size:12px}
+#mTime{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#mTime input{flex:1;min-width:0;accent-color:var(--accent)}
+#mCtl{display:flex;justify-content:center;align-items:center;gap:6px}
+.mb{width:40px;height:40px;border-radius:50%;border:0;background:var(--panel2);font-size:16px;display:grid;place-items:center}
+.mb:hover{background:var(--hover)}
+.mb.big{width:50px;height:50px;background:var(--accent);color:#fff;font-size:20px}
+.mb.on{background:var(--accent)}
+#mWait{background:#f0b23222;border:1px solid #f0b23266;border-radius:8px;padding:8px;font-size:13px}
+#mWait .mini{margin-top:6px}
+.mchk{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.mh{margin:4px 0 0;font-size:13px;display:flex;align-items:center;gap:6px}
+#mQtools{margin-left:auto;display:flex;gap:4px}
+.mrow{display:flex;gap:8px;align-items:center;padding:4px;border-radius:6px}
+.mrow:hover{background:var(--hover)}
+.mrow img{width:64px;height:36px;object-fit:cover;border-radius:4px;flex:none;background:#000}
+.mrow .t{flex:1;min-width:0}
+.mrow .t b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .t small{display:block;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .acts{display:flex;gap:4px;flex:none}
+.mlist{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.mlist div{display:flex;gap:4px}
+.mini{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px}
+.mini:hover{background:var(--hover)}
+.mini.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.mini:disabled{opacity:.6}
+#mResults{display:flex;flex-direction:column;gap:2px}
+#mResults:empty{display:none}
+.cb.on{outline:2px solid var(--accent)}
 #chat{width:300px;background:var(--panel);display:flex;flex-direction:column;border-left:1px solid #0003}
 #chat header{padding:14px;font-weight:700;border-bottom:1px solid #0003;display:flex;justify-content:space-between;align-items:center}
 #chat header button{background:none;border:0;color:var(--muted)}
@@ -197,6 +236,8 @@ dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;ba
   #side{position:fixed;left:0;top:0;bottom:72px;width:260px;z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px #0008}
   #side.open{transform:none}
   #chat{position:fixed;right:0;top:0;bottom:72px;width:min(340px,100%);z-index:20;box-shadow:-4px 0 20px #0008}
+  #music:not(.mclosed){position:fixed;right:0;top:0;bottom:72px;width:min(360px,100%);z-index:21;box-shadow:-4px 0 20px #0008}
+  #music header{padding-left:58px}
   #stage{padding:8px}
   .tools{opacity:1}
   .cb{width:44px;height:44px}
@@ -214,7 +255,7 @@ dialog footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;ba
 #devMeter i{display:block;height:100%;width:0;background:var(--green);transition:width .08s}
 #btnTv.act{color:var(--green)}
 body.tv #room{grid-template-columns:1fr}
-body.tv #inicioBtn,body.tv #inicioTip,body.tv #esquina,body.tv #side,body.tv #bar,body.tv #strip,body.tv #chat,body.tv #update,body.tv .tile .tools,body.tv .tile .badge,body.tv .tile .tag{display:none!important}
+body.tv #inicioBtn,body.tv #inicioTip,body.tv #esquina,body.tv #side,body.tv #bar,body.tv #strip,body.tv #chat,body.tv #music,body.tv #btnMusic,body.tv #update,body.tv .tile .tools,body.tv .tile .badge,body.tv .tile .tag{display:none!important}
 body.tv #stage{padding:0}
 body.tv #big{gap:2px}
 body.tv .tile{border-radius:0}
@@ -279,6 +320,7 @@ body.tv,body.tv #main{background:#000}
       <button class="cb" id="btnMic" data-tip="Silenciar (M)"></button>
       <button class="cb" id="btnDeaf" data-tip="Ensordecer"></button>
       <button class="cb" id="btnShare" data-tip="Compartir pantalla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M12 7v6M9 10l3-3 3 3"/></svg><span class="count hidden" id="shareCount"></span></button>
+      <button class="cb" id="btnMusic" data-tip="Música de la sala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
       <button class="cb" id="btnTv" data-tip="Mandar a la TV (Chromecast)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 13a3 3 0 0 1 3 3M6 10a6 6 0 0 1 6 6"/></svg></button>
       <button class="cb" id="btnSet" data-tip="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button class="cb" id="btnChat" data-tip="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="count hidden" id="unread"></span></button>
@@ -286,6 +328,31 @@ body.tv,body.tv #main{background:#000}
     </div>
   </main>
 
+  <aside id="music" class="mclosed">
+    <header>🎵 Música de la sala <button id="mClose" aria-label="Cerrar música">✕</button></header>
+    <div id="mBody">
+      <div id="mVid"><div id="mPlayer"></div><div id="mEmpty">🎵<br>Nada sonando</div><button class="btn hidden" id="mTap">▶ Tocá para escuchar</button></div>
+      <div id="mNow"><b>Nada sonando</b><small></small></div>
+      <div id="mTime"><span id="mCur">0:00</span><input type="range" id="mSeek" min="0" max="1" value="0" title="Adelantar o atrasar (para todos)"><span id="mDur">0:00</span></div>
+      <div id="mCtl">
+        <button class="mb" id="mPrev" title="Anterior (o volver al principio)">⏮</button>
+        <button class="mb" id="mBack" title="Atrasar 10 segundos">⏪</button>
+        <button class="mb big" id="mPlay" title="Reproducir">▶</button>
+        <button class="mb" id="mFwd" title="Adelantar 10 segundos">⏩</button>
+        <button class="mb" id="mNext" title="Siguiente">⏭</button>
+        <button class="mb" id="mLoop" title="Repetir">🔁</button>
+      </div>
+      <div id="mWait" class="hidden"></div>
+      <div class="volctl" title="Tu volumen de la música (solo para vos; doble clic: 50 %)">🔊 <input type="range" id="mVol" min="0" max="100" step="1"><small id="mVolTxt"></small></div>
+      <label class="mchk"><input type="checkbox" id="mOn"> Escuchar la música en este aparato</label>
+      <form id="mForm" class="row2"><input type="text" id="mQ" placeholder="Buscar canción o pegar link de YouTube / YouTube Music" autocomplete="off"><button class="btn" type="submit">Buscar</button></form>
+      <div id="mResults"></div>
+      <h4 class="mh">A continuación <span id="mQn"></span><span id="mQtools"><button class="mini" id="mShuffle" title="Mezclar la cola">🔀</button><button class="mini" id="mClear" title="Vaciar la cola">🗑</button></span></h4>
+      <div id="mQueue"></div>
+      <button class="mini" id="mStop" style="align-self:center">⏹ Apagar la música</button>
+      <p class="note">Cada uno escucha la música directo de YouTube con su propio volumen. Cualquiera puede cambiar, adelantar o repetir. Si a alguien le sale un anuncio, la sala lo espera para arrancar todos juntos.</p>
+    </div>
+  </aside>
   <aside id="chat" class="hidden">
     <header>Chat de la sala <button id="btnChatClose" aria-label="Cerrar chat">✕</button></header>
     <div id="msgs"></div>
@@ -375,6 +442,6 @@ body.tv,body.tv #main{background:#000}
 <script src="vendor/peerjs.min.js"></script>
 <script src="../ice.js"></script>
 <script src="../inicio.js"></script>
-<script type="module" src="app.js?v=20261205b"></script>
+<script type="module" src="app.js?v=20261205d"></script>
 </body>
 </html>

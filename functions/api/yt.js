@@ -23,8 +23,20 @@ export async function onRequest({ request }) {
   const url = new URL(request.url);
   const id = (url.searchParams.get('id') || '').trim();
   const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
+  const pl = (url.searchParams.get('list') || '').trim();
 
-  if (id) {
+  // lista de YouTube o YouTube Music (pública o no listada): sus canciones
+  if (pl) {
+    if (!/^[\w-]{10,80}$/.test(pl)) return json({ error: 'lista inválida' }, 400);
+    const v = /^[\w-]{11}$/.test(id) ? id : '';
+    let items = [];
+    try { if (!/^RD/.test(pl)) items = await playlist('https://www.youtube.com/playlist?list=' + pl); } catch (e) {}
+    if (!items.length && v) { try { items = await playlist('https://www.youtube.com/watch?v=' + v + '&list=' + pl); } catch (e) {} }
+    if (!items.length) return json({ error: 'No se pudo leer la lista (¿es privada?)', list: [] }, 404);
+    return json({ list: items.slice(0, 200) }, 200, 'public, max-age=600');
+  }
+
+  if (id && !pl) {
     if (!/^[\w-]{11}$/.test(id)) return json({ error: 'id inválido' }, 400);
     try {
       const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { headers: { 'User-Agent': UA } });
@@ -83,5 +95,31 @@ function collect(root) {
     for (const k in o) walk(o[k], depth + 1);
   };
   walk(root, 0);
+  return out;
+}
+
+// canciones de una lista (página de la lista, o la de un video con la lista al costado para los «mix»)
+async function playlist(u) {
+  const r = await fetch(u, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-419,es;q=0.9', 'Cookie': 'CONSENT=YES+1; SOCS=CAI' } });
+  if (!r.ok) return [];
+  const html = await r.text();
+  const m = html.match(/ytInitialData\s*=\s*(\{.+?\});\s*<\/script>/s);
+  if (!m) return [];
+  const out = [], seen = new Set();
+  const txt = t => t ? (t.simpleText || (t.runs || []).map(x => x.text).join('')) : '';
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 50 || out.length >= 200) return;
+    if (Array.isArray(o)) { o.forEach(x => walk(x, depth + 1)); return; }
+    const v = o.playlistVideoRenderer || o.playlistPanelVideoRenderer;
+    if (v && v.videoId) {
+      if (!seen.has(v.videoId) && v.isPlayable !== false) {
+        seen.add(v.videoId);
+        out.push({ id: v.videoId, title: txt(v.title), ch: txt(v.shortBylineText || v.longBylineText), dur: txt(v.lengthText) });
+      }
+      return;
+    }
+    for (const k in o) walk(o[k], depth + 1);
+  };
+  walk(JSON.parse(m[1]), 0);
   return out;
 }
