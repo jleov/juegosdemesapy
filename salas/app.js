@@ -2099,3 +2099,8 @@ window.INICIO = {
     try { S.reg && (clearInterval(S.reg._iv), clearInterval(S.reg._iv3), S.reg.destroy()); } catch (e) {}
   },
 };
+
+// descargar el .exe para Windows (no se muestra dentro de la app ya instalada)
+if (/Windows/.test(navigator.userAgent) && !MOBILE && !standalone() && new URLSearchParams(location.search).get('app') !== 'win') {
+  $('#winDl').classList.remove('hidden'); $('#winDlNote').classList.remove('hidden');
+}
