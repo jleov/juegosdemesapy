@@ -118,6 +118,19 @@ async function playlist(u) {
       }
       return;
     }
+    // formato nuevo de YouTube (2026): cada video de la lista es un «lockup»
+    const l = o.lockupViewModel;
+    if (l && l.contentId && /VIDEO/.test(l.contentType || '') && /^[\w-]{11}$/.test(l.contentId)) {
+      if (!seen.has(l.contentId)) {
+        seen.add(l.contentId);
+        const md = (l.metadata && l.metadata.lockupMetadataViewModel) || {};
+        const s = JSON.stringify(l.contentImage || {});
+        const dur = (s.match(/"thumbnailBadgeViewModel":\{[^{}]*?"text":"(\d+(?::\d\d){1,2})"/) || s.match(/"text":"(\d+(?::\d\d){1,2})"/) || [])[1] || '';
+        const ch = ((JSON.stringify(md).match(/"a11yLabel":"Ir al canal ([^"]+)"/) || [])[1]) || '';
+        out.push({ id: l.contentId, title: (md.title && md.title.content) || '', ch, dur });
+      }
+      return;
+    }
     for (const k in o) walk(o[k], depth + 1);
   };
   walk(JSON.parse(m[1]), 0);
