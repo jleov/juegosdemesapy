@@ -1,11 +1,11 @@
 {
-  "version": 21,
-  "zip": "deckcelu-21.zip",
-  "zipSha": "7ae981070ee1356c779ad09c8c9e13de102fe235e223199ce847e916713c23d7",
+  "version": 22,
+  "zip": "deckcelu-22.zip",
+  "zipSha": "61074def7c65fd6410c18d98ca57dc0b507e3434334e2ae844c9114f80cba25f",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "Gran Turismo 3: tiempos de vuelta con milesimas, no se pierde el auto ni la vuelta si el Deck se reinicia en plena carrera, barras de pedales mas grandes con el porcentaje.",
-  "fecha": "2026-12-07T23:01:38.428Z",
-  "firma": "Y5StEomJoIZwky9KPoIYcOlsYq7YW4Tr2PGdCl9KD0nRJtd82rKAZFO7+RiI7Z7IBE3/g6w4K33UrvoMmD94Dg=="
+  "notas": "Arreglo: el tablero de Gran Turismo 3 rompia el juego online (los demas te veian quieto en la largada). Queda apagado y el Deck saca solo esos ajustes. Si jugas GT3, cerra y abri el juego despues de actualizar.",
+  "fecha": "2026-12-07T23:11:22.804Z",
+  "firma": "VKyZ/vcQp9u1vXkq0mlglKMZXc107Eu8LVyTB/zDaEbaci+5AeRwUW04/D1KzMwNzQos1PaWC4Qz+dshg5c4Aw=="
 }
