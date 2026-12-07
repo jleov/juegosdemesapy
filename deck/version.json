@@ -1,11 +1,11 @@
 {
-  "version": 20,
-  "zip": "deckcelu-20.zip",
-  "zipSha": "7950859905627a23346ca20297c4e530e0c33918dc55922938a05abe8daf68a1",
+  "version": 21,
+  "zip": "deckcelu-21.zip",
+  "zipSha": "7ae981070ee1356c779ad09c8c9e13de102fe235e223199ce847e916713c23d7",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "Gran Turismo 3 (GT3 Revisited) en el tablero de manejo: velocidad, marcha, rpm, pedales, vueltas y tiempos. La primera vez hay que cerrar y abrir el juego.",
-  "fecha": "2026-12-07T21:56:22.607Z",
-  "firma": "o/DkZb2hjvipFM1lp11M5wS5u7dLCftFMk+6bjcOxEDp+Xp7q2eAfwnBvqZb6jk5cdY7PhJ9C2t2TVyejQ1QAw=="
+  "notas": "Gran Turismo 3: tiempos de vuelta con milesimas, no se pierde el auto ni la vuelta si el Deck se reinicia en plena carrera, barras de pedales mas grandes con el porcentaje.",
+  "fecha": "2026-12-07T23:01:38.428Z",
+  "firma": "Y5StEomJoIZwky9KPoIYcOlsYq7YW4Tr2PGdCl9KD0nRJtd82rKAZFO7+RiI7Z7IBE3/g6w4K33UrvoMmD94Dg=="
 }
