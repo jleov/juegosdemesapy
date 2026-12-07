@@ -1,11 +1,11 @@
 {
-  "version": 19,
-  "zip": "deckcelu-19.zip",
-  "zipSha": "dc364f9b66e6f5dedc6c4eca7b736f262e49edf1823c62fe72162aa372c2a649",
+  "version": 20,
+  "zip": "deckcelu-20.zip",
+  "zipSha": "7950859905627a23346ca20297c4e530e0c33918dc55922938a05abe8daf68a1",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "Mi red: escanea los equipos conectados en tu casa (IP, marca, cable o Wi-Fi) y avisa quien entro y quien ya no esta. Ver y controlar la PC ahora se maneja como el mousepad de una notebook (con un boton se vuelve al modo tactil).",
-  "fecha": "2026-12-04T18:15:17.126Z",
-  "firma": "C9yqRl0jJatonA5YXzUqHGexhHpAxPUdnSA2VZ0GUfvSOM51Hehy0BBB76dZi4MhJy2bt3+kOmvhsVQpFgD2BQ=="
+  "notas": "Gran Turismo 3 (GT3 Revisited) en el tablero de manejo: velocidad, marcha, rpm, pedales, vueltas y tiempos. La primera vez hay que cerrar y abrir el juego.",
+  "fecha": "2026-12-07T21:56:22.607Z",
+  "firma": "o/DkZb2hjvipFM1lp11M5wS5u7dLCftFMk+6bjcOxEDp+Xp7q2eAfwnBvqZb6jk5cdY7PhJ9C2t2TVyejQ1QAw=="
 }
