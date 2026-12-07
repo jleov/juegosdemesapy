@@ -1,11 +1,11 @@
 {
-  "version": 22,
-  "zip": "deckcelu-22.zip",
-  "zipSha": "61074def7c65fd6410c18d98ca57dc0b507e3434334e2ae844c9114f80cba25f",
+  "version": 23,
+  "zip": "deckcelu-23.zip",
+  "zipSha": "6bd49f98e37fa885eb68501faf05ba975e71fe1fb468d843c1f85e5e751e67f7",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "Arreglo: el tablero de Gran Turismo 3 rompia el juego online (los demas te veian quieto en la largada). Queda apagado y el Deck saca solo esos ajustes. Si jugas GT3, cerra y abri el juego despues de actualizar.",
-  "fecha": "2026-12-07T23:11:22.804Z",
-  "firma": "VKyZ/vcQp9u1vXkq0mlglKMZXc107Eu8LVyTB/zDaEbaci+5AeRwUW04/D1KzMwNzQos1PaWC4Qz+dshg5c4Aw=="
+  "notas": "Gran Turismo 3 vuelve al tablero: velocidad, marcha, rpm, pedales, posicion, vueltas y el desgaste de las 4 cubiertas. Ahora el Deck solo lee el juego, sin tocarlo: el online anda normal.",
+  "fecha": "2026-12-07T23:25:49.137Z",
+  "firma": "35YKzM8RXPG9EhSVBz8XdwKXrIA/Yan8M5KrxN3JWokjS2N5zu20cl1B5FrII6bwwmPDkIpYR5ob1ihFp8vPDw=="
 }
