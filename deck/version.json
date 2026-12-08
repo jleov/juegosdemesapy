@@ -1,11 +1,11 @@
 {
-  "version": 26,
-  "zip": "deckcelu-26.zip",
-  "zipSha": "feed751b9b2fcf15ab50172635decefa83422e9fc928ea3cb77de353ec00eca2",
+  "version": 27,
+  "zip": "deckcelu-27.zip",
+  "zipSha": "39358eb9ad4328ecdf0e46f96f49e3a70affd2891559b27d7ef1487260dec91d",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "GT3 Revisited: si al empezar otra carrera no aparece la telemetría, el Deck vuelve a buscar los autos solo",
-  "fecha": "2026-12-08T01:09:15.100Z",
-  "firma": "Sy/LcrJ2uYHb7DY22dJ3sntE1N6VS2nWZg8PkT1yUGXSFTBSBAezi764HRYc+78MwQDLGiz1wMIvf1GdDw50DA=="
+  "notas": "El reloj de la noche ya no tapa el tablero mientras manejás",
+  "fecha": "2026-12-08T01:52:47.949Z",
+  "firma": "KiAn1e0Baxt+o6HA1y0EGl+l31lyMNi48ims9jlhV/pUrgU42DTYLztYD2t1k4oViXsrdgpDfkVGwJx6dTbMAQ=="
 }
