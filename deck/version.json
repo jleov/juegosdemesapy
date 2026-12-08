@@ -1,11 +1,11 @@
 {
-  "version": 24,
-  "zip": "deckcelu-24.zip",
-  "zipSha": "5123cb486563ff67e084713763705785c145b6a5f2016db1cafe10fb2cb633e4",
+  "version": 25,
+  "zip": "deckcelu-25.zip",
+  "zipSha": "03df0bdd5598383aaeee3aca40ed88ca683fabc6b2021a45d087858f06e63e5a",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "GT3 Revisited: cada uno ve la telemetría de su propio auto en el online",
-  "fecha": "2026-12-08T00:27:08.148Z",
-  "firma": "+q1HXF0LJ3s/5409pJAivyuAH/+eJCS01rbJ4PsTzUAqQCe67aKxbmBh1fkmyQEqArVG+b9mcwxEgg2wyBYICw=="
+  "notas": "GT3 Revisited: mapa de la pista con los autos, tabla de posiciones y a cuántos segundos va cada uno; tocá el mapa, la tabla, las cubiertas o los pedales para agrandarlos",
+  "fecha": "2026-12-08T00:54:44.376Z",
+  "firma": "AN93Umq2bVhFGQQk4mKlPjeaj7iiEMEzjIyySNmkR2MWg8CaSJoE1vRMcgFLe+iCS2ac68HRypGYMu/31wQECw=="
 }
