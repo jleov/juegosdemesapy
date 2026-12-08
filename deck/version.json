@@ -1,11 +1,11 @@
 {
-  "version": 25,
-  "zip": "deckcelu-25.zip",
-  "zipSha": "03df0bdd5598383aaeee3aca40ed88ca683fabc6b2021a45d087858f06e63e5a",
+  "version": 26,
+  "zip": "deckcelu-26.zip",
+  "zipSha": "feed751b9b2fcf15ab50172635decefa83422e9fc928ea3cb77de353ec00eca2",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "GT3 Revisited: mapa de la pista con los autos, tabla de posiciones y a cuántos segundos va cada uno; tocá el mapa, la tabla, las cubiertas o los pedales para agrandarlos",
-  "fecha": "2026-12-08T00:54:44.376Z",
-  "firma": "AN93Umq2bVhFGQQk4mKlPjeaj7iiEMEzjIyySNmkR2MWg8CaSJoE1vRMcgFLe+iCS2ac68HRypGYMu/31wQECw=="
+  "notas": "GT3 Revisited: si al empezar otra carrera no aparece la telemetría, el Deck vuelve a buscar los autos solo",
+  "fecha": "2026-12-08T01:09:15.100Z",
+  "firma": "Sy/LcrJ2uYHb7DY22dJ3sntE1N6VS2nWZg8PkT1yUGXSFTBSBAezi764HRYc+78MwQDLGiz1wMIvf1GdDw50DA=="
 }
