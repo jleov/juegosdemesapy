@@ -1,11 +1,11 @@
 {
-  "version": 23,
-  "zip": "deckcelu-23.zip",
-  "zipSha": "6bd49f98e37fa885eb68501faf05ba975e71fe1fb468d843c1f85e5e751e67f7",
+  "version": 24,
+  "zip": "deckcelu-24.zip",
+  "zipSha": "5123cb486563ff67e084713763705785c145b6a5f2016db1cafe10fb2cb633e4",
   "apkVersion": 10,
   "apk": "Deck.apk",
   "apkSha": "61ab7362f778d7eb39689c42d9c24cccb35e92949fe1f01b374db028f6b32d8e",
-  "notas": "Gran Turismo 3 vuelve al tablero: velocidad, marcha, rpm, pedales, posicion, vueltas y el desgaste de las 4 cubiertas. Ahora el Deck solo lee el juego, sin tocarlo: el online anda normal.",
-  "fecha": "2026-12-07T23:25:49.137Z",
-  "firma": "35YKzM8RXPG9EhSVBz8XdwKXrIA/Yan8M5KrxN3JWokjS2N5zu20cl1B5FrII6bwwmPDkIpYR5ob1ihFp8vPDw=="
+  "notas": "GT3 Revisited: cada uno ve la telemetría de su propio auto en el online",
+  "fecha": "2026-12-08T00:27:08.148Z",
+  "firma": "+q1HXF0LJ3s/5409pJAivyuAH/+eJCS01rbJ4PsTzUAqQCe67aKxbmBh1fkmyQEqArVG+b9mcwxEgg2wyBYICw=="
 }
