@@ -1,8 +1,8 @@
 {
-    "versionCode":  2,
-    "versionName":  "1.1",
-    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.1.apk",
-    "sha256":  "84ac5e54bbc2a9007767afa630e2745870c857b1b4f6ebcd3c6935faf7c81c28",
-    "notas":  "Pintar la zona que se mueve, y aviso de actualizaciones dentro de la app",
+    "versionCode":  3,
+    "versionName":  "1.2",
+    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.2.apk",
+    "sha256":  "9fc6faffb821b1b20c6a6e3d699007967e94a690d5bf7b41bda4c9c401fc5594",
+    "notas":  "Nuevo modo Elástica: la zona pintada se estira suave como una tela, sin cortes ni relleno borroso. Suavidad del borde en Ajustes. Relleno más nítido en el modo 3D.",
     "fecha":  "2026-12-14"
 }
