@@ -29,3 +29,8 @@
   Cache-Control: no-cache
 /ice.js
   Cache-Control: no-cache
+
+# APKs (DropWall y otras apps): que el celular los reconozca como app de Android y los descargue
+/*.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment
