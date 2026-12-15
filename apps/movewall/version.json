@@ -1,8 +1,8 @@
 {
-    "versionCode":  6,
-    "versionName":  "1.5",
-    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.5.apk",
-    "sha256":  "866f742804e68edc869cd3e91a443d7488bbd15bf1ac4a887d226a65d0c449ad",
-    "notas":  "Subir a la Tienda: compartí tus fondos con todos (los revisa el dueño). Sección +18 solo para mayores. Botón Reportar.",
+    "versionCode":  7,
+    "versionName":  "1.6",
+    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.6.apk",
+    "sha256":  "605dd6b5e0b26863970a2379553409df4a8a0725f764369ad59d393cfb18b67e",
+    "notas":  "Deslizá el dedo por la pantalla: la zona pintada lo sigue y al soltar vuelve rebotando.",
     "fecha":  "2026-12-14"
 }
