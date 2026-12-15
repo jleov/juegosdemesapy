@@ -1,8 +1,8 @@
 {
-    "versionCode":  4,
-    "versionName":  "1.3",
-    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.3.apk",
-    "sha256":  "95d599fc735d37013f813198b3f8db55049c5ddeb8dc69c5a4b10c5e262b6080",
-    "notas":  "Mis fondos: guardá tus fondos favoritos y ponelos con un toque. Compartir: mandá un fondo a un amigo por WhatsApp.",
+    "versionCode":  5,
+    "versionName":  "1.4",
+    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.4.apk",
+    "sha256":  "41755796580f94668302710ee9e5791adaddacf19624b0135c1bcd43eb0ec83a",
+    "notas":  "Tienda: fondos de ejemplo gratis para bajar con un toque (en Mis fondos → Tienda).",
     "fecha":  "2026-12-14"
 }

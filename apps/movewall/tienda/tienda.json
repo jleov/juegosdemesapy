@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "fondos": [
+    {
+      "id": "luna",
+      "nombre": "Luna sobre el lago",
+      "descripcion": "La luna flota en 3D sobre las montañas",
+      "mini": "https://juegospy.com/apps/movewall/tienda/luna.jpg",
+      "archivo": "https://juegospy.com/apps/movewall/tienda/luna.movewall",
+      "bytes": 152678
+    },
+    {
+      "id": "planeta",
+      "nombre": "Planeta con anillos",
+      "descripcion": "Un planeta que se despega del espacio",
+      "mini": "https://juegospy.com/apps/movewall/tienda/planeta.jpg",
+      "archivo": "https://juegospy.com/apps/movewall/tienda/planeta.movewall",
+      "bytes": 267929
+    },
+    {
+      "id": "globo",
+      "nombre": "Globo al atardecer",
+      "descripcion": "El globo se estira suave al mover el celular",
+      "mini": "https://juegospy.com/apps/movewall/tienda/globo.jpg",
+      "archivo": "https://juegospy.com/apps/movewall/tienda/globo.movewall",
+      "bytes": 131335
+    }
+  ]
+}
