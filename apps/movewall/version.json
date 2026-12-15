@@ -1,8 +1,8 @@
 {
-    "versionCode":  8,
-    "versionName":  "1.7",
-    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.7.apk",
-    "sha256":  "c1f7a03a16568519ee0fb1c707c1fdcbe1d0e0541370c6b21e56ba0773cca394",
-    "notas":  "Deslizar el dedo: ahora la intensidad lo controla de verdad (en lo bajo casi no se mueve).",
-    "fecha":  "2026-12-14"
+    "versionCode":  9,
+    "versionName":  "1.8",
+    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.8.apk",
+    "sha256":  "04b3ea6d1f0c997b49538f75c31dc677a1dcf1df3068668b76399a8175a9a0cb",
+    "notas":  "Mis fondos: el botón 🗑 para borrar ahora está arriba a la derecha de cada imagen (antes no entraba).",
+    "fecha":  "2026-12-15"
 }
