@@ -1,8 +1,8 @@
 {
-    "versionCode":  10,
-    "versionName":  "1.9",
-    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.9.apk",
-    "sha256":  "d6da2f80fdd32f375b0ca4b538a687110b7fecc1d575b091d5c019756a209759",
-    "notas":  "Nuevo: 🔄 Girar (marcá ojos o ruedas y giran), Fondo que avanza (sensación de velocidad) y 🎬 Video en bucle sin sonido como fondo.",
+    "versionCode":  11,
+    "versionName":  "1.10",
+    "apk":  "https://juegospy.com/apps/movewall/movewall-v1.10.apk",
+    "sha256":  "b5d0cff6758c21a3f41a5bd7363bf69030610e06b774bd9db9471dabd697e87b",
+    "notas":  "Nuevo: ⤢ Encuadrar. Acercá, alejá y mové la foto con los dedos; lo que sobra se rellena con la foto desenfocada, un color, los bordes estirados o en espejo.",
     "fecha":  "2026-12-15"
 }
