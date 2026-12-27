@@ -432,14 +432,15 @@
   // Modelos "Toon Shooter Game Kit" de Quaternius (licencia CC0, uso libre): modelos/*.glb.
   // Cada personaje trae todas las armas en la mano derecha; se muestra solo la que usa.
   // Si no cargan (sin internet para el cargador), quedan los muñecos de cajas.
-  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', hazmat: 'modelos/hazmat.glb' };
+  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', hazmat: 'modelos/hazmat.glb', tiradora: 'modelos/tiradora.glb' };
   const PERSONAJES = {
     soldado:   { base: 'soldado' },
     albirrojo: { base: 'soldado', pintar: { Character_Main: '#c8241a', Pants: '#e8e8e8' } },
     enemigo:   { base: 'enemigo' },
     hazmat:    { base: 'hazmat' },
+    tiradora:  { base: 'tiradora', paso: 3.95 },   // personaje propio (no es de Quaternius)
   };
-  const MAIN = { soldado: 'Character_Main', enemigo: 'Enemy_Red', hazmat: 'Hazmat_Main' };
+  const MAIN = { soldado: 'Character_Main', enemigo: 'Enemy_Red', hazmat: 'Hazmat_Main', tiradora: 'Ropa_Equipo' };
   const ARMA_NODO = { fusil: 'AK', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'Pistol', cuchillo: 'Knife_1' };
   const NODOS_ARMA = ['AK', 'SMG', 'Shotgun', 'Sniper', 'Sniper_2', 'Pistol', 'Revolver', 'Revolver_Small', 'GrenadeLauncher', 'ShortCannon', 'RocketLauncher', 'Shovel', 'Knife_1', 'Knife_2'];
   const GLB = {}; let modelosListos = false, cargando = null;
@@ -451,6 +452,7 @@
       L.load(u, g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
+        if (GLB.tiradora) { try { armasTiradora(); } catch (e) { console.warn('armas de la tiradora', e); } }
         if (modelosListos) { try { armasVM(); } catch (e) { console.warn('armas 3D', e); } rehacer(); }
         return modelosListos;
       });
@@ -465,6 +467,21 @@
       o.frustumCulled = false;
       for (const m of [].concat(o.material)) { if (vistos.has(m)) continue; vistos.add(m); if (m.color) m.color.convertLinearToSRGB(); if (m.map) { m.map.encoding = T.LinearEncoding; m.needsUpdate = true; } m.metalness = 0; m.roughness = 0.8; }
     });
+  }
+  // la tiradora trae un solo rifle: las demás armas se copian de la mano del soldado, apuntando igual que en la pose de disparo
+  function armasTiradora() {
+    const pose = gl => { const m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m); mix.clipAction(gl.animations.find(a => /(^|\|)Idle_Shoot$/.test(a.name))).play(); mix.update(0); m.updateMatrixWorld(true); return m; };
+    const rifle = GLB.tiradora.scene.getObjectByName('Rifle'), mano = GLB.tiradora.scene.getObjectByName('R_Hand');
+    rifle.name = 'AK';
+    if (!GLB.soldado) return;
+    const s = pose(GLB.soldado), t = pose(GLB.tiradora), manoT = t.getObjectByName('R_Hand');
+    const agarre = new T.Vector3().setFromMatrixPosition(t.getObjectByName('R_Mid1').matrixWorld), chica = new T.Matrix4().makeScale(0.62, 0.62, 0.62);   // en el puño; las del soldado son muy grandes para ella
+    for (const n of ['SMG', 'Shotgun', 'Sniper', 'Pistol', 'Knife_1']) {
+      const src = s.getObjectByName(n); if (!src) continue;
+      const w = src.matrixWorld.clone().multiply(chica); w.setPosition(agarre);
+      const o = src.clone(); new T.Matrix4().copy(manoT.matrixWorld).invert().multiply(w).decompose(o.position, o.quaternion, o.scale);
+      o.visible = false; mano.add(o);
+    }
   }
   // cuando terminan de cargar, se cambian los muñecos de cajas por los modelos
   function rehacer() {
@@ -495,7 +512,7 @@
     if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
     const nom = cartel(p.name, modo === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : '#ffffff'); nom.position.y = 2.1; g.add(nom);
     const haz = hazDeLuz(); g.add(haz);
-    g.userData = { modelo: true, mixer, acc, armas, mats: [...mats.values()], nom, actual: null, armaVis: null, haz };
+    g.userData = { modelo: true, paso: per.paso || 5.5, mixer, acc, armas, mats: [...mats.values()], nom, actual: null, armaVis: null, haz };
     scene.add(g);
     return g;
   }
@@ -516,7 +533,7 @@
     }
     // agachado: se queda en la parte baja de la animación
     if (q === 'agacha' && u.acc.agacha && u.acc.agacha.time >= 0.6) { u.acc.agacha.time = 0.6; u.acc.agacha.paused = true; }
-    if (q === 'corre' && u.acc.corre) u.acc.corre.timeScale = Math.max(0.6, Math.min(1.5, vel / 5.5));
+    if (q === 'corre' && u.acc.corre) u.acc.corre.timeScale = Math.max(0.6, Math.min(u.paso < 5 ? 1.8 : 1.5, vel / u.paso));
     u.mixer.update(dt);
   }
   // armas 3D en primera persona: se sacan del soldado en pose de disparo para que apunten hacia adelante

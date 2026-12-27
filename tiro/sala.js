@@ -13,7 +13,7 @@
     dificil: { react: 0.22, err: 0.032, turn: 9, sense: 80 },
   };
   const COLS = 10;
-  const SKINS = ['soldado', 'albirrojo', 'enemigo', 'hazmat'];   // personajes 3D (juego.js)   // cantidad de colores de camiseta (todos contra todos)
+  const SKINS = ['soldado', 'albirrojo', 'enemigo', 'hazmat', 'tiradora'];   // personajes 3D (juego.js)   // cantidad de colores de camiseta (todos contra todos)
   const CAIDO_MS = 30000, LEVANTA_S = 4;   // caído: 30 s para que lo levanten; levantar lleva 4 s
   const genId = () => Math.random().toString(36).slice(2, 10);
   const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
