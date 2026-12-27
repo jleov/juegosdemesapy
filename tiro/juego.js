@@ -227,7 +227,7 @@
     if (ruBaja) return ruBaja;
     const js = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
     const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=56'), js('ruinas_lujo.js?v=56'), js('ruinas_escena.js?v=56')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=57'), js('ruinas_lujo.js?v=57'), js('ruinas_escena.js?v=57')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -493,7 +493,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=56', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=57', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -517,7 +517,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=56'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=57'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -1333,12 +1333,14 @@
   }
   // ---------- sonidos grabados ----------
   // disparos: Free Firearm Sound Library (CC0); pisadas: "Footsteps on different surfaces" (CC-BY 3.0, en los créditos).
+  // recargas, voces y caídas: OpenGameArt (CC0; las voces de mujer, en los créditos).
   // Se bajan una vez al empezar; si alguno no cargó, suena el fabricado de siempre.
-  const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5, explosion: 3, cegadora: 2 };
+  const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5, explosion: 3, cegadora: 2,
+    rec_saca: 2, rec_mete: 3, rec_cerrojo: 1, rec_corredera: 2, rec_cartucho: 3, rec_bombeo: 2, rec_franco_arriba: 1, rec_franco_atras: 1, rec_franco_adelante: 1, rec_franco_abajo: 1, muere_el: 4, muere_ella: 4, cuerpo: 2 };
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=56').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=57').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1347,13 +1349,13 @@
   let mezcla = null;   // un compresor para que muchos tiros juntos no saturen
   const salida = () => { if (!mezcla) { mezcla = actx.createDynamicsCompressor(); mezcla.threshold.value = -10; mezcla.ratio.value = 6; mezcla.attack.value = 0.002; mezcla.release.value = 0.12; mezcla.connect(actx.destination); } return mezcla; };
   // toca una de las grabaciones de n (nunca la misma dos veces seguidas), con un tono apenas distinto; corte: apaga los agudos de lejos
-  function sonar(n, vol, pan, corte, vel) {
+  function sonar(n, vol, pan, corte, vel, t0) {
     const L = grab[n]; if (!L || !L.length) return false;
     let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === L.ult) i = (i + 1) % L.length; L.ult = i;
-    const t = actx.currentTime, src = actx.createBufferSource(), g = actx.createGain(); src.buffer = L[i].buf; src.playbackRate.value = (vel || 1) * (0.96 + Math.random() * 0.08); g.gain.value = vol;
+    const t = actx.currentTime + (t0 || 0), src = actx.createBufferSource(), g = actx.createGain(); src.buffer = L[i].buf; src.playbackRate.value = (vel || 1) * (0.96 + Math.random() * 0.08); g.gain.value = vol;
     let o = src; if (corte) { const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corte; o.connect(f); o = f; }
     o.connect(g); o = g; if (pan && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); o.connect(p); o = p; }
-    o.connect(salida()); src.start(t, L[i].desde); return true;
+    o.connect(salida()); src.start(t, L[i].desde); return src;
   }
   const PISO = { chaco: 'tierra', laberinto: 'pasto', estadio: 'pasto', ruinas: 'tierra', c_aregua: 'tierra', c_mbaracayu: 'pasto', c_trinidad: 'pasto', c_transchaco: 'tierra', c_bunker: 'metal' };
   const VOLT = { fusil: 0.8, ak: 0.85, subfusil: 0.75, escopeta: 0.95, franco: 1, pistola: 0.75 };
@@ -1391,26 +1393,53 @@
   const golpe = (t, v) => { metal(t, 0.07, 900, 300, v || 0.4, 2); tono(160, t, 0.08, 'sine', (v || 0.4) * 0.35); };
   const raspa = (t, dur, f0, f1, v) => metal(t, dur, f0, f1, v || 0.22, 3);
   // cada arma suena distinto al recargar (los tiempos siguen lo que dura la recarga)
+  // Son grabaciones de las piezas (cargador, cerrojo, cartuchos...); si alguna no cargó, suena la fabricada.
+  let recSrc = [];   // lo que está sonando de la recarga: se corta si cambia de arma o cae
+  function pieza(n, t, vol, si) {
+    if (!soundOn || !actx) return;
+    const src = sonar('rec_' + n, vol, 0, 0, 1, t); if (src) recSrc.push(src); else if (si) si();
+  }
+  function cortaRec() { for (const x of recSrc) try { x.stop(); } catch (e) { } recSrc = []; }
   const RECARGA = {
     // fusil: saca el cargador, mete el nuevo y tira del cerrojo
-    fusil: () => { clic(0.08, 2600); raspa(0.12, 0.16, 1200, 700); golpe(0.85, 0.45); clic(0.9, 3000); raspa(1.3, 0.1, 1600, 3200, 0.28); clic(1.4, 3600, 0.4); raspa(1.47, 0.07, 3000, 1500, 0.25); golpe(1.52, 0.3); },
-    // subfusil: lo mismo pero más rápido y agudo
-    subfusil: () => { clic(0.06, 3200); raspa(0.09, 0.12, 1500, 900); golpe(0.6, 0.35); clic(0.64, 3600); raspa(1.0, 0.08, 2000, 3800, 0.25); clic(1.08, 4200, 0.4); golpe(1.13, 0.25); },
+    fusil: () => { pieza('saca', 0.08, 0.6, () => clic(0.08, 2600)); pieza('mete', 0.85, 0.75, () => golpe(0.85, 0.45)); pieza('cerrojo', 1.32, 0.75, () => { clic(1.4, 3600, 0.4); golpe(1.52, 0.3); }); },
+    // subfusil: lo mismo pero más rápido
+    subfusil: () => { pieza('saca', 0.06, 0.55, () => clic(0.06, 3200)); pieza('mete', 0.6, 0.7, () => golpe(0.6, 0.35)); pieza('corredera', 1.05, 0.7, () => { clic(1.08, 4200, 0.4); golpe(1.13, 0.25); }); },
     // escopeta: un cartucho por vez y al final "chik-chak" de la corredera
     escopeta: n => {
       const k = Math.max(1, Math.min(6, n || 6)), paso = 1.5 / k;
-      for (let i = 0; i < k; i++) { raspa(0.15 + i * paso, 0.09, 700, 1400, 0.2); golpe(0.22 + i * paso, 0.3); }
-      chikChak(1.75);
+      for (let i = 0; i < k; i++) { const t = 0.15 + i * paso; pieza('cartucho', t, 0.6, () => { raspa(t, 0.09, 700, 1400, 0.2); golpe(t + 0.07, 0.3); }); }
+      pieza('bombeo', 1.78, 0.8, () => chikChak(1.75));
     },
-    // francotirador: levanta el cerrojo, lo tira atrás, mete balas, adelante y abajo
-    franco: () => { clic(0.1, 2200, 0.4); raspa(0.18, 0.18, 1000, 2600, 0.3); clic(0.38, 3400); golpe(0.9, 0.3); clic(1.1, 2800, 0.3); clic(1.35, 2800, 0.3); raspa(1.9, 0.18, 2600, 1000, 0.3); golpe(2.1, 0.35); clic(2.25, 2000, 0.45); },
+    // francotirador: levanta el cerrojo, lo tira atrás, mete el cargador, adelante y abajo
+    franco: () => {
+      pieza('franco_arriba', 0.1, 0.7, () => clic(0.1, 2200, 0.4)); pieza('franco_atras', 0.3, 0.7, () => clic(0.38, 3400));
+      pieza('saca', 0.75, 0.55); pieza('mete', 1.3, 0.75, () => golpe(1.3, 0.3));
+      pieza('franco_adelante', 1.95, 0.7, () => golpe(2.1, 0.35)); pieza('franco_abajo', 2.2, 0.75, () => clic(2.25, 2000, 0.45));
+    },
     // pistola: cargador afuera, adentro y suelta la corredera
-    pistola: () => { clic(0.07, 3400); raspa(0.1, 0.1, 1600, 1000, 0.18); golpe(0.6, 0.35); clic(0.63, 3800); raspa(0.95, 0.06, 3500, 1800, 0.3); clic(1.0, 4400, 0.45); },
+    pistola: () => { pieza('saca', 0.07, 0.55, () => clic(0.07, 3400)); pieza('mete', 0.55, 0.7, () => golpe(0.6, 0.35)); pieza('corredera', 0.93, 0.75, () => clic(1.0, 4400, 0.45)); },
   };
-  // corredera de la escopeta: atrás y adelante
-  function chikChak(t) { raspa(t, 0.09, 900, 2200, 0.32); golpe(t + 0.06, 0.35); raspa(t + 0.16, 0.08, 2200, 900, 0.32); golpe(t + 0.22, 0.45); clic(t + 0.23, 2600, 0.3); }
+  // corredera de la escopeta después de cada tiro: atrás y adelante
+  function chikChak(t) { if (soundOn && actx && sonar('rec_bombeo', 0.65, 0, 0, 1.05, t)) return; raspa(t, 0.09, 900, 2200, 0.32); golpe(t + 0.06, 0.35); raspa(t + 0.16, 0.08, 2200, 900, 0.32); golpe(t + 0.22, 0.45); clic(t + 0.23, 2600, 0.3); }
   // cerrojo del francotirador después de cada tiro
-  function cerrojo(t) { clic(t, 2200, 0.35); raspa(t + 0.06, 0.12, 1000, 2600, 0.28); raspa(t + 0.26, 0.12, 2600, 1000, 0.28); golpe(t + 0.38, 0.3); clic(t + 0.44, 2000, 0.35); }
+  function cerrojo(t) {
+    if (soundOn && actx && sonar('rec_franco_arriba', 0.6, 0, 0, 1, t)) { sonar('rec_franco_atras', 0.6, 0, 0, 1, t + 0.1); sonar('rec_franco_adelante', 0.6, 0, 0, 1, t + 0.32); sonar('rec_franco_abajo', 0.65, 0, 0, 1, t + 0.5); return; }
+    clic(t, 2200, 0.35); raspa(t + 0.06, 0.12, 1000, 2600, 0.28); raspa(t + 0.26, 0.12, 2600, 1000, 0.28); golpe(t + 0.38, 0.3); clic(t + 0.44, 2000, 0.35);
+  }
+  // ---------- cuando alguien cae: el quejido y después el golpe del cuerpo contra el piso ----------
+  const ELLAS = { tiradora: 1, ninja: 1, callejera: 1 };
+  function muereSnd(skin, vol, pan, corte) {
+    if (!soundOn || !actx || vol < 0.02) return false;
+    try { const v = sonar('muere_' + (ELLAS[skin] ? 'ella' : 'el'), vol, pan, corte); sonar('cuerpo', vol * 0.9, pan, corte, 1, 0.5); return !!v; } catch (e) { return false; }
+  }
+  const skinDe = id => { const p = (C.S().players || []).find(x => x.id === id); return p && p.skin; };
+  // otro jugador o mercenario: más bajo y apagado cuanto más lejos, y del lado donde está
+  function muereDe(r, skin, p) {
+    p = p || r.cur; const ya = performance.now(); if (!p || !cam || ya - (r.vozT || -9e9) < 2500) return; r.vozT = ya;
+    const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); if (d > 45) return;
+    muereSnd(skin, 0.85 * Math.pow(1 - d / 45, 1.4), ladoDe(p), d > 6 ? Math.max(900, 14000 / (1 + (d - 6) / 7)) : 0);
+  }
   function tono(f, t0, dur, type, vol) {
     if (!soundOn || !actx) return;
     try {
@@ -1422,7 +1451,7 @@
   const SFX = {
     hit: () => tono(1500, 0, 0.05, 'square', 0.05), head: () => { tono(1900, 0, 0.06, 'square', 0.06); tono(2500, 0.05, 0.08, 'square', 0.05); },
     baja: () => { tono(880, 0, 0.1, 'triangle', 0.12); tono(1320, 0.08, 0.18, 'triangle', 0.12); },
-    duele: () => tono(120, 0, 0.18, 'sawtooth', 0.12), muero: () => { tono(300, 0, 0.3, 'sawtooth', 0.1); tono(180, 0.25, 0.5, 'sawtooth', 0.1); },
+    duele: () => tono(120, 0, 0.18, 'sawtooth', 0.12), muero: () => { if (!muereSnd(skinDe(C.me()), 0.9)) SFX.falla(); }, falla: () => { tono(300, 0, 0.3, 'sawtooth', 0.1); tono(180, 0.25, 0.5, 'sawtooth', 0.1); },
     recarga: () => { tono(600, 0, 0.04, 'square', 0.05); tono(420, 0.25, 0.05, 'square', 0.05); }, vacio: () => tono(900, 0, 0.03, 'square', 0.04),
     aparece: () => { tono(520, 0, 0.1); tono(780, 0.1, 0.15); }, fin: () => [523, 659, 784, 1046].forEach((f, i) => tono(f, i * 0.12, 0.3, 'triangle', 0.12)),
   };
@@ -1553,7 +1582,7 @@
           }
           const r = remotos.get(id); if (!r) continue;
           r.caido = cai || 0; r.cprog = cprog || 0;
-          if (cai && r.alive) { r.alive = false; r.caida = 0.001; }
+          if (cai && r.alive) { r.alive = false; r.caida = 0.001; muereDe(r, skinDe(id), { x, y, z }); }
           if (alive && !r.alive) { r.buf = []; r.caida = 0; }
           r.alive = !!alive; r.hp = hp; r.w = w; r.crouch = !!c; r.prot = !!prot; r.apunta = !!apu; r.gra = e[14] | 0;
           if (alive) { r.buf.push({ t: now, x, y, z, ry, rx }); if (r.buf.length > 30) r.buf.shift(); }
@@ -1636,7 +1665,7 @@
     if (m.a === me && m.v !== me) {
       SFX.baja(); aviso(`${m.h ? '🎯 ¡A la cabeza! ' : ''}${m.w === 'hack' ? 'Desactivaste' : 'Bajaste a'} ${nombre(m.v, m.vn)}`, m.msg);
     }
-    const r = remotos.get(m.v); if (r) { r.alive = false; r.caida = 0.001; }
+    const r = remotos.get(m.v); if (r) { r.alive = false; r.caida = 0.001; muereDe(r, skinDe(m.v)); }
   }
   function aviso(t, t2) {
     const a = $('#aviso'); a.innerHTML = esc(t) + (t2 ? `<div class="racha">${esc(t2)}</div>` : '');
@@ -1893,6 +1922,7 @@
     const now = performance.now(), obs = C.obs();
     if (cine) { cineTick(dt); return; }
     if (yo.gra && (obs || !yo.alive)) guardarGra();
+    if (recSrc.length && !(yo.alive && yo.reloadT > 0)) cortaRec();
     if (!obs && yo.alive) jugar(dt, now);
     else if (!obs) camMuerto(dt, now);
     // otros jugadores (con 110 ms de atraso para que se vean suaves)
@@ -2016,7 +2046,7 @@
     yo.aimK += ((aim ? 1 : 0) - yo.aimK) * Math.min(1, dt * 14);
     yo.bloom = Math.max(0, yo.bloom - dt * 0.06);
     // armas
-    if (yo.reloadT > 0) { yo.reloadT -= dt; if (yo.reloadT <= 0) { if (yo.res) { const n = Math.min(w.mag - (yo.ammo[yo.w] | 0), yo.res[yo.w] | 0); yo.ammo[yo.w] = (yo.ammo[yo.w] | 0) + n; yo.res[yo.w] = (yo.res[yo.w] | 0) - n; C.send({ t: 'recarga', w: yo.w, n }); } else yo.ammo[yo.w] = w.mag; armaHUD(); } }
+    if (yo.reloadT > 0) { yo.reloadT -= dt; if (yo.reloadT <= 0) { recSrc = []; if (yo.res) { const n = Math.min(w.mag - (yo.ammo[yo.w] | 0), yo.res[yo.w] | 0); yo.ammo[yo.w] = (yo.ammo[yo.w] | 0) + n; yo.res[yo.w] = (yo.res[yo.w] | 0) - n; C.send({ t: 'recarga', w: yo.w, n }); } else yo.ammo[yo.w] = w.mag; armaHUD(); } }
     if (yo.cambioT > 0) yo.cambioT -= dt;
     if (yo.gra) { LZ.paso(dt); const me = yo.gra && LZ.estado === 'lista' && yoS(); if (me && !(me[CUANTAS[yo.gra]] > 0)) guardarGra(); }
     if (yo.curando) curaTick(dt);
@@ -2187,7 +2217,7 @@
       let r = mercs.get(id);
       if (!r) r = mercNuevo(id, TM[ti] || 'merc');
       const vivo = estado !== 2;
-      if (!vivo && r.alive) r.caida = 0.001;
+      if (!vivo && r.alive) { r.caida = 0.001; if (!r.g.userData.torreta) muereDe(r, 'enemigo', { x, y, z }); }
       r.alive = vivo; r.estado = estado; r.crouch = !!cr; r.hp = hp; r.hack = hack;
       r.buf.push({ t: now, x, y, z, ry, rx }); if (r.buf.length > 30) r.buf.shift();
     }
@@ -2797,7 +2827,7 @@
         break;
       }
       case 'cfin': J.finNivel(m.n); break;
-      case 'cfalla': aviso('💀 ' + m.motivo, 'Reintentan desde el último punto de control...'); SFX.muero(); break;
+      case 'cfalla': aviso('💀 ' + m.motivo, 'Reintentan desde el último punto de control...'); SFX.falla(); break;
       case 'cpunto': SFX.baja(); if (!m.jefe) aviso('✅ ¡Listo!', 'Sigan con el objetivo'); break;
       case 'abrir': { const M = W.mapa(mapaId); W.abrir(M, m.id); abrirVisual(m.id); break; }
       case 'jefe': {
