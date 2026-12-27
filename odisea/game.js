@@ -258,20 +258,57 @@ const LEVELS = [
     boss: { k: 'camellos', n: 'Los Camellos de los Reyes' }, casa: 'FIESTA DE SAN BALTAZAR', adorno: '👑',
     tip: 'Los camellos son muy altos: subite al tambor y te lanza por encima. En la ronda de baile pasá corriendo. Al final los camellos huelen el pasto que llevás… ¡y te corren!',
     audio: '¡Ya se escuchan los tambores en Kamba Kua! Estamos todos acá con las capas rojas. Llegá antes de las doce, que a esa hora pasan los Reyes y vos sos el que trae el pasto.' },
+  /* ---------- ACTO 5: la crecida del río (llevar ayuda y rescatar mascotas) ---------- */
+  { id: 'con2', g: 'con', name: 'Concepción (crecida)', sub: 'El río entró a la ciudad', len: 8200, sky: ['#7d8c99', '#cfd6d8'], mid: 'casas', inund: 1, lluvia: .35,
+    land: ['techos', 'iglesia', 'albergue', 'techos', 'puerto'],
+    feat: { agua: 2, tronco: 2.4, bolsas: 1.6, tablones: 1.6, olla: .6 }, encargo: 'agua',
+    boss: { k: 'raigones', n: 'La Correntada de Troncos' },
+    acto: 'ACTO 5: LA CRECIDA. El río Paraguay subió como nunca y entró a muchas ciudades. Miles de familias tuvieron que dejar su casa. Esta vez no hay fiesta que valga: la abuela junta donaciones y vos sos quien las lleva, siguiendo el río hasta Pilar.',
+    tip: 'Adentro del agua se camina lento: subite a las bolsas de arena cuando puedas y saltá los troncos que trae el río. En los techos hay mascotas esperando: ¡rescatalas! 🐾',
+    audio: 'Mi hijo, vos que corriste por todo el país por mi sopa y mi tele, ahora te necesito para algo importante. En Concepción falta agua para tomar. Conseguí unos bidones y llevalos. Y si ves algún animalito arriba de un techo, traelo también.' },
+  { id: 'ros', name: 'Rosario', sub: 'Canoas en la calle principal', len: 8200, sky: ['#8a9ba3', '#d9dfd8'], mid: 'campo', inund: 1, lluvia: .2,
+    land: ['puerto', 'techos', 'iglesia', 'techos', 'albergue'],
+    feat: { canoa: 3, agua: 1.5, tronco: 1.4, tablones: 1.4, carpincho: .8, olla: .6 }, encargo: 'frazadas',
+    boss: { k: 'camalotal', n: 'El Camalotal' },
+    tip: 'Donde el agua está honda pasa un vecino con su canoa: esperá que llegue a la orilla, subite y quedate quieto hasta el otro lado.',
+    audio: 'En Rosario los vecinos se están cruzando en canoa unos a otros. Eso es lo lindo que tenemos. De noche refresca en el albergue, así que juntá frazadas. Y dale las gracias al que rema, ¿eh?' },
+  { id: 'asu3', g: 'asu', name: 'Asunción (crecida)', sub: 'Los Bañados y la Costanera', len: 8600, sky: ['#66757f', '#b9c2c6'], mid: 'ciudad', inund: 1, lluvia: .7,
+    land: ['costanera', 'techos', 'palacio', 'albergue', 'techos'],
+    feat: { cable: 2.6, corriente: 1.8, raudal: 1, bolsas: 1.4, tronco: 1.2, tablones: 1, olla: .6 }, encargo: 'remedios',
+    boss: { k: 'crecida', n: 'El Agua que Sube' },
+    tip: 'Los cables caídos dan corriente al agua: cuando chispean, esperá afuera. Y donde la correntada empuja, corré o saltá para avanzar.',
+    audio: 'En Asunción el agua llegó a los Bañados y hay muchísima gente en los albergues. La enfermera me pasó una lista de remedios. Andá con cuidado: si ves un cable en el agua, ni te acerques, mi hijo.' },
+  { id: 'alb', name: 'Alberdi', sub: 'Todos a la lancha', len: 8800, sky: ['#4d5a68', '#9aa7ae'], mid: 'casas', inund: 1, lluvia: 1,
+    land: ['canonero', 'techos', 'muro', 'techos', 'canonero'],
+    feat: { canoa: 2, corriente: 1.8, tablones: 1.8, cable: 1.4, tronco: 1.2, mosquitos: 1, olla: .6 }, encargo: 'viveres',
+    boss: { k: 'tormenta', n: 'La Tormenta' },
+    tip: 'Los tablones flojos se hunden rápido: no te pares arriba. Si llegás a una canoa justo cuando se va, tranquilo, siempre vuelve.',
+    audio: 'En Alberdi están sacando a las familias en barco antes de que suba más el agua. Llevá víveres: arroz, fideos, aceite, leche. Y si alguien necesita una mano para subir, vos se la das. Acá nadie se queda atrás.' },
+  { id: 'pil2', g: 'pil', name: 'Pilar (crecida)', sub: 'La última muralla', len: 9400, sky: ['#5f7382', '#f0c9a0'], mid: 'campo', inund: 1, lluvia: .15,
+    land: ['muro', 'cabildo', 'techos', 'muro', 'albergue'],
+    feat: { bolsas: 2, canoa: 1.4, cable: 1.4, corriente: 1.4, tronco: 1.6, tablones: 1.4, mosquitos: .8, olla: .6 }, encargo: 'juguetes',
+    boss: { k: 'crecida', n: 'La Crecida' }, casa: 'ALBERGUE', adorno: '❤️',
+    tip: 'Es el último tramo y tiene un poco de todo. Los vecinos levantaron muros con bolsas de arena: usalos para caminar en seco.',
+    audio: 'Falta Pilar, mi hijo. Todo el pueblo está cargando bolsas de arena, grandes y chicos. En el albergue hay muchos mitã\'i, así que llevales unos juguetes. Yo ya estoy acá, revolviendo la olla. Te espero.' },
 ];
 const ACT3 = 9;   // desde este nivel empieza el Acto 3 (31 de diciembre)
 const ACT4 = 19;  // y desde este el Acto 4 (5 de enero)
+const ACT5 = 24;  // y desde este el Acto 5 (la crecida del río)
 // cada historia: niveles [de, a), fecha, hora de arranque y minutos que suma cada nivel
 const HISTORIAS = [
   { de: 0, a: ACT3, dia: '24 dic', hora: 18 * 60, paso: 30 },
-  { de: ACT3, a: ACT4, dia: '31 dic', hora: 17 * 60, paso: 35 },
-  { de: ACT4, a: LEVELS.length, dia: '5 ene', hora: 20 * 60 + 30, paso: 30 },
+  { de: ACT3, a: ACT4, dia: '31 dic', hora: 17 * 60, paso: 35, boton: 'Acto 3, rumbo al Año Nuevo' },
+  { de: ACT4, a: ACT5, dia: '5 ene', hora: 20 * 60 + 30, paso: 30, boton: 'Acto 4, la noche de Reyes' },
+  { de: ACT5, a: LEVELS.length, dia: '10 ene', hora: 8 * 60, paso: 120, boton: 'Acto 5, la crecida del río' },
 ];
 const historia = i => HISTORIAS.find(h => i >= h.de && i < h.a);
 const ENCARGO = { frutillas: { e: '🍓', n: 'las frutillas de Areguá' }, tele: { e: '📺', n: 'el tele del Este' }, termo: { e: '🧉', n: 'el termo de la comadre' },
   guitarra: { e: '🎸', n: 'la guitarra del tío Ramón' }, vela: { e: '🕯️', n: 'la vela bendecida' }, clerico: { e: '🍓', n: 'las frutillas del clericó' },
   valija: { e: '🧳', n: 'la valija del primo' }, mantel: { e: '🧶', n: 'el mantel de ñandutí' },
-  pasto: { e: '🌾', n: 'el pasto para los camellos' }, surubi: { e: '🐟', n: 'el surubí de Pilar' }, zapatos: { e: '👞', n: 'los zapatos de cuero' }, tele2: { e: '📺', n: 'el tele que prende' } };
+  pasto: { e: '🌾', n: 'el pasto para los camellos' }, surubi: { e: '🐟', n: 'el surubí de Pilar' }, zapatos: { e: '👞', n: 'los zapatos de cuero' }, tele2: { e: '📺', n: 'el tele que prende' },
+  agua: { e: '💧', n: 'los bidones de agua' }, frazadas: { e: '🧣', n: 'las frazadas' }, remedios: { e: '💊', n: 'los remedios' }, viveres: { e: '🧺', n: 'los víveres' }, juguetes: { e: '🧸', n: 'los juguetes' } };
+// mascotas que esperan en los techos (Acto 5): 4 por nivel
+const MASCOTAS = [['🐶', 'un perrito'], ['🐱', 'una gatita'], ['🐔', 'una gallina'], ['🐢', 'una tortuga'], ['🐐', 'una cabrita'], ['🦜', 'un loro'], ['🐰', 'un conejo'], ['🐷', 'un chanchito']];
 
 const HIDES = {
   parada: { w: 84, h: 74 }, basurero: { w: 40, h: 46 }, despensa: { w: 92, h: 82 }, rueda: { w: 60, h: 60 },
@@ -344,6 +381,19 @@ function genLevel(idx) {
     barrendera(x) { ent('barrendera', x + 80, { x0: x + 80 }); return 160; },
     cajon(x) { ent('cajon', x + 80, { y: GY - 170 }); if (R() < .5) ent('cajon', x + 210, { y: GY - 170 }); return 240; },
     tambor(x) { ent('tambor', x + 50); ent('camello', x + 102); coinArc(x + 55, 105, 4, 130); return 215; },
+    agua(x) { const w = 260 + R() * 120; L.zones.push({ t: 'agua', x1: x, x2: x + w }); coinRow(x + 60, GY - 60, 4, 50); return w; },
+    tronco(x) { L.zones.push({ t: 'agua', x1: x, x2: x + 340 }); ent('tronco', x + 320, { fin: x + 24 }); if (R() < .4) ent('tronco', x + 560, { fin: x + 24, x0: 1 }); return 340; },
+    bolsas(x) { const w = 200 + R() * 80; L.zones.push({ t: 'agua', x1: x, x2: x + w + 120 }); L.plats.push({ x: x + 60, w, y: GY - 34, solid: 1, bolsas: 1 }); coinRow(x + 90, GY - 58, 4, 40); return w + 120; },
+    tablones(x) {   // calle honda: se cruza por tablones; los flojos se hunden rápido
+      const n = 3 + (R() * 2 | 0), w = n * 60 + (n + 1) * 52;
+      L.gaps.push({ x1: x, x2: x + w, water: 1, rio: 1 });
+      for (let i = 0; i < n; i++) { const px = x + 52 + i * 112; L.plats.push({ x: px, w: 60, y: GY - 4, y0: GY - 4, sink: R() < .4 ? 45 : 22, tabla: 1 }); if (i % 2) item('coin', px + 30, GY - 34); }
+      return w;
+    },
+    canoa(x) { const w = 330 + R() * 90; L.gaps.push({ x1: x, x2: x + w, water: 1, rio: 1 }); L.plats.push({ x: x + 4, w: 84, y: GY - 2, canoa: 1, mx0: x + 2, mx1: x + w - 86, off: R() * 6 }); coinRow(x + w / 2 - 42, GY - 64, 4); return w; },
+    cable(x) { L.zones.push({ t: 'agua', x1: x, x2: x + 260 }); L.zones.push({ t: 'cable', x1: x + 85, x2: x + 175, off: R() * 4 }); return 260; },
+    corriente(x) { const w = 280 + R() * 100; L.zones.push({ t: 'agua', x1: x, x2: x + w, fuerte: 1 }); coinRow(x + 80, GY - 60, 4, 46); return w; },
+    olla(x) { item('olla', x + 40); return 90; },
   };
   const keys = Object.keys(C.feat), tot = keys.reduce((s, k) => s + C.feat[k], 0);
   const pick = () => { let r = R() * tot; for (const k of keys) { r -= C.feat[k]; if (r <= 0) return k; } return keys[0]; };
@@ -352,20 +402,29 @@ function genLevel(idx) {
   if (C.power) special.push({ at: C.len * .3, t: C.power });
   if (C.power === 'frutilla') special.push({ at: C.len * .62, t: 'frutilla' });
   if (C.encargo) special.push({ at: C.len * .72, t: 'encargo' });
-  let x = 520, cpDone = false, last = '';
+  if (C.inund) for (const q of [.12, .28, .43, .6]) special.push({ at: C.len * q, t: 'techo' });
+  let x = 520, cpDone = false, last = '', puestos = 0;
+  const usados = {};
   while (x < end) {
     if (!cpDone && x > cpX) { L.cps.push({ x: x + 20, used: false }); x += 220; cpDone = true; continue; }
     const sp = special.find(s => !s.done && x > s.at);
     if (sp) {
       sp.done = true;
       if (sp.t === 'encargo') { L.plats.push({ x: x + 40, w: 110, y: GY - 72 }); item('encargo', x + 95, GY - 96, { k: C.encargo }); x += 260; }
+      else if (sp.t === 'techo') { L.zones.push({ t: 'agua', x1: x, x2: x + 250 }); L.plats.push({ x: x + 70, w: 110, y: GY - 66, techo: 1 }); item('mascota', x + 125, GY - 86, { m: (idx * 4 + special.indexOf(sp)) % MASCOTAS.length }); x += 300; }
       else { item(sp.t, x + 40, GY - 40); x += 160; }
       continue;
     }
-    let f = pick(); if (f === last && R() < .5) f = pick(); last = f;
+    let f = pick(); if (f === last && R() < .5) f = pick();
+    if (C.inund) {   // reparto parejo: que cada obstáculo del nivel aparezca según su peso
+      let mj = -9; puestos++;
+      for (const k of keys) { const v = C.feat[k] / tot * puestos - (usados[k] || 0) + R() * .5 - (k === last ? .6 : 0); if (v > mj) { mj = v; f = k; } }
+      usados[f] = (usados[f] || 0) + 1;
+    }
+    last = f;
     x += F[f](x);
     // espacio libre entre obstáculos (sin baches), con algún consumible
-    const gap = 150 + R() * 150 * (1 - idx * .04);
+    const gap = 150 + R() * 150 * Math.max(0, 1 - idx * .04);
     const mx = x + gap * .5, r = R();
     if (r < .1) item(R() < .5 ? 'pulp' : 'cerveza', mx);
     else if (r < .16) item('chipa', mx);
@@ -381,6 +440,7 @@ function genLevel(idx) {
   L.gaps.push({ x1: end + 520, x2: end + 590 });
   L.gaps.push({ x1: end + 860, x2: end + 930 });
   coinArc(end + 510, 90, 3); coinArc(end + 850, 90, 3);
+  if (C.inund) for (const g of L.gaps) g.water = g.rio = 1;
   L.goal = C.len - 130;
   return L;
 }
@@ -395,7 +455,7 @@ const ENT = {
   perro: { base: { w: 34, h: 24 } }, bici: { base: { w: 34, h: 46 } }, peregrino: { base: { w: 20, h: 46 } }, promesero: { base: { w: 26, h: 26 } },
   tela: { base: { w: 44, h: 200 } }, buscapies: { base: { w: 14, h: 12 } },
   piedra: { base: { w: 30, h: 30 } }, carpincho: { base: { w: 46, h: 28 } }, mosquitos: { base: { w: 64, h: 60 } }, cascara: { base: { w: 18, h: 8 } },
-  barrendera: { base: { w: 24, h: 46 } }, cajon: { base: { w: 30, h: 26 } }, tambor: { base: { w: 34, h: 24 } }, camello: { base: { w: 46, h: 84 } },
+  barrendera: { base: { w: 24, h: 46 } }, cajon: { base: { w: 30, h: 26 } }, tambor: { base: { w: 34, h: 24 } }, camello: { base: { w: 46, h: 84 } }, tronco: { base: { w: 58, h: 20 } },
 };
 
 /* ====================== ESTADO DE JUEGO ====================== */
@@ -413,7 +473,8 @@ function startLevel(i, fromCp) {
       invul: 1.2, shield: 0, frut: 0, slow: 0, stun: 0, kbT: 0, kbV: 0, dashT: 0, dash: 0, food: [], ph: 0, ground: true, coy: 0, jbuf: 0,
       hidden: null, crouch: false, grace: C.grace || 0, faint: 0, dodged: false, boost: 0, hcd: 0, tcd: 0, prevY: GY, prevX: startX, running: false, payCd: 0 },
     cp: keepCp ? prev.cp : 0, encargo: keepCp ? prev.encargo : false, ev: [], shots: [], parts: [], msg: null, banner: null,
-    boss: { on: false, x: 0 }, invert: 0, fog: 0, shake: 0, camX: 0, rain: 0, water: 0, wind: 0 };
+    boss: { on: false, x: 0 }, invert: 0, fog: 0, shake: 0, camX: 0, rain: 0, water: 0, wind: 0,
+    resc: keepCp ? prev.L.items.filter(t => t.t === 'mascota' && t.got && t.x < startX).length : 0 };
   if (keepCp) {
     L.trig.forEach(t => { if (t.x < startX) t.done = true; });
     L.cps.forEach(c => { if (c.x <= startX) c.used = true; });
@@ -493,6 +554,12 @@ function update(dt) {
   if (P.frut > 0) sp = C.spd * 410;
   if (P.slow > 0) sp *= .5;
   if (P.crouch) sp *= .45;
+  const agua = P.y >= GY - 2 && L.zones.find(z => z.t === 'agua' && P.x > z.x1 + 10 && P.x < z.x2 - 10);   // agua por la rodilla
+  if (agua && P.frut <= 0) {
+    sp *= .66;
+    if (agua.fuerte && !P.hidden && G.state === 'play') P.x -= 38 * dt;
+    if (Math.abs(P.vx) > 60 && Math.random() < dt * 14) G.parts.push({ x: P.x, y: GY - 10, vx: (Math.random() - .5) * 90, vy: -70 - Math.random() * 60, life: .35, col: '#c9b48c', g: 1 });
+  }
   if (P.stun > 0 || P.hidden || G.state !== 'play') sp = 0;
   const target = dir * sp;
   const patina = P.ground && L.zones.some(z => z.t === 'mojado' && P.x > z.x1 && P.x < z.x2);   // piso recién trapeado (Atyrá)
@@ -528,10 +595,14 @@ function update(dt) {
   if (moving && P.ground) P.ph += dt * Math.abs(P.vx) / 14;
 
   // camalotes: se hunden mientras los pisás y vuelven a subir solos
+  for (const pl of L.plats) if (pl.canoa) {   // la canoa va y viene, y te lleva
+    const ax = pl.x; pl.x = pl.mx0 + (pl.mx1 - pl.mx0) * clamp(.5 - .62 * Math.cos(G.t * 1.05 + pl.off), 0, 1);
+    if (P.ground && P.sobre === pl) { P.x += pl.x - ax; P.prevX = P.x; }
+  }
   for (const pl of L.plats) if (pl.sink) {
     const enc = P.ground && P.sobre === pl;
     if (pl.hundido > 0) pl.hundido -= dt;
-    else pl.y = enc ? pl.y + 30 * dt : Math.max(pl.y0, pl.y - 40 * dt);
+    else pl.y = enc ? pl.y + (pl.tabla ? pl.sink : 30) * dt : Math.max(pl.y0, pl.y - 40 * dt);
     if (pl.y > GY + 26 && !(pl.hundido > 0)) pl.hundido = 1.5;   // se fue al fondo: tarda en volver
     if (enc) P.y = P.prevY = pl.y;
   }
@@ -551,7 +622,7 @@ function update(dt) {
   }
   if (P.y > H + 40) {
     const g = L.gaps.find(g => P.x >= g.x1 - 10 && P.x <= g.x2 + 10);
-    hurt(g && g.estero ? '🐊 ¡Al estero! Saltá de camalote en camalote sin quedarte parado' : g && g.water ? '💦 ¡Era un bache con agua y no tenía fondo!' : '🕳️ ¡Te caíste en un bache!', { fall: true });
+    hurt(g && g.rio ? '🌊 ¡Al agua! Saltá, usá los tablones o esperá la canoa' : g && g.estero ? '🐊 ¡Al estero! Saltá de camalote en camalote sin quedarte parado' : g && g.water ? '💦 ¡Era un bache con agua y no tenía fondo!' : '🕳️ ¡Te caíste en un bache!', { fall: true });
     P.x = g ? g.x1 - 40 : P.x - 80; P.y = GY; P.vy = 0; P.vx = 0; P.invul = 1.8;
     if (G.boss.on) G.boss.x = Math.min(G.boss.x, P.x - 300);
   }
@@ -575,7 +646,7 @@ function update(dt) {
   // disparadores de eventos
   for (const tr of L.trig) if (!tr.done && P.x > tr.x) { tr.done = true; startEvent(tr.t); }
   for (let k = G.ev.length - 1; k >= 0; k--) { const e = G.ev[k]; e.t += dt; if (stepEvent(e, dt)) G.ev.splice(k, 1); }
-  G.rain = G.ev.some(e => e.k === 'raudal') ? Math.min(1, G.rain + dt) : Math.max(0, G.rain - dt);
+  G.rain = G.ev.some(e => e.k === 'raudal') ? Math.min(1, G.rain + dt) : Math.max(LC.lluvia || 0, G.rain - dt);
 
   // zonas
   for (const z of L.zones) {
@@ -585,6 +656,7 @@ function update(dt) {
       else if (!z.grabbed && Math.abs(P.vx) > 20) { z.grabbed = true; P.stun = 1.4; P.vx = 0; sfx('sertanejo'); say('💃 ¡Vení a bailar! Te agarraron los fiesteros. Pasá corriendo', 2.6); float(P.x, P.y - 70, '♪ ♫ ♪', '#ffeb3b'); }
     }
     if (z.t === 'riel' && faseTren(z) === 2 && P.frut <= 0 && P.y > GY - 100 && hurt('🚂 ¡Te agarró el tren! Con la luz roja se espera')) { P.x = z.x1 - 30; P.vx = 0; }
+    if (z.t === 'cable' && faseCable(z) === 2 && P.frut <= 0 && P.y > GY - 26 && hurt('⚡ ¡El cable dio corriente al agua! Cuando chispea se espera afuera')) { P.x = z.x1 - 30; P.vx = 0; }
     if (z.t === 'hinchas' && P.running && !P.hidden && P.hcd <= 0) { P.hcd = 2.5; if (hurt('📣 ¡Los hinchas te vieron correr! Caminá despacio')) burst(P.x, P.y - 40, '#f2c14e', 12); }
     if (z.t === 'cruce' && !semaforoVerde(z) && P.payCd <= 0 && P.y >= GY - 2) {
       P.payCd = 2; sfx('whistle');
@@ -634,6 +706,8 @@ function update(dt) {
 
 // cruce del tren: 0 libre, 1 luces rojas, 2 pasa el tren
 function faseTren(z) { const f = (G.t + z.off) % 6.8; return f < 3.8 ? 0 : f < 5.2 ? 1 : 2; }
+// cable caído: 0 sin corriente, 1 avisa, 2 da corriente
+function faseCable(z) { const f = (G.t + z.off) % 4.6; return f < 2.4 ? 0 : f < 3.1 ? 1 : 2; }
 function semaforoVerde(z) { return ((G.t + z.off) % 7) < 4; }
 
 function pickItem(it) {
@@ -660,6 +734,8 @@ function pickItem(it) {
     case 'kure': P.shield = 9; sfx('power'); bannerOn('🐷 KURE DE PELUCHE: escudo por 9 segundos', 2, '#1f4fbf'); break;
     case 'electronico': P.shield = 10; sfx('power'); bannerOn('🔋 ELECTRÓNICO DE CONTRABANDO: escudo cibernético 10 s', 2, '#7a3fd0'); break;
     case 'frutilla': P.frut = 10; P.en = C.energy; sfx('power'); bannerOn('🍓 ¡MODO AZÚCAR! Invencible 10 segundos', 2, '#e53935'); break;
+    case 'olla': P.en = C.energy; sfx('eat'); say('🍲 Olla popular: un plato caliente para seguir. Energía llena'); break;
+    case 'mascota': G.resc++; P.coins += 2000; sfx('win'); say('🐾 ¡Rescataste ' + MASCOTAS[it.m][1] + '! ' + MASCOTAS[it.m][0]); float(it.x, it.y - 14, '¡GRACIAS! ❤️', '#ff8a80'); break;
     case 'encargo': G.encargo = true; sfx('win'); bannerOn('🎁 ¡Conseguiste ' + ENCARGO[it.k].n + '!', 2.6, '#2a9d3f'); break;
   }
   it.got = true;
@@ -911,6 +987,11 @@ function stepEnt(e, dt) {
       if (touch && !(e.cd > 0) && bump('🐪 ¡Chocaste un camello! Usá el tambor para pasar por arriba', 15, P.x < e.x ? -1 : 1)) e.cd = 1;
       if (e.cd > 0) e.cd -= dt;
       break;
+    case 'tronco':
+      e.vx = -95; e.x += e.vx * dt; e.y = GY + 2 + Math.sin(e.ph * .6) * 2;
+      if (touch && !e.hitDone && bump('🪵 ¡Te golpeó un tronco! Saltalo', 18)) e.hitDone = true;
+      if (e.x < e.fin) e.dead = true;
+      break;
     case 'buscapies':
       if (d < 380 && !e.lit) { e.lit = true; e.life = 3; sfx('throw'); }
       if (e.lit) {
@@ -1072,6 +1153,10 @@ function drawLand(k, x, b, r) {
     case 'limpio': ctx.fillStyle = '#6d4c41'; ctx.fillRect(20, -60, 5, 60); ctx.fillRect(145, -60, 5, 60); ctx.fillStyle = '#2e7d32'; rr(0, -112, 170, 54, 8); ctx.fill(); txt('BIENVENIDO A ATYRÁ', 85, -96, 11); txt('no tire ni una miradita sucia', 85, -76, 8, '#c8e6c9'); emo('✨', 160, -118, 16); break;
     case 'kamba': ['#d32f2f', '#fdd835', '#d32f2f', '#fdd835', '#d32f2f', '#fdd835', '#d32f2f'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(i * 28, -104); ctx.lineTo(i * 28 + 24, -104); ctx.lineTo(i * 28 + 12, -84); ctx.fill(); });
       ctx.fillStyle = '#6d4c41'; ctx.fillRect(0, -106, 196, 3); ctx.fillRect(0, -106, 4, 106); ctx.fillRect(192, -106, 4, 106); ctx.fillStyle = '#8e2424'; ctx.fillRect(20, -30, 156, 30); for (let i = 0; i < 3; i++) { ctx.fillStyle = '#a1662f'; ctx.fillRect(38 + i * 44, -62, 26, 32); ctx.fillStyle = '#f5deb3'; ctx.beginPath(); ctx.ellipse(51 + i * 44, -62, 13, 4, 0, 0, 7); ctx.fill(); } txt('KAMBA KUA', 98, -14, 12, '#fdd835'); break;
+    case 'techos': for (let i = 0; i < 3; i++) { const q = i * 74, h = [44, 58, 38][i]; ctx.fillStyle = ['#d8c3a5', '#b7cbbf', '#d9b8b0'][i]; ctx.fillRect(q + 6, -h, 52, h); ctx.fillStyle = ['#a1502e', '#7d8790', '#8f4a2e'][i]; ctx.beginPath(); ctx.moveTo(q, -h); ctx.lineTo(q + 32, -h - 22); ctx.lineTo(q + 64, -h); ctx.fill(); } break;
+    case 'albergue': ctx.fillStyle = '#f4efe2'; ctx.fillRect(0, -78, 180, 78); ctx.fillStyle = '#d52b1e'; ctx.fillRect(-4, -84, 188, 5); ctx.fillStyle = '#fff'; ctx.fillRect(-4, -79, 188, 5); ctx.fillStyle = '#0038a8'; ctx.fillRect(-4, -74, 188, 5); ctx.fillStyle = '#ffe9a8'; for (let i = 0; i < 5; i++) ctx.fillRect(10 + i * 34, -46, 22, 18); txt('ALBERGUE', 90, -58, 11, '#1b2a5a'); emo('❤️', 90, -98, 16); break;
+    case 'canonero': ctx.fillStyle = '#8f9ba3'; ctx.beginPath(); ctx.moveTo(-10, -40); ctx.lineTo(236, -46); ctx.lineTo(210, -8); ctx.lineTo(14, -8); ctx.fill(); ctx.fillStyle = '#b8c2c8'; ctx.fillRect(60, -74, 96, 34); ctx.fillRect(82, -98, 48, 26); ctx.fillStyle = '#4e5a62'; ctx.fillRect(136, -112, 14, 40); ctx.fillRect(70, -130, 3, 58); ctx.fillStyle = '#d52b1e'; ctx.fillRect(73, -130, 24, 5); ctx.fillStyle = '#fff'; ctx.fillRect(73, -125, 24, 5); ctx.fillStyle = '#0038a8'; ctx.fillRect(73, -120, 24, 5); ctx.fillStyle = '#263238'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(40 + i * 28, -28, 4, 0, 7); ctx.fill(); } break;
+    case 'muro': for (let f = 0; f < 6; f++) for (let i = 0; i < 11 - f; i++) { ctx.fillStyle = (i + f) % 2 ? '#cdb98d' : '#bfa977'; rr(i * 21 + f * 10, -12 - f * 11, 20, 11, 4); ctx.fill(); } txt('DEFENSA COSTERA', 116, -86, 9, 'rgba(255,255,255,.9)', 'center', true, 'rgba(0,0,0,.5)'); break;
     case 'nandutis': for (let i = 0; i < 4; i++) { const cx = 30 + i * 52, cy = -60 - (i % 2) * 24, c = ['#ff4081', '#ffeb3b', '#00e5ff', '#76ff03'][i]; ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.beginPath(); for (let rr2 = 6; rr2 <= 22; rr2 += 8) ctx.arc(cx, cy, rr2, 0, 7); for (let a = 0; a < 12; a++) { ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a * .52) * 22, cy + Math.sin(a * .52) * 22); } ctx.stroke(); ctx.fillStyle = '#795548'; ctx.fillRect(cx - 1, cy + 22, 2, -cy - 22); }
       txt('CAPITAL DEL ÑANDUTÍ', 105, 8, 8, 'rgba(0,0,0,.5)'); break;
     case 'frontera': {
@@ -1142,14 +1227,19 @@ function drawWorld(L, cam, P) {
     const x = 40 + k * sp - off; drawLand(L.C.land[k % L.C.land.length], x, GY - 10, hash(k + L.idx * 31));
   }
   drawMid(L, cam);
+  if (L.C.inund) {   // el río tapa la parte de abajo de las casas
+    const t = G ? G.t : 0; ctx.fillStyle = 'rgba(124,104,72,.86)'; ctx.beginPath(); ctx.moveTo(0, GY); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, GY - 30 + Math.sin(x * .04 + t * 1.6) * 2); ctx.lineTo(W, GY); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 12; i++) ctx.fillRect(((i * 83 - cam * .6 - t * 26) % (W + 40) + W + 40) % (W + 40) - 30, GY - 24 + (i % 4) * 6, 26, 1.6);
+  }
   // piso
   ctx.save(); ctx.translate(-cam, 0);
   const id = L.C.g || L.C.id;   // los niveles repetidos usan el piso de su ciudad
-  const side = L.C.dirt ? '#c9a77a' : id === 'cap' || id === 'vil' || id === 'pil' || id === 'aty' ? '#6b8f3a' : id === 'enc' || id === 'sbe' ? '#e9dcc0' : id === 'pjc' || id === 'con' ? '#c58a5a' : id === 'cde' ? '#9e9aa8' : '#c9c3b8';
+  const side = L.C.inund ? '#a8936b' : L.C.dirt ? '#c9a77a' : id === 'cap' || id === 'vil' || id === 'pil' || id === 'aty' ? '#6b8f3a' : id === 'enc' || id === 'sbe' ? '#e9dcc0' : id === 'pjc' || id === 'con' ? '#c58a5a' : id === 'cde' ? '#9e9aa8' : '#c9c3b8';
   ctx.fillStyle = side; ctx.fillRect(cam, GY, W, 14);
-  ctx.fillStyle = L.C.dirt ? '#a07650' : id === 'cap' ? '#3f4447' : '#55565e'; ctx.fillRect(cam, GY + 14, W, H - GY - 14);
+  ctx.fillStyle = L.C.inund ? '#6f5d40' : L.C.dirt ? '#a07650' : id === 'cap' ? '#3f4447' : '#55565e'; ctx.fillRect(cam, GY + 14, W, H - GY - 14);
   ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let x = Math.floor(cam / 40) * 40; x < cam + W; x += 40) ctx.fillRect(x, GY, 2, 14);
-  ctx.fillStyle = id === 'enc' || id === 'pjc' ? '#fff' : '#f2c14e'; for (let x = Math.floor(cam / 90) * 90; x < cam + W; x += 90) ctx.fillRect(x, GY + 40, 46, 4);
+  if (L.C.inund) { ctx.fillStyle = 'rgba(255,255,255,.14)'; for (let x = Math.floor(cam / 70) * 70 - 70; x < cam + W + 70; x += 70) { ctx.fillRect(x - (G.t * 22) % 70, GY + 28, 34, 2); ctx.fillRect(x + 30 - (G.t * 34) % 70, GY + 48, 26, 2); } }
+  else { ctx.fillStyle = id === 'enc' || id === 'pjc' ? '#fff' : '#f2c14e'; for (let x = Math.floor(cam / 90) * 90; x < cam + W; x += 90) ctx.fillRect(x, GY + 40, 46, 4); }
   if (id === 'pjc') { ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(cam, GY + 50, W, 18); }
   // zonas
   for (const z of L.zones) {
@@ -1174,6 +1264,12 @@ function drawWorld(L, cam, P) {
         ctx.fillStyle = 'rgba(220,220,220,.7)'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(Math.sin(G.t * 3 + i) * 10, -138 - i * 16, 10 + i * 4, 0, 7); ctx.fill(); }
         ctx.restore(); txt(fa === 2 ? '¡CHUUU CHUUU!' : '¡ESPERÁ!', cx, GY - 150, 11, '#fff', 'center', true, '#b71c1c');
       }
+    }
+    if (z.t === 'cable') {
+      const fa = faseCable(z), cx = (z.x1 + z.x2) / 2;
+      ctx.fillStyle = '#6d5a48'; ctx.fillRect(z.x1 - 22, GY - 150, 7, 150); ctx.fillRect(z.x1 - 40, GY - 142, 43, 5);
+      ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(z.x1 - 2, GY - 140); ctx.quadraticCurveTo(cx + 10, GY - 120, cx, GY - 8); ctx.stroke();
+      txt(fa === 2 ? '⚡ ¡NO PASES!' : fa === 1 ? '⚡ ¡CUIDADO!' : 'pasá ahora', cx, GY - 158, 10, '#fff', 'center', true, fa ? '#b71c1c' : '#1b5e20');
     }
     if (z.t === 'cruce') {
       ctx.fillStyle = '#3d3e44'; ctx.fillRect(z.x1, GY, z.x2 - z.x1, 14);
@@ -1208,12 +1304,16 @@ function drawWorld(L, cam, P) {
     if (gp.x2 < cam - 20 || gp.x1 > cam + W + 20) continue;
     ctx.fillStyle = '#1a1310'; ctx.beginPath(); ctx.moveTo(gp.x1 - 4, GY); ctx.lineTo(gp.x1 + 3, H); ctx.lineTo(gp.x2 - 3, H); ctx.lineTo(gp.x2 + 4, GY); ctx.fill();
     ctx.fillStyle = '#2b211b'; ctx.fillRect(gp.x1, GY, gp.x2 - gp.x1, 8);
-    if (gp.water) { ctx.fillStyle = gp.estero ? '#4d8f8a' : 'rgba(110,90,60,.95)'; ctx.fillRect(gp.x1 + 2, GY + 12, gp.x2 - gp.x1 - 4, H); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(gp.x1 + 8 + Math.sin(G ? G.t * 2 : 0) * 4, GY + 16, 18, 2); }
+    if (gp.water) { ctx.fillStyle = gp.estero ? '#4d8f8a' : gp.rio ? '#7c6848' : 'rgba(110,90,60,.95)'; ctx.fillRect(gp.x1 + 2, GY + 12, gp.x2 - gp.x1 - 4, H); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(gp.x1 + 8 + Math.sin(G ? G.t * 2 : 0) * 4, GY + 16, 18, 2); }
     if (gp.big) { ctx.fillStyle = '#ffeb3b'; ctx.fillRect(gp.x1 - 18, GY - 24, 3, 24); ctx.beginPath(); ctx.moveTo(gp.x1 - 30, GY - 24); ctx.lineTo(gp.x1 - 16, GY - 46); ctx.lineTo(gp.x1 - 2, GY - 24); ctx.fill(); txt('!', gp.x1 - 16, GY - 31, 12, '#000'); }
   }
   // veredas altas y plataformas
   for (const pl of L.plats) {
     if (pl.x + pl.w < cam - 20 || pl.x > cam + W + 20) continue;
+    if (pl.tabla) { ctx.fillStyle = pl.sink > 30 ? '#8a5a3c' : '#a98a5f'; ctx.fillRect(pl.x, pl.y, pl.w, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 1; i < 4; i++) ctx.fillRect(pl.x + i * 15, pl.y, 1.5, 7); ctx.fillStyle = '#37628a'; ctx.fillRect(pl.x + 8, pl.y + 7, 12, 14); ctx.fillRect(pl.x + pl.w - 20, pl.y + 7, 12, 14); if (pl.sink > 30) txt('flojo', pl.x + pl.w / 2, pl.y - 7, 7, '#fff', 'center', true, '#000'); continue; }
+    if (pl.canoa) { const q = pl.x, w = pl.w; drawPerson(q + w - 14, pl.y, LOOKS.karai || LOOKS.carretero, { face: 1, arms: 'fwd', scale: .9 }); ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q + w - 4, pl.y - 34); ctx.lineTo(q + w + 8 + Math.sin(G.t * 3) * 7, pl.y + 18); ctx.stroke(); ctx.fillStyle = '#6d4028'; ctx.beginPath(); ctx.moveTo(q - 8, pl.y - 6); ctx.lineTo(q + w + 8, pl.y - 6); ctx.quadraticCurveTo(q + w - 4, pl.y + 16, q + w - 18, pl.y + 16); ctx.lineTo(q + 18, pl.y + 16); ctx.quadraticCurveTo(q + 4, pl.y + 16, q - 8, pl.y - 6); ctx.fill(); ctx.fillStyle = '#8d5a3a'; ctx.fillRect(q - 6, pl.y - 6, w + 12, 4); continue; }
+    if (pl.techo) { ctx.fillStyle = '#d8c3a5'; ctx.fillRect(pl.x + 10, pl.y + 14, pl.w - 20, GY - pl.y - 14); ctx.fillStyle = '#7fa3b5'; ctx.fillRect(pl.x + 24, pl.y + 24, 20, 16); ctx.fillRect(pl.x + pl.w - 44, pl.y + 24, 20, 16); ctx.fillStyle = '#a1502e'; ctx.beginPath(); ctx.moveTo(pl.x - 6, pl.y + 16); ctx.lineTo(pl.x + 6, pl.y); ctx.lineTo(pl.x + pl.w - 6, pl.y); ctx.lineTo(pl.x + pl.w + 6, pl.y + 16); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.15)'; for (let i = 1; i < 7; i++) ctx.fillRect(pl.x + i * 15, pl.y, 2, 16); continue; }
+    if (pl.bolsas) { for (let fi = 0; fi < 3; fi++) for (let q = pl.x + (fi % 2 ? -8 : 0); q < pl.x + pl.w - 4; q += 24) { const a = Math.max(q, pl.x), b = Math.min(q + 23, pl.x + pl.w); ctx.fillStyle = (Math.round((q - pl.x) / 24) + fi) % 2 ? '#d3bf92' : '#c2ab78'; rr(a, pl.y + fi * 11.5, b - a, 11, 4); ctx.fill(); } continue; }
     if (pl.sink) {
       ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.ellipse(pl.x + pl.w / 2, pl.y + 6, pl.w / 2 + 3, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#66bb6a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(pl.x + 7 + i * 13, pl.y + 3, 8, 4, 0, 0, 7); ctx.fill(); }
       ctx.fillStyle = '#ba68c8'; ctx.beginPath(); ctx.arc(pl.x + 10, pl.y - 2, 4, 0, 7); ctx.arc(pl.x + pl.w - 9, pl.y - 1, 3, 0, 7); ctx.fill();
@@ -1244,7 +1344,7 @@ function drawGoal(L) {
     txt(L.C.casa, x + 55, GY - 104, 10, '#fff', 'center', true, '#5d1a0e'); emo(L.C.adorno || (L.C.fuegos ? '🥂' : '🎄'), x - 34, GY - 22, 30); emo('⭐', x + 55, GY - 146, 16);
   } else {
     ctx.fillStyle = '#455a64'; ctx.fillRect(x, GY - 110, 6, 110); ctx.fillStyle = '#0038a8'; rr(x - 50, GY - 140, 110, 34, 6); ctx.fill();
-    txt('🚌 PARADA', x + 5, GY - 130, 10); txt('próxima ciudad →', x + 5, GY - 116, 8);
+    txt(L.C.inund ? '🚤 LANCHA' : '🚌 PARADA', x + 5, GY - 130, 10); txt('próxima ciudad →', x + 5, GY - 116, 8);
     ctx.fillStyle = '#eceff1'; ctx.fillRect(x + 10, GY - 64, 70, 6); ctx.fillStyle = '#90a4ae'; ctx.fillRect(x + 76, GY - 64, 4, 64);
   }
 }
@@ -1287,6 +1387,8 @@ function drawItem(it) {
     case 'pulp': emo('🥤', x, y, 22); break;
     case 'cerveza': emo('🍺', x, y, 22); break;
     case 'tere': ctx.fillStyle = '#2e7d32'; rr(x - 18, it.y - 2, 36, 26, 4); ctx.fill(); txt('TERERÉ', x, it.y + 16, 7); emo('🧉', x, y - 4, 20); break;
+    case 'olla': ctx.strokeStyle = '#4e342e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 20, GY); ctx.lineTo(x, it.y - 22); ctx.lineTo(x + 20, GY); ctx.stroke(); emo('🔥', x, GY - 6, 14); emo('🍲', x, it.y - 2, 24); txt('OLLA POPULAR', x, it.y - 32, 8, '#fff', 'center', true, '#000'); break;
+    case 'mascota': emo(MASCOTAS[it.m][0], x, it.y + 6 + Math.abs(Math.sin(G.t * 5)) * -4, 26); txt('¡AYUDA!', x, it.y - 20, 8, '#fff', 'center', true, '#b71c1c'); break;
     case 'kure': glow(x, y, '#90caf9'); emo('🐷', x, y, 24); break;
     case 'electronico': glow(x, y, '#ea80fc'); emo('🔋', x, y, 24); break;
     case 'frutilla': glow(x, y, '#ff8a80'); emo('🍓', x, y, 28); break;
@@ -1384,6 +1486,7 @@ function drawEnt(e) {
       ctx.fillStyle = '#d7b98e'; { const vib = e.cae ? 0 : Math.sin(e.ph * 3) * 1.5; ctx.fillRect(e.x - 15 + vib, e.y - 26, 30, 26); ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 1.5; ctx.strokeRect(e.x - 15 + vib, e.y - 26, 30, 26); txt('TV', e.x + vib, e.y - 13, 9, '#5d4037'); } break;
     case 'tambor': { const ap = e.cd > .8 ? 5 : 0; ctx.fillStyle = '#b71c1c'; ctx.beginPath(); ctx.moveTo(e.x - 18, e.y - 24 + ap); ctx.lineTo(e.x + 18, e.y - 24 + ap); ctx.lineTo(e.x + 14, e.y); ctx.lineTo(e.x - 14, e.y); ctx.fill(); ctx.strokeStyle = '#fdd835'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(e.x - 17 + i * 9, e.y - 22 + ap); ctx.lineTo(e.x - 11 + i * 8, e.y - 2); } ctx.stroke(); ctx.fillStyle = '#f5deb3'; ctx.beginPath(); ctx.ellipse(e.x, e.y - 24 + ap, 19, 5, 0, 0, 7); ctx.fill(); txt('⤴', e.x, e.y - 42 + Math.sin(G.t * 6) * 3, 14, '#ffeb3b', 'center', true, '#000'); break; }
     case 'camello': drawCamello(e.x, e.y, e.ph, false, -1); break;
+    case 'tronco': ctx.save(); ctx.translate(e.x, e.y - 10); ctx.rotate(Math.sin(e.ph * .6) * .06); ctx.fillStyle = '#5d4030'; rr(-31, -10, 62, 19, 8); ctx.fill(); ctx.fillStyle = '#7a5742'; ctx.fillRect(-24, -6, 40, 3); ctx.fillStyle = '#c49a6c'; ctx.beginPath(); ctx.ellipse(-27, 0, 5, 9, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#5d4030'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(12, -8); ctx.lineTo(20, -18); ctx.stroke(); ctx.fillStyle = '#66bb6a'; ctx.beginPath(); ctx.arc(22, -19, 4, 0, 7); ctx.fill(); ctx.restore(); break;
     case 'buscapies': ctx.fillStyle = '#d32f2f'; ctx.fillRect(e.x - 6, e.y - 6, 12, 6); ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.arc(e.x + 7, e.y - 4, e.lit ? 4 + Math.random() * 2 : 2, 0, 7); ctx.fill(); if (!e.lit) txt('🧨', e.x, e.y - 14, 10); break;
   }
   ctx.restore();
@@ -1509,6 +1612,20 @@ function drawBoss(L) {
     }
     case 'barrenderas': for (let i = 0; i < 4; i++) drawPerson(x - 12 - i * 32, y, LOOKS.barrendera, { face: 1, moving: true, ph: t * 13 + i, arms: 'up', carry: () => { ctx.strokeStyle = '#a1887f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, -56); ctx.lineTo(16, -80); ctx.stroke(); ctx.fillStyle = '#ffd54f'; ctx.fillRect(10, -90, 14, 12); } }); txt('¡Limpiate los pies!', x - 60, y - 106, 10, '#fff', 'center', true, '#000'); break;
     case 'camellos': for (let i = 2; i >= 0; i--) { const q = x - 42 - i * 66, sa = Math.abs(Math.sin(t * 8 + i)) * 5; drawCamello(q, y - sa, t * 6 + i, true, 1); emo('👑', q - 3, y - 74 - sa, 18); } txt('¡Mmm… pasto!', x - 60, y - 112, 11, '#ffeb3b', 'center', true, '#000'); break;
+    case 'raigones': case 'crecida': {
+      const alto = k === 'crecida' ? 118 : 76;
+      for (let c = 0; c < 3; c++) { ctx.fillStyle = ['#5f4e34', '#7c6848', '#9b855d'][c]; ctx.beginPath(); ctx.moveTo(x - 420, y + 14); for (let q = -420; q <= 0; q += 14) ctx.lineTo(x + q - c * 14, y - (alto - c * 20) * Math.min(1, (q + 470) / 260) + Math.sin(q * .05 + t * (7 + c)) * 6); ctx.quadraticCurveTo(x + 12 - c * 14, y - alto * .45, x - 6 - c * 14, y + 14); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(x - 6 - i * 15, y - alto + 8 + Math.sin(t * 9 + i) * 7, 5 + (i % 3) * 2, 0, 7); ctx.fill(); }
+      if (k === 'raigones') for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(x - 34 - i * 52, y - 34 - Math.sin(t * 5 + i * 2) * 16); ctx.rotate(Math.sin(t * 4 + i) * .5); ctx.fillStyle = '#4a3226'; rr(-30, -8, 60, 16, 7); ctx.fill(); ctx.fillStyle = '#c49a6c'; ctx.beginPath(); ctx.ellipse(28, 0, 4, 8, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      break;
+    }
+    case 'camalotal': for (let i = 0; i < 26; i++) { const q = x - 10 - (i % 13) * 19, yy = y - 8 - (i > 12 ? 30 : 0) - Math.abs(Math.sin(t * 5 + i)) * 12; ctx.fillStyle = i % 2 ? '#2e7d32' : '#558b2f'; ctx.beginPath(); ctx.ellipse(q, yy, 18, 13, Math.sin(t * 3 + i) * .3, 0, 7); ctx.fill(); if (i % 3 === 0) { ctx.fillStyle = '#ba68c8'; ctx.beginPath(); ctx.arc(q, yy - 13, 5, 0, 7); ctx.arc(q + 5, yy - 18, 4, 0, 7); ctx.fill(); } } ctx.fillStyle = 'rgba(124,104,72,.8)'; ctx.fillRect(x - 260, y - 6, 262, 20); break;
+    case 'tormenta': {
+      ctx.fillStyle = 'rgba(38,46,60,.94)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(x - 30 - i * 30, y - 168 + Math.sin(t * 2 + i) * 6 - (i % 2) * 16, 36 + (i % 3) * 7, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(190,210,235,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 34; i++) { const q = x - 4 - (i * 37) % 270, yy = y - 130 + (i * 47 + t * 520) % 130; ctx.moveTo(q, yy); ctx.lineTo(q - 5, yy + 14); } ctx.stroke();
+      if (Math.sin(t * 9) > .2) { ctx.strokeStyle = '#fff59d'; ctx.lineWidth = 4; ctx.beginPath(); let q = x - 26; ctx.moveTo(q, y - 140); for (let j = 1; j < 6; j++) { q += (hash(j + Math.floor(t * 9)) - .5) * 34; ctx.lineTo(q, y - 140 + j * 28); } ctx.stroke(); }
+      break;
+    }
     case 'cuete': {
       ctx.save(); ctx.translate(x - 50, y - 50); ctx.rotate(-.15 + Math.sin(t * 9) * .05);
       ctx.fillStyle = '#d32f2f'; rr(-50, -14, 90, 28, 6); ctx.fill(); ctx.fillStyle = '#fdd835'; ctx.fillRect(-20, -14, 10, 28); ctx.fillRect(10, -14, 10, 28);
@@ -1582,6 +1699,7 @@ function drawHUD() {
   if (P.frut > 0) st('🍓 modo azúcar ' + P.frut.toFixed(0) + 's');
   if (P.boost > 0) st('🧉 chimarrão ' + P.boost.toFixed(0) + 's');
   if (L.C.encargo) st((G.encargo ? '✅ ' : '⬜ ') + ENCARGO[L.C.encargo].e + ' encargo');
+  if (L.C.inund) st('🐾 rescates ' + G.resc + '/4');
   if (P.hidden) txt('🤫 ESCONDIDO — tocá ⤵ o movete para salir', W / 2, H - 40, 11, '#fff', 'center', true, '#000');
   // mensajes
   if (G.msg && G.t - G.msg.t0 < G.msg.d) { const a = Math.min(1, (G.msg.d - (G.t - G.msg.t0)) * 3); ctx.globalAlpha = a; ctx.font = '800 12px system-ui'; const w = ctx.measureText(G.msg.t).width + 24; ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(W / 2 - w / 2, 66, w, 24, 12); ctx.fill(); txt(G.msg.t, W / 2, 78, 12); ctx.globalAlpha = 1; }
@@ -1602,6 +1720,15 @@ function render() {
   drawPlayer();
   if (P.hidden) drawHide(P.hidden, P);
   for (const s of G.shots) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r); ctx.fillStyle = '#ff4081'; rr(-8, -3, 16, 6, 3); ctx.fill(); ctx.restore(); }
+  for (const z of L.zones) if (z.t === 'agua' && z.x2 > cam - 20 && z.x1 < cam + W + 20) {
+    ctx.fillStyle = 'rgba(124,104,72,.8)'; ctx.beginPath(); ctx.moveTo(z.x1, GY + 1); ctx.lineTo(z.x1 + 12, GY - 12); for (let x = z.x1 + 12; x <= z.x2 - 12; x += 12) ctx.lineTo(x, GY - 12 + Math.sin(x * .07 + G.t * 3) * 1.8); ctx.lineTo(z.x2, GY + 1); ctx.lineTo(z.x2, GY + 14); ctx.lineTo(z.x1, GY + 14); ctx.fill();
+    ctx.fillStyle = z.fuerte ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.3)'; const an = z.x2 - z.x1 - 60; for (let i = 0; i < 6; i++) { const q = z.x2 - 20 - ((i * an / 6 + G.t * (z.fuerte ? 150 : 24)) % an); ctx.fillRect(q - 20, GY - 7 + (i % 3) * 6, z.fuerte ? 26 : 16, 2); }
+    if (z.fuerte) txt('« « CORRENTADA', (z.x1 + z.x2) / 2, GY - 100, 10, '#fff', 'center', true, '#5d4a2c');
+  }
+  for (const z of L.zones) if (z.t === 'cable' && faseCable(z)) {
+    const fu = faseCable(z) === 2; ctx.strokeStyle = fu ? '#fff59d' : 'rgba(255,245,157,.5)'; ctx.lineWidth = fu ? 2.5 : 1.5; ctx.beginPath();
+    for (let k = 0; k < (fu ? 5 : 2); k++) { let q = z.x1 + 4 + Math.random() * (z.x2 - z.x1 - 40), y = GY - 10; ctx.moveTo(q, y); for (let j = 0; j < 4; j++) { q += 9; y = GY - 6 - Math.random() * 18; ctx.lineTo(q, y); } } ctx.stroke();
+  }
   drawBoss(L);
   for (const p of G.parts) { ctx.globalAlpha = clamp(p.life, 0, 1); if (p.t) txt(p.t, p.x, p.y, p.t.length < 3 ? 22 : 11, p.col, 'center', true, '#000'); else { ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 4, 4); } ctx.globalAlpha = 1; }
   ctx.restore();
@@ -1698,7 +1825,7 @@ function showTitle() {
     <div style="text-align:center">
       <div style="font-size:13px;font-weight:800;color:#d52b1e;letter-spacing:2px">SOBREVIVENCIA NACIONAL</div>
       <h1>Odisea <span>Paraguaya</span></h1>
-      <p class="sub">Es 24 de diciembre. Estás en el centro de Asunción, te queda 12% de batería y la abuela te espera en Pedro Juan para la Nochebuena. Cruzá 24 niveles corriendo, saltando baches y escondiéndote de motochorros… y después volvé para el Año Nuevo, que la abuela siempre se olvida de algo.</p>
+      <p class="sub">Es 24 de diciembre. Estás en el centro de Asunción, te queda 12% de batería y la abuela te espera en Pedro Juan para la Nochebuena. Cruzá 29 niveles corriendo, saltando baches y escondiéndote de motochorros… y después volvé para el Año Nuevo, que la abuela siempre se olvida de algo.</p>
     </div>
     <button class="btn r" onclick="showChars()">▶ Jugar</button>
     <div class="flex"><button class="btn" onclick="showHelp()">📖 Cómo se juega</button><button class="btn gr" onclick="toggleSound()">${S.sound ? '🔊 Sonido: sí' : '🔇 Sonido: no'}</button></div>`);
@@ -1717,8 +1844,9 @@ function showHelp() {
       <li><b>Monedas de ₲1.000:</b> para pagarle al limpiavidrios o comprar empanadas.</li>
       <li><b>Yuyera</b> 🧉 en la mitad de cada ciudad: es el punto de control. Si perdés todas las chipas, podés volver desde ahí.</li>
       <li><b>Jefe:</b> al final de cada ciudad algo te persigue. ¡Corré hasta la parada!</li>
-      <li><b>Encargos de la abuela:</b> en Navidad 🍓 en Areguá, 📺 en Ciudad del Este y 🧉 en Encarnación. Para Año Nuevo 🎸 Villarrica, 🕯️ Caacupé, 🍓 Areguá otra vez, 🧳 Luque otra vez y 🧶 Itauguá. Para Reyes 🌾 Paraguarí, 🐟 Pilar, 👞 Atyrá y 📺 Ciudad del Este otra vez. De ellos depende cada final.</li>
+      <li><b>Encargos de la abuela:</b> en Navidad 🍓 en Areguá, 📺 en Ciudad del Este y 🧉 en Encarnación. Para Año Nuevo 🎸 Villarrica, 🕯️ Caacupé, 🍓 Areguá otra vez, 🧳 Luque otra vez y 🧶 Itauguá. Para Reyes 🌾 Paraguarí, 🐟 Pilar, 👞 Atyrá y 📺 Ciudad del Este otra vez. En la crecida son donaciones: 💧 Concepción, 🧣 Rosario, 💊 Asunción, 🧺 Alberdi y 🧸 Pilar. De ellos depende cada final.</li>
       <li><b>Agacharse:</b> mantené ⤵ ${isTouch ? '' : '(<kbd>↓</kbd>)'} lejos de un escondite para pasar por debajo de los ñandutíes colgados y las nubes de mosquitos.</li>
+      <li><b>La crecida (Acto 5):</b> en el agua caminás más lento. Rescatá a las 4 mascotas 🐾 de cada ciudad saltando a los techos.</li>
       ${isTouch ? '' : '<li>Señora: chancla con <kbd>F</kbd>. Pausa: <kbd>P</kbd> o <kbd>Esc</kbd>.</li>'}
     </ul>
     <button class="btn" onclick="showTitle()">← Volver</button>`);
@@ -1748,7 +1876,8 @@ function showMap() {
     <div class="acto">ACTO 1 · EL GRAN ASUNCIÓN</div>${[0, 1, 2, 3, 4, 5].map(lv).join('')}
     <div class="acto">ACTO 2 · EL PARAGUAY PROFUNDO</div>${[6, 7, 8].map(lv).join('')}
     <div class="acto">ACTO 3 · RUMBO AL AÑO NUEVO</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT3 && i < ACT4).map(lv).join('')}
-    <div class="acto">ACTO 4 · LA NOCHE DE REYES</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT4).map(lv).join('')}
+    <div class="acto">ACTO 4 · LA NOCHE DE REYES</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT4 && i < ACT5).map(lv).join('')}
+    <div class="acto">ACTO 5 · LA CRECIDA DEL RÍO</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT5).map(lv).join('')}
     <button class="btn gr" onclick="showTitle()">← Inicio</button>`);
 }
 
@@ -1761,7 +1890,7 @@ function speak(t) {
 }
 function showAudio(i) {
   const C = LEVELS[i];
-  showScreen(`${C.acto ? `<div class="tip" style="background:#1b2a5a;color:#fff;margin:0 0 12px">🚌💤 ${C.acto}</div>` : ''}
+  showScreen(`${C.acto ? `<div class="tip" style="background:#1b2a5a;color:#fff;margin:0 0 12px">${C.inund ? '❤️' : '🚌💤'} ${C.acto}</div>` : ''}
     <div class="wa"><div class="hd"><div class="av">👵</div><div><b>Ña Chola (abuela)</b><small>en línea</small></div></div>
     <div class="bub"><div class="aud"><button onclick="speak(LEVELS[${i}].audio)">▶</button><div class="wave"></div><small style="color:#8696a0">0:${String(8 + C.audio.length % 20).padStart(2, '0')}</small></div>
     <div class="tr">“${C.audio}”</div></div></div>
@@ -1791,11 +1920,13 @@ function winLevel() {
   S.unlocked = Math.max(S.unlocked, i + 2);
   if (i + 1 < historia(i).a) S.clockAt[i + 1] = Math.floor(G.clock);   // cada historia arranca otro día, con su propia hora
   if (C.encargo && G.encargo) S.enc[C.id] = true;
+  if (C.inund) S.resc = Object.assign({}, S.resc, { [C.id]: Math.max(G.resc, (S.resc || {})[C.id] || 0) });
   save();
   const m = Math.floor(G.clock), hh = String(Math.floor(m / 60) % 24).padStart(2, '0'), mm = String(m % 60).padStart(2, '0');
   if (i === historia(i).a - 1) { setTimeout(showEnding, 900); return; }
-  setTimeout(() => showScreen(`<div style="text-align:center;font-size:50px">🚌✨</div><h2 style="text-align:center">¡Saliste vivo de ${C.name}!</h2>
+  setTimeout(() => showScreen(`<div style="text-align:center;font-size:50px">${C.inund ? '🚤❤️' : '🚌✨'}</div><h2 style="text-align:center">${C.inund ? '¡Gracias por ayudar en ' + C.name.replace(' (crecida)', '') : '¡Saliste vivo de ' + C.name}!</h2>
     <div class="res"><div>🕗<b>${hh}:${mm}</b>hora</div><div>🥯<b>${G.p.lives}</b>chipas</div><div>⏱️<b>${Math.round(G.t)} s</b>tardaste</div><div>₲<b>${fmt(G.p.coins)}</b>en el bolsillo</div></div>
+    ${C.inund ? `<div class="tip">🐾 Rescataste ${G.resc} de 4 mascotas</div>` : ''}
     ${C.encargo ? `<div class="tip">${G.encargo ? '✅ Conseguiste ' + ENCARGO[C.encargo].n + ' ' + ENCARGO[C.encargo].e : '⬜ No conseguiste ' + ENCARGO[C.encargo].n + '. Podés volver a esta ciudad desde el mapa para buscarlo.'}</div>` : ''}
     <button class="btn r" onclick="showAudio(${i + 1})">Siguiente: ${LEVELS[i + 1].name} ▶</button>
     <button class="btn gr" onclick="G=null;showMap()">🗺️ Mapa</button>`), 900);
@@ -1806,7 +1937,12 @@ function showEnding() {
   const falt = lv.filter(l => !S.enc[l.id]).map(l => l.encargo);
   const hh = String(Math.floor(m / 60) % 24).padStart(2, '0'), mm = String(m % 60).padStart(2, '0');
   let em, tit, body;
-  if (h.de === ACT4) {
+  if (h.de === ACT5) {
+    const re = LEVELS.slice(ACT5).reduce((q, l) => q + ((S.resc || {})[l.id] || 0), 0), tot = (LEVELS.length - ACT5) * 4;
+    if (falt.length) { em = '🤝🍲'; tit = 'Llegaste al albergue'; body = 'Te reciben con un plato caliente. Todavía hace falta conseguir ' + falt.map(k => ENCARGO[k].n + ' ' + ENCARGO[k].e).join(', ') + '. Podés volver a esas ciudades desde el mapa: toda ayuda suma.'; }
+    else { em = '❤️🤝👵'; tit = '¡Llegó toda la ayuda!'; body = 'El agua, las frazadas, los remedios, los víveres y los juguetes ya están en el albergue. Ña Chola deja el cucharón y te abraza largo: “Ahora sí llegaste a tiempo, che memby.”'; }
+    body += `<br><br>🐾 Mascotas rescatadas: <b>${re} de ${tot}</b>${re === tot ? '. ¡Todas a salvo!' : ''}<br><br><small>Este acto es un homenaje a las familias afectadas por la crecida y a quienes las ayudan. En la vida real no cruces calles inundadas, alejate de los cables caídos y seguí las indicaciones de Emergencia Nacional y los bomberos.</small>`;
+  } else if (h.de === ACT4) {
     if (late) { em = '🐪💨'; tit = 'Llegaste a las ' + hh + ':' + mm + '…'; body = 'Los Reyes ya pasaron. Te dejaron un solo zapato, y ni siquiera es tuyo. Ña Chola suspira: “Hasta los camellos llegaron antes que vos, che memby.”'; }
     else if (falt.length) { em = '👑😑'; tit = 'Llegaste… pero te faltó algo'; body = 'Te faltó ' + falt.map(k => ENCARGO[k].n + ' ' + ENCARGO[k].e).join(', ') + '. Los Reyes te dejaron un par de medias (3 por 10.000). Volvé a esas ciudades desde el mapa para conseguirlo.'; }
     else { em = '👑🥁🐪'; tit = '¡Llegaste a las ' + hh + ':' + mm + '!'; body = 'Con el pasto, el surubí, los zapatos y un tele que prende de verdad. Suenan los tambores de Kamba Kua, los camellos comen contentos y en tus zapatos nuevos aparece un regalo: una almohada de viaje. Ña Chola se ríe: “Para que por lo menos duermas cómodo en el colectivo.” ¡Feliz día de Reyes! ✨'; }
@@ -1821,7 +1957,7 @@ function showEnding() {
   }
   showScreen(`<div style="text-align:center;font-size:56px">${em}</div><h2 style="text-align:center">${tit}</h2><p style="text-align:center">${body}</p>
     <p class="sub" style="text-align:center">Personaje: ${CHARS[S.char].name} · Chipas al final: ${G.p.lives}</p>
-    ${sig ? `<button class="btn r" onclick="showAudio(${sig})">Seguir: ${sig === ACT3 ? 'Acto 3, rumbo al Año Nuevo' : 'Acto 4, la noche de Reyes'} ▶</button>` : ''}
+    ${sig ? `<button class="btn r" onclick="showAudio(${sig})">Seguir: ${historia(sig).boton} ▶</button>` : ''}
     <button class="btn ${sig ? 'gr' : 'r'}" onclick="G=null;showMap()">🗺️ Volver al mapa</button>
     <button class="btn gr" onclick="showTitle()">Inicio</button>`);
 }
