@@ -170,5 +170,5 @@ function luzFinal(L, n) {
   for (let i = 0; i < 13; i++) { const x = ((hash(i) * 900 - cam * .8 + Math.sin(t * .5 + i) * 24) % (W + 40) + W + 40) % (W + 40) - 20, y = 90 + hash(i + 20) * 190 + Math.sin(t * .8 + i * 2) * 12; brillo(x, y, k === 'n' ? 5 : 3.4, k === 'n' ? '210,255,120' : '255,240,200', k === 'n' ? Math.max(0, Math.sin(t * 2 + i * 1.7)) * .9 : .5); }
 }
 // si el teléfono no da abasto, se apagan los efectos más pesados
-function medirRitmo(ms) { if (!ARTE.q || document.hidden || ms > 250) return; ARTE.lento = ARTE.lento * .985 + ms * .015; if (++ARTE.n > 240 && ARTE.lento > 30) ARTE.q = 0; }
+function medirRitmo(ms) { if (!ARTE.q || document.hidden || ms > 250) return; ARTE.lento = ARTE.lento * .985 + ms * .015; if (++ARTE.n > 240 && ARTE.lento > 40) ARTE.q = 0; }
 ARTE.n = 0; ARTE.lento = 16;
