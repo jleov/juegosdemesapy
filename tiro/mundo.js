@@ -116,6 +116,40 @@
     luz_azul:       { n: [0.3, 0.3, 0.3], c: 3, solido: false, archivo: false, brillo: [0, 0.5, 0], color: '#5ad0ff' },
   };
 
+  // ---------- de qué está hecha cada cosa (solo para el efecto de los tiros, no cambia los choques) ----------
+  const MAT_PROP = {};
+  'farol porton torre_luz colectivo auto contenedor barril barril_rojo valla carrito cantina basurero publi televisor estante auto_rojo patrullera auto_azul helicoptero vagon locomotora generador camion semirremolque cisterna caneria tablero tanque_agua parabolica antena terminal bidon blindado camion_militar humvee jeep servidor torreta valvula compuerta'.split(' ').forEach(t => { MAT_PROP[t] = 'metal'; });
+  'lapacho banco cajon puesto_feria feria palmera arbol_selva tronco sombrilla seto'.split(' ').forEach(t => { MAT_PROP[t] = 'madera'; });
+  'bolsas ropa'.split(' ').forEach(t => { MAT_PROP[t] = 'tierra'; });
+  // en los modelos con forma de caja el agujero queda bien pegado; en los demás quedaría en el aire
+  const PLANOS = new Set(['contenedor', 'cajon', 'publi', 'servidor', 'compuerta']);
+  // por color de caja, en cada mapa (lo que no está: 2 es madera y el resto cemento)
+  const MAT_COL = {
+    mercado: { 3: 'metal', 4: 'metal', 5: 'metal', 6: 'metal', 8: 'metal', 9: 'madera', 11: 'metal' },
+    puerto: { 3: 'metal', 4: 'metal', 5: 'metal', 6: 'metal', 9: 'metal', 10: 'metal' },
+    chaco: { 3: 'metal', 4: 'metal', 5: 'madera', 6: 'madera', 8: 'metal', 11: 'metal', 13: 'madera' },
+    playa: { 3: 'metal', 4: 'metal', 5: 'metal', 6: 'metal', 7: 'metal', 8: 'metal', 9: 'metal', 12: 'tierra' },
+    c_mercado4: { 3: 'metal', 4: 'metal', 5: 'metal', 6: 'metal', 10: 'metal' },
+    c_costanera: { 13: 'tierra' }, c_itaipu: { 5: 'metal' }, c_transchaco: { 4: 'metal' }, c_bunker: { 11: 'metal' }, c_trinidad: { 11: 'metal' },
+  };
+  // dónde pegó un tiro: e = punto, d = dirección. Da { mat, n: hacia dónde mira la superficie, marca: si queda agujero },
+  // o null si ahí no hay nada (pegó en alguien o se acabó el alcance)
+  function golpe(M, e, d) {
+    let r = null, best = 0.03;
+    for (const b of M.boxes) {
+      if (e[0] < b[0] - 0.03 || e[0] > b[3] + 0.03 || e[1] < b[1] - 0.03 || e[1] > b[4] + 0.03 || e[2] < b[2] - 0.03 || e[2] > b[5] + 0.03) continue;
+      for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
+        if (d[i] * s >= 0) continue;
+        const k = Math.abs(e[i] - b[s < 0 ? i : i + 3]);
+        if (k < best) { best = k; r = { mat: b.mat || 'cemento', n: { x: i === 0 ? s : 0, y: i === 1 ? s : 0, z: i === 2 ? s : 0 }, marca: !b.sinMarca }; }
+      }
+    }
+    if (r || e[1] > 0.03 || d[1] >= 0) return r;
+    let t = M.piso || 'cemento';
+    for (const [x0, z0, x1, z1, , tx] of (M.suelos || [])) if (e[0] > x0 && e[0] < x1 && e[2] > z0 && e[2] < z1) t = tx;
+    return { mat: t === 'tierra' || t === 'cesped' || t === 'estadio' ? 'tierra' : t === 'madera' ? 'madera' : 'cemento', n: { x: 0, y: 1, z: 0 }, marca: t !== 'agua' };
+  }
+
   // ---------- mapas ----------
   function armar(id, n, S, extra, pared) {
     const B = [], props = [];
@@ -130,9 +164,10 @@
       const col = P.col || [1, 1, 1]; let cw = w * col[0], cd = d * col[2]; const ch = h * col[1];
       if (q % 2) { const t2 = cw; cw = cd; cd = t2; }
       B.push(op.puerta ? [x - cw / 2, y, z - cd / 2, x + cw / 2, y + ch, z + cd / 2, P.c, 1, op.puerta] : [x - cw / 2, y, z - cd / 2, x + cw / 2, y + ch, z + cd / 2, P.c, 1]);
+      const q1 = B[B.length - 1]; q1.mat = MAT_PROP[t]; q1.sinMarca = !PLANOS.has(t);
     };
     // choque sin dibujo (los palos del arco, por ejemplo)
-    const oculta = (cx, cz, w, d, h, y) => { y = y || 0; B.push([cx - w / 2, y, cz - d / 2, cx + w / 2, y + h, cz + d / 2, 7, 1]); };
+    const oculta = (cx, cz, w, d, h, y) => { y = y || 0; B.push([cx - w / 2, y, cz - d / 2, cx + w / 2, y + h, cz + d / 2, 7, 1]); const q1 = B[B.length - 1]; q1.mat = w * d > 1.2 && h > 2 ? 'nada' : 'cemento'; q1.sinMarca = true; };
     const b = (cx, cz, w, d, h, c, y) => { y = y || 0; B.push([cx - w / 2, y, cz - d / 2, cx + w / 2, y + h, cz + d / 2, c]); };
     // escalera de cajas de 0,5 m pegada a un lado de algo alto (dir: hacia dónde baja)
     const escalera = (x, z, dx, dz, alto, ancho, c) => {
@@ -145,10 +180,12 @@
     // paredes de afuera
     const pc = pared == null ? 8 : pared;
     // pared -1: paredes invisibles (en la costa o el puente se ve el agua)
-    const bp = pc < 0 ? (cx, cz, w, d) => B.push([cx - w / 2, 0, cz - d / 2, cx + w / 2, 7, cz + d / 2, 8, 1]) : (cx, cz, w, d) => b(cx, cz, w, d, 7, pc);
+    const bp = pc < 0 ? (cx, cz, w, d) => B.push([cx - w / 2, 0, cz - d / 2, cx + w / 2, 7, cz + d / 2, 8, 1]) && (B[B.length - 1].mat = id === 'ruinas' || id === 'playa' ? 'cemento' : 'nada') : (cx, cz, w, d) => { b(cx, cz, w, d, 7, pc); if (pc === 8) B[B.length - 1].mat = 'cemento'; };
     bp(0, -S - 0.5, 2 * S + 2, 1); bp(0, S + 0.5, 2 * S + 2, 1);
     bp(-S - 0.5, 0, 1, 2 * S + 2); bp(S + 0.5, 0, 1, 2 * S + 2);
     extra(b, escalera, o, oculta);
+    const mc = MAT_COL[id] || {};
+    for (const q of B) if (!q.mat) q.mat = mc[q[6]] || (q[6] === 2 ? 'madera' : 'cemento');
     return { id, n, S, boxes: B, props };
   }
 
@@ -641,11 +678,11 @@
     for (const b of quitadas) {
       const cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2;
       const p = (M.props || []).find(p => p.puerta === id && p.abre && Math.abs(p.abre[1]) < 0.5 && Math.abs(p.x - cx) < 4 && Math.abs(p.z - cz) < 4);
-      if (p) M.boxes.push([b[0] + p.abre[0], b[1], b[2] + p.abre[2], b[3] + p.abre[0], b[4], b[5] + p.abre[2], b[6]]);
+      if (p) M.boxes.push([b[0] + p.abre[0], b[1], b[2] + p.abre[2], b[3] + p.abre[0], b[4], b[5] + p.abre[2], b[6]]), Object.assign(M.boxes[M.boxes.length - 1], { mat: b.mat, sinMarca: b.sinMarca });
     }
     M.nav = navGrid(M);
     return true;
   }
   function reiniciarMapa(id) { delete cacheM[id]; }
-  G.TiroMundo = { armar, abrir, reiniciarMapa, cajaCamion, F, PAL, PROPS, ARMAS, ARMA_IDS, MAPAS, MAPA_IDS, mapa, choca, piso, mover, separar, liberar, rayMundo, rayCuerpos, dir, desvio, seVe, rumbo, puntoLibre, cabeza };
+  G.TiroMundo = { armar, abrir, reiniciarMapa, cajaCamion, F, PAL, PROPS, ARMAS, ARMA_IDS, MAPAS, MAPA_IDS, mapa, choca, piso, mover, separar, liberar, golpe, rayMundo, rayCuerpos, dir, desvio, seVe, rumbo, puntoLibre, cabeza };
 })(typeof window !== 'undefined' ? window : globalThis);
