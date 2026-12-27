@@ -67,7 +67,7 @@
         t: 'state', me: id, code: this.code, phase: this.phase, hostId: this.hostId, settings: this.settings,
         players: this.list().map(p => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot, team: p.team, col: p.col, k: p.k, d: p.d, connected: !!p.bot || p.connected, voice: !!p.voice, prim: p.prim, skin: p.skin, gr: p.granadas | 0, hu: p.humos | 0, ce: p.cegadoras | 0, mo: p.molotov | 0, co: p.cohetes | 0, ru: p.ruidos | 0, bq: p.botiq | 0, lim: !!p.res })),
         remaining: this.phase === 'play' ? Math.max(0, this.endAt - now) : 0, ola: this.ola ? { n: this.ola.n, quedan: this.ola.quedan + this.zVivos() } : null, score: this.score, ranking: this.ranking, winner: this.winner,
-        maps: W.MAPA_IDS.map(k => [k, W.mapa(k).n]),
+        maps: W.MAPA_IDS.filter(k => !W.mapa(k).soloPC || !this.hayCelu()).map(k => [k, W.mapa(k).n + (W.mapa(k).soloPC ? ' 🖥️ (solo en compu)' : '')]),
         camp: this.camp ? { n: this.camp.nivel, ab: (this.M.abiertas || []).slice() } : null,
       };
     }
@@ -84,9 +84,12 @@
       let r = 0, a = 0; for (const p of this.players.values()) { if (p.team === 'r') r++; else if (p.team === 'a') a++; }
       return r <= a ? 'r' : 'a';
     }
-    addPlayer({ name, avatar, skin }) {
+    // mapas pesados: solo si todos (también los que miran) están en una computadora
+    hayCelu() { return this.humans().some(p => p.cel && p.connected) || !!(this.obsCelu && this.obsCelu()); }
+    noEntraCelu() { return this.settings.mode !== 'campana' && !!W.mapa(this.settings.map).soloPC; }
+    addPlayer({ name, avatar, skin, cel }) {
       if (this.players.size >= this.settings.max) return null;
-      const p = this.nuevo({ token: genId() + genId(), name: clean(name, 16) || 'Jugador', avatar: clean(avatar, 8) || '😎', bot: false, connected: true, skin: this.skinDe(skin) });
+      const p = this.nuevo({ token: genId() + genId(), name: clean(name, 16) || 'Jugador', avatar: clean(avatar, 8) || '😎', cel: !!cel, bot: false, connected: true, skin: this.skinDe(skin) });
       this.players.set(p.id, p); this.order.push(p.id);
       if (!this.hostId) this.hostId = p.id;
       this.sys(`${p.avatar} ${p.name} entró a la sala`);
@@ -200,7 +203,10 @@
         if (s.mode !== st.mode && s.mode === 'equipos') { let i = 0; for (const p of this.list()) p.team = i++ % 2 ? 'a' : 'r'; }
         st.mode = s.mode;
       }
-      if (W.MAPAS[s.map]) st.map = s.map;
+      if (W.MAPAS[s.map]) {
+        if (W.mapa(s.map).soloPC && this.hayCelu()) { if (st.mode !== 'campana') this.sys('🖥️ ' + W.mapa(s.map).n + ' se juega solo en computadora, y en la sala hay alguien con el celular.'); if (this.noEntraCelu()) st.map = 'mercado'; }
+        else st.map = s.map;
+      }
       if ([10, 15, 20, 30, 40, 50].includes(+s.goal)) st.goal = +s.goal;
       if ([3, 5, 8, 10, 15].includes(+s.time)) st.time = +s.time;
       if (SKILL[s.bots]) st.bots = s.bots;
@@ -222,6 +228,7 @@
     // ---------- partida ----------
     start(pid) {
       if (pid !== this.hostId || this.phase === 'play') return;
+      if (this.noEntraCelu() && this.hayCelu()) { this.settings.map = 'mercado'; this.sys('🖥️ Las Ruinas se juegan solo en computadora: cambié el mapa a Mercado 4.'); }
       if (this.settings.mode === 'campana') {
         // la campaña es de a 4: si faltan, se completa con bots compañeros
         while (this.players.size < 4) { const n = this.players.size; this.addBot(pid); if (this.players.size === n) break; }

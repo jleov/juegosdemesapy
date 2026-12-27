@@ -15,7 +15,7 @@
   const CAMIS = ['#d52b1e', '#0038a8', '#f1c40f', '#27ae60', '#8e44ad', '#e67e22', '#16a085', '#ff6fb1', '#ecf0f1', '#34495e'];
   const TEAM = { r: '#d52b1e', a: '#1d4fd8' };
   const CAMIS_TXT = ['#ff7a6e', '#7fa8ff', '#f1c40f', '#4cd47f', '#c18be0', '#ffa24d', '#3fd1b4', '#ff8fc4', '#ffffff', '#a9b8c9'];
-  const CIELO = { mercado: ['#9fd3ff', '#8d8a84', 'baldosa'], puerto: ['#b9d3e8', '#5b5e63', 'asfalto'], chaco: ['#cfe2ef', '#b87444', 'tierra'], laberinto: ['#cfe6d2', '#6f9a52', 'cesped'], estadio: ['#bcd4ea', '#ffffff', 'estadio'] };
+  const CIELO = { mercado: ['#9fd3ff', '#8d8a84', 'baldosa'], puerto: ['#b9d3e8', '#5b5e63', 'asfalto'], chaco: ['#cfe2ef', '#b87444', 'tierra'], laberinto: ['#cfe6d2', '#6f9a52', 'cesped'], estadio: ['#bcd4ea', '#ffffff', 'estadio'], ruinas: ['#cfe2ef', '#8c9f56', 'cesped'] };
   const J = window.Juego = {};
   const luz = {};   // luces de la escena (de día o de noche)
   let noche = false, linternaOn = true;
@@ -167,6 +167,7 @@
   // ================= el mapa =================
   function cargarMapa(id) {
     if (mapaId === id && mapGroup) return;
+    ruinasSoltar();
     if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(o => o.geometry && o.geometry.dispose()); }
     mapaId = id; const M = W.mapa(id), cfg = CIELO[id] || M.cielo || CIELO.mercado;
     puertasB = {};
@@ -216,6 +217,47 @@
       if (tipos.every(t => t in GLBP)) ponerProps(M);
       else { ponerProps(M); Promise.all(tipos.map(cargarProp)).then(() => { if (mapaId === id && mapGroup) ponerProps(M); }); }
     }
+  }
+
+  // ================= Ruinas Jesuíticas (solo computadora) =================
+  // Se baja solo al elegir el mapa. En calidad alta va en una escena aparte; de noche (zombis) usa la normal, con la linterna.
+  J.esCelu = (() => { const n = navigator, u = n.userAgent || ''; return !!(n.userAgentData && n.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(u) || (/Macintosh/.test(u) && n.maxTouchPoints > 1); })();
+  let RU = null, ruBaja = null, ruTurno = 0, ruCal = store.get('tg_ruinas', 'alta');
+  function ruinasBajar() {
+    if (ruBaja) return ruBaja;
+    const js = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
+    const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=56'), js('ruinas_lujo.js?v=56'), js('ruinas_escena.js?v=56')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja.catch(() => { ruBaja = null; });
+    return ruBaja;
+  }
+  J.bajarMapa = S => { if (S.settings.map === 'ruinas' && S.settings.mode !== 'campana' && !J.esCelu) ruinasBajar().catch(() => { }); };
+  function ruinasSoltar() { ruTurno++; $('#cargaMapa').classList.add('hidden'); if (!RU) return; if (RU.grupo && mapGroup) mapGroup.remove(RU.grupo); RU.soltar(); RU = null; if (luz.sol) luz.sol.position.set(30, 60, 18); }
+  function ruinasLuz() {   // con la calidad alta el cielo y la niebla son de la otra escena; los personajes toman el mismo sol
+    if (!RU || !RU.hd) return;
+    scene.background = null; scene.fog = null;
+    luz.sol.position.copy(RU.DIR).multiplyScalar(80); luz.sol.color.set('#ffe0b0'); luz.sol.intensity = 0.95;
+    luz.cielo.color.set('#cfdcf2'); luz.cielo.groundColor.set('#b98f6a'); luz.cielo.intensity = 0.72;
+  }
+  function ruinasVer() {
+    if (mapaId !== 'ruinas' || J.esCelu) return;
+    const hd = !noche && ruCal === 'alta' && ren.capabilities.isWebGL2;
+    if (RU && RU.hd === hd) { ruinasLuz(); return; }
+    ruinasSoltar(); const t = ruTurno, el = $('#cargaMapa'); el.classList.remove('hidden');
+    ruinasBajar().then(datos => new Promise(si => setTimeout(() => si(datos), 80))).then(datos => t === ruTurno && RuinasEscena.armar({ T, ren, M: W.mapa('ruinas'), datos, hd })).then(r => {
+      if (!r) return; if (t !== ruTurno) { r.soltar(); return; }
+      mapGroup.children.slice().forEach(o => { mapGroup.remove(o); o.traverse(q => q.geometry && q.geometry.dispose()); });   // afuera las cajas provisorias
+      RU = r; if (r.grupo) mapGroup.add(r.grupo); ruinasLuz(); fogVisto = 0; el.classList.add('hidden');
+    }).catch(e => { console.warn('ruinas', e); if (t === ruTurno) { el.classList.add('hidden'); aviso('⚠️ No se pudo cargar el dibujo de las ruinas', 'Revisá la conexión y volvé a entrar'); } });
+  }
+  const sombras = []; let sombraM = null;
+  function sombrasPies() {   // sombra suave debajo de cada uno
+    if (!sombraM) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 4, 32, 32, 31); q.addColorStop(0, 'rgba(20,10,4,.75)'); q.addColorStop(1, 'rgba(20,10,4,0)'); x.fillStyle = q; x.fillRect(0, 0, 64, 64); sombraM = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); }
+    let i = 0; const M = W.mapa(mapaId);
+    for (const r of remotos.values()) { if (!RU || !r.g.visible || !r.cur) continue;
+      let s = sombras[i]; if (!s) { s = sombras[i] = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), sombraM); s.rotation.x = -Math.PI / 2; scene.add(s); }
+      s.visible = true; s.position.set(r.cur.x, W.piso(M, r.cur.x, r.cur.z, r.cur.y + 0.1) + 0.07, r.cur.z); i++; }
+    for (; i < sombras.length; i++) sombras[i].visible = false;
   }
 
   // ================= objetos 3D de los mapas =================
@@ -451,7 +493,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=55', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=56', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -475,7 +517,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=55'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=56'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -1296,7 +1338,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=55').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=56').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1313,7 +1355,7 @@
     o.connect(g); o = g; if (pan && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); o.connect(p); o = p; }
     o.connect(salida()); src.start(t, L[i].desde); return true;
   }
-  const PISO = { chaco: 'tierra', laberinto: 'pasto', estadio: 'pasto', c_aregua: 'tierra', c_mbaracayu: 'pasto', c_trinidad: 'pasto', c_transchaco: 'tierra', c_bunker: 'metal' };
+  const PISO = { chaco: 'tierra', laberinto: 'pasto', estadio: 'pasto', ruinas: 'tierra', c_aregua: 'tierra', c_mbaracayu: 'pasto', c_trinidad: 'pasto', c_transchaco: 'tierra', c_bunker: 'metal' };
   const VOLT = { fusil: 0.8, ak: 0.85, subfusil: 0.75, escopeta: 0.95, franco: 1, pistola: 0.75 };
   function tiroSnd(w, vol, lejos, pan) {
     if (!soundOn || !actx || vol < 0.02) return;
@@ -1411,6 +1453,7 @@
     luz.linterna.intensity = noche && linternaOn ? 2.6 : 0;
     for (const r of remotos.values()) if (r.g.userData.haz) r.g.userData.haz.visible = noche;
     for (const b of lamparas) b.visible = noche || b.userData.siempre;
+    ruinasVer();
   }
   // mira nocturna del francotirador: imagen verde que ve lejos, y los zombis brillan por el calor
   let visionNoche = false;
@@ -1695,6 +1738,7 @@
     const notaG = () => { $('#gNota').textContent = ({ auto: 'Baja o sube la resolución según cómo ande tu equipo', bajo: 'Menos resolución, menos distancia y menos humo y polvo', medio: 'Resolución y distancia intermedias', alto: 'Buena resolución y distancia', ultra: 'Para equipos potentes' }[graf]) + (ren && quiereAA() && !ren.aa ? ' · Recargá la página para suavizar los bordes' : ''); };
     $('#sGraf').value = graf; $('#sGraf').onchange = e => { graf = e.target.value; store.set('tg_graf', graf); aplicarGraf(); notaG(); };
     notaG();
+    $('#ajRuinas').classList.toggle('hidden', J.esCelu); $('#sRuinas').value = ruCal; $('#sRuinas').onchange = e => { ruCal = e.target.value; store.set('tg_ruinas', ruCal); if (C && C.S()) ambiente(C.S()); };
     $('#sFpsLim').value = String(fpsLim); $('#sFpsLim').onchange = e => { fpsLim = +e.target.value; store.set('tg_fpslim', fpsLim); };
     $('#sDest').checked = menosDestello; $('#sDest').onchange = e => { menosDestello = e.target.checked; store.set('tg_menosdest', menosDestello); };
     $('#sFps').checked = verFps; $('#sFps').onchange = e => { verFps = e.target.checked; store.set('tg_verfps', verFps); $('#fps').classList.toggle('hidden', !verFps); };
@@ -1922,8 +1966,10 @@
     if (ceg && ceg.activa() && (obs || !yo.alive)) ceg.quitar();
     mareo = ceg && ceg.activa() ? ceg.paso(dt) : null;
     if (mareo) { cam.rotation.x += mareo.pitch; cam.rotation.y += mareo.yaw; cam.rotation.z += mareo.roll; }
-    ren.clear(); ren.render(scene, cam);
-    if (!obs && yo.alive && !(yo.w === 'franco' && yo.aimK > 0.85)) { ren.clearDepth(); ren.render(vmScene, vmCam); }
+    const pinta = () => { ren.render(scene, cam); if (!obs && yo.alive && !(yo.w === 'franco' && yo.aimK > 0.85)) { ren.clearDepth(); ren.render(vmScene, vmCam); } };
+    if (RU) { RU.tick(now / 1000, cam); const lb = luz.boom.intensity, ld = luz.destello.intensity; RU.luz(Math.max(lb, ld) * 1.5, lb >= ld ? luz.boom.position : cam.position); }
+    if (RU || sombras.length) sombrasPies();
+    ren.clear(); if (RU && RU.hd) RU.render(cam, pinta); else pinta();
     if (mareo) ceg.dibujar();
     $('#mirilla').classList.toggle('hidden', !(yo.alive && !obs && yo.w === 'franco' && yo.aimK > 0.85));
     // de noche, la mira del francotirador ve en la oscuridad y muestra el calor de los zombis
@@ -2778,7 +2824,7 @@
     else if (pings.length || $('#marcas').children.length) marcasTick();
   }
 
-  J._dbg = { tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
+  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
   J.vivo = () => yo.alive;
   J.prim = () => yo.prim;
   J.setPrim = w => { if (A[w]) yo.prim = w; };

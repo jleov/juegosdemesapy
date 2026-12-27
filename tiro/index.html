@@ -201,6 +201,7 @@ body.tactil .pc-solo{display:none}
 .ajuste input[type=range]{padding:0;accent-color:#ffc83d}
 .ajuste.chk{grid-template-columns:auto 1fr}.ajuste.chk input{width:auto}
 .ajuste select{padding:.35em .5em;grid-column:2/4}
+#cargaMapa{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(#7a4a30,#3a2417);color:#ffe9c8;font-size:22px;font-weight:700;pointer-events:none}#cargaMapa.hidden{display:none}#cargaMapa small{display:block;font-size:14px;font-weight:400;margin-top:8px;opacity:.8}
 #fps{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 46px);left:12px;font:700 13px/1 monospace;padding:4px 7px;border-radius:7px;background:rgba(0,0,0,.55);color:#7dff8a;pointer-events:none;z-index:4}
 #fps.med{color:#ffd23d}#fps.mal{color:#ff5a4a}
 #gpuAviso{background:rgba(255,80,60,.14);border:1px solid rgba(255,90,70,.55);border-radius:10px;padding:8px 10px;font-size:.84em;line-height:1.35;margin:4px 0 8px;text-align:left}#gpuAviso code{background:rgba(0,0,0,.35);padding:1px 5px;border-radius:5px;user-select:all}
@@ -367,6 +368,7 @@ body.tactil #chatF{bottom:auto;top:30%}
   <div id="marcas"></div>
   <div id="darMenu" class="hidden"><b id="darA"></b><button id="darBalas">📦 Pasar un cargador</button><button id="darBq">💊 Pasar un botiquín</button><button id="darNo">✕</button></div>
   <div id="fps" class="hidden"></div>
+  <div id="cargaMapa" class="hidden"><div>🏛️<br>Preparando las Ruinas Jesuíticas…<small>La primera vez puede tardar un poco</small></div></div>
   <div id="tctl" class="hidden">
     <div id="palanca"><div id="bolita"></div></div>
     <div class="tb" data-b="fire">🔫</div><div class="tb" data-b="aim">🎯</div><div class="tb" data-b="jump">⬆️</div>
@@ -408,6 +410,7 @@ body.tactil #chatF{bottom:auto;top:30%}
       <div class="ajuste"><span>Visión</span><input type="range" id="sFov" min="60" max="100" step="1"><span id="vFov"></span></div>
       <div class="ajuste"><span>Gráficos</span><select id="sGraf"><option value="auto">🤖 Automático (se ajusta solo)</option><option value="bajo">🐢 Bajo (más fluido)</option><option value="medio">⚖️ Medio</option><option value="alto">✨ Alto</option><option value="ultra">💎 Ultra (bordes suaves)</option></select></div>
       <div class="nota" id="gNota"></div>
+      <div class="ajuste" id="ajRuinas"><span>Ruinas</span><select id="sRuinas"><option value="alta">🌅 Alta calidad</option><option value="normal">⚡ Normal (más fluido)</option></select></div>
       <div class="ajuste"><span>Límite FPS</span><select id="sFpsLim"><option value="0">Sin límite</option><option value="60">60 FPS</option><option value="30">30 FPS (ahorra batería)</option></select></div>
       <label class="ajuste chk"><input type="checkbox" id="sDest"> <span>Destello suave de la granada cegadora (gris en vez de blanco)</span></label>
       <label class="ajuste chk"><input type="checkbox" id="sFps"> <span>Mostrar los FPS (cuadros por segundo)</span></label>
@@ -426,13 +429,14 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=55"></script>
-<script src="campana.js?v=55"></script>
-<script src="sala.js?v=55"></script>
-<script src="efecto_cegadora.js?v=55"></script>
-<script src="lanzar_granada.js?v=55"></script>
-<script src="casquillo.js?v=55"></script>
-<script src="juego.js?v=55"></script>
+<script src="mundo.js?v=56"></script>
+<script src="campana.js?v=56"></script>
+<script src="ruinas.js?v=56"></script>
+<script src="sala.js?v=56"></script>
+<script src="efecto_cegadora.js?v=56"></script>
+<script src="lanzar_granada.js?v=56"></script>
+<script src="casquillo.js?v=56"></script>
+<script src="juego.js?v=56"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -504,12 +508,12 @@ $('#createBtn').onclick = () => { Juego.audio(); createRoom(0); };
 $('#joinBtn').onclick = () => {
   const code = $('#codeIn').value.trim().toUpperCase();
   if (code.length !== 4) return toast('El código tiene 4 letras');
-  Juego.audio(); joinRoom(code, { t: 'join', name: myName(), avatar, token: savedToken(code) });
+  Juego.audio(); joinRoom(code, { t: 'join', cel: Juego.esCelu, name: myName(), avatar, token: savedToken(code) });
 };
 $('#watchBtn').onclick = () => {
   const code = $('#codeIn').value.trim().toUpperCase();
   if (code.length !== 4) return toast('Escribí el código de 4 letras de la sala');
-  Juego.audio(); joinRoom(code, { t: 'watch', name: myName(), owner: false });
+  Juego.audio(); joinRoom(code, { t: 'watch', cel: Juego.esCelu, name: myName(), owner: false });
 };
 $('#codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#joinBtn').click(); });
 $('#practiceBtn').onclick = () => { Juego.audio(); startLocal(); };
@@ -574,9 +578,9 @@ function textoRecords(st) {
 }
 
 setTimeout(() => {
-  if (urlCode && isOwner) { joinRoom(urlCode, { t: 'watch', name: 'Dueño', owner: true }); return; }
+  if (urlCode && isOwner) { joinRoom(urlCode, { t: 'watch', cel: Juego.esCelu, name: 'Dueño', owner: true }); return; }
   const saved = sess.get('tg_session');
-  if (saved && saved.code && saved.token && (!urlCode || urlCode === saved.code)) joinRoom(saved.code, { t: 'join', name: myName(), avatar, token: saved.token });
+  if (saved && saved.code && saved.token && (!urlCode || urlCode === saved.code)) joinRoom(saved.code, { t: 'join', cel: Juego.esCelu, name: myName(), avatar, token: saved.token });
 }, 300);
 
 // ---------- anfitrión ----------
@@ -588,8 +592,8 @@ function createRoom(tries, g) {
     if (p !== peer) return;
     hideBanner(); roomCode = code;
     localRoom = new R.Room(code, { send: hostSend, onEmpty() {}, record: guardarRecord, echar: id => { const c = conns[id]; delete conns[id]; if (c) { c._pid = null; setTimeout(() => { try { c.close(); } catch (e) {} }, 400); } } });
-    hookObservers(localRoom);
-    const me = (g && localRoom.restaurar(g)) || localRoom.addPlayer({ name: myName(), avatar, skin });
+    hookObservers(localRoom); localRoom.obsCelu = () => [...obsConns.values()].some(o => o.cel);
+    const me = (g && localRoom.restaurar(g)) || localRoom.addPlayer({ name: myName(), avatar, skin, cel: Juego.esCelu });
     myId = me.id; token = me.token; if (!g) localRoom.setPrim(myId, prim);
     history.replaceState(null, '', location.pathname + '#' + code);
     localRoom.broadcastState(); localRoom.sendInitial(myId);
@@ -625,18 +629,20 @@ function hostAccept(c) {
       if (m.t === 'chat') { const text = cleanTxt(m.text, 120); if (text) room.all({ t: 'chat', kind: 'msg', id: 'obs', name: '👀 ' + c._obs.name, avatar: '', text }); }
       return;
     }
+    if ((m.t === 'join' || m.t === 'watch') && m.cel && room.noEntraCelu()) { try { c.send({ t: 'err', msg: '🖥️ Esta sala está en un mapa que se juega solo en computadora', expired: true }); } catch (e) {} return; }
     if (m.t === 'join') {
       if (m.token && room.echados.has(String(m.token))) { try { c.send({ t: 'err', msg: '👢 El anfitrión te sacó de esta sala', expired: true }); } catch (e) {} return; }
       let p = m.token ? room.reconnect(String(m.token)) : null;
       if (!p) p = room.porNombre(m.name);
-      if (!p) p = room.addPlayer({ name: m.name, avatar: m.avatar });
+      if (!p) p = room.addPlayer({ name: m.name, avatar: m.avatar, cel: !!m.cel });
       if (!p) { try { c.send({ t: 'err', msg: 'La sala está llena 😕', expired: true }); } catch (e) {} return; }
+      if (p.cel !== !!m.cel) { p.cel = !!m.cel; room.broadcastState(); }
       c._pid = p.id; const old = conns[p.id]; conns[p.id] = c;
       if (old && old !== c) { try { old.close(); } catch (e) {} }
       c.send({ t: 'welcome', id: p.id, token: p.token, code: roomCode });
       room.sendInitial(p.id);
     } else if (m.t === 'watch') {
-      c._obs = { name: cleanTxt(m.name, 16) || 'Alguien', owner: !!m.owner }; obsConns.set(c, c._obs);
+      c._obs = { name: cleanTxt(m.name, 16) || 'Alguien', owner: !!m.owner, cel: !!m.cel }; obsConns.set(c, c._obs);
       c.send({ t: 'welcome', id: 'obs', code: roomCode, obs: true });
       c.send(room.stateFor('obs'));
       room.sys(`👀 ${c._obs.owner ? '👑 ' : ''}${c._obs.name} está mirando`);
@@ -677,7 +683,7 @@ function lost() {
   if (mode !== 'online' || !roomCode || localRoom) return;
   if (reconnectTries++ > 40) { banner('Se perdió la conexión con la sala'); setTimeout(() => goHome(true), 1800); return; }
   banner(reconnectTries > 3 ? '⏳ Se cortó la sala. Esperando que el anfitrión vuelva a entrar...' : 'Reconectando...');
-  if (token) firstMsg = { t: 'join', name: myName(), avatar, token };
+  if (token) firstMsg = { t: 'join', cel: Juego.esCelu, name: myName(), avatar, token };
   setTimeout(() => { if (mode === 'online' && roomCode && !hostConn) connectHost(); }, Math.min(4000, 1200 + reconnectTries * 500));
 }
 
@@ -685,7 +691,7 @@ function lost() {
 function startLocal(g) {
   Juego.cargarModelos(); closeNet(); mode = 'local'; amObs = false;
   localRoom = new R.Room('PRÁCTICA', { send: (pid, msg) => { if (pid === myId) setTimeout(() => onMsg(msg), 0); }, onEmpty() {}, record: guardarRecord });
-  const p = (g && localRoom.restaurar(g)) || localRoom.addPlayer({ name: myName(), avatar, skin });
+  const p = (g && localRoom.restaurar(g)) || localRoom.addPlayer({ name: myName(), avatar, skin, cel: Juego.esCelu });
   myId = p.id; roomCode = null;
   if (!g) { localRoom.setPrim(myId, prim); for (let i = 0; i < 5; i++) localRoom.addBot(myId); }
   else { localRoom.broadcastState(); localRoom.sendInitial(myId); }
@@ -780,6 +786,7 @@ function chip(p, s, host) {
     ${host && p.bot ? `<button class="x" data-rm="${p.id}">✕</button>` : ''}${host && !p.bot && p.id !== myId ? `<button class="x" data-kick="${p.id}" title="Sacar de la sala">👢</button>` : ''}${!p.bot && !p.connected ? ' ⚠️' : ''}</div>`;
 }
 function renderLobby() {
+  Juego.bajarMapa(S);
   const s = S, host = s.hostId === myId, st = s.settings;
   $('#codeTxt').textContent = mode === 'local' ? '🤖' : s.code;
   $('#codeLbl').textContent = mode === 'local' ? 'MODO PRÁCTICA' : 'CÓDIGO DE LA SALA';
