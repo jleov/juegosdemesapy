@@ -432,7 +432,7 @@
   // Modelos "Toon Shooter Game Kit" de Quaternius (licencia CC0, uso libre): modelos/*.glb.
   // Cada personaje trae todas las armas en la mano derecha; se muestra solo la que usa.
   // Si no cargan (sin internet para el cargador), quedan los muñecos de cajas.
-  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', armas: 'modelos/armas.glb' };   // soldado: pistola, cuchillo y bazuca; enemigo: mercenarios
+  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', armas: 'modelos/armas.glb', cortas: 'modelos/armas_cortas.glb' };   // soldado: pistola, cuchillo y bazuca; enemigo: mercenarios
   // personajes propios (no son de Quaternius): se bajan solo cuando alguien los usa en la sala
   const EXTRA = ['tiradora', 'ninja', 'callejera', 'comando', 'bombero'];
   const PERSONAJES = {
@@ -451,7 +451,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=50', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=51', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -475,7 +475,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=50'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=51'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -485,7 +485,7 @@
   J.precargar = L => { for (const p of L) if (EXTRA.includes(p.skin) && !GLB[p.skin]) cargarExtra(p.skin); };
   // un arma del paquete nuevo, con el caño hacia `dir` (1: +z, -1: -z), de `largo` metros y centrada
   function armaNueva(nodo, largo, dir) {
-    const o = GLB.armas.scene.getObjectByName('arma_' + nodo); if (!o) return null;
+    const o = GLB.armas.scene.getObjectByName('arma_' + nodo) || (GLB.cortas && GLB.cortas.scene.getObjectByName('arma_' + nodo)); if (!o) return null;
     const m = o.clone(); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
     const h = new T.Group(); h.add(m); h.updateMatrixWorld(true);
     const b = new T.Box3().setFromObject(h), c = b.getCenter(new T.Vector3()); m.position.copy(c).negate();
@@ -511,15 +511,9 @@
     }
     // el fusil de los jugadores es el rifle de asalto (el AK queda para los mercenarios)
     const ak = g.scene.getObjectByName('AK'), rf = g.scene.getObjectByName('Rifle'); if (ak && rf) { ak.parent.remove(ak); rf.name = 'AK'; }
-    if (!GLB.soldado) return;
-    const pose = (gl, re) => { const m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m); mix.clipAction(gl.animations.find(a => re.test(a.name))).play(); mix.update(0); m.updateMatrixWorld(true); return m; };
-    const s = pose(GLB.soldado, /(^|\|)Idle_Shoot$/), t = pose(g, /^Idle_Shoot_SMG$/), manoT = t.getObjectByName('R_Hand'), mano = g.scene.getObjectByName('R_Hand');
-    const agarre = new T.Vector3().setFromMatrixPosition(t.getObjectByName('R_Mid1').matrixWorld), chica = new T.Matrix4().makeScale(0.62, 0.62, 0.62);   // en el puño; las del soldado son muy grandes
-    for (const n of ['Pistol', 'Knife_1']) {
-      const src = s.getObjectByName(n); if (!src) continue;
-      const w = src.matrixWorld.clone().multiply(chica); w.setPosition(agarre);
-      const o = src.clone(); new T.Matrix4().copy(manoT.matrixWorld).invert().multiply(w).decompose(o.position, o.quaternion, o.scale);
-      o.visible = false; mano.add(o);
+    for (const [nodo, malla] of [['Pistol', 'arma_Pistol'], ['Knife_1', 'arma_Knife']]) {
+      const n = g.scene.getObjectByName(nodo), m = GLB.cortas && GLB.cortas.scene.getObjectByName(malla);
+      if (n && m) { const c = m.clone(); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); n.add(c); }
     }
   }
   // cuando terminan de cargar, se cambian los muñecos de cajas por los modelos
@@ -550,9 +544,10 @@
     for (const [k, re] of [['quieto', /(^|\|)Idle$/], ['corre', /(^|\|)Run_Gun$/], ['agacha', /(^|\|)Duck$/], ['muere', /(^|\|)Death$/], ['tira', /(^|\|)Idle_Shoot$/]]) {
       const c = clip(re); if (c) acc[k] = mixer.clipAction(c);
     }
-    // los personajes propios agarran cada arma distinto: una animación por arma (la pistola y el cuchillo usan la del subfusil)
+    const cort = gl.animations.find(a => a.name === 'Attack_Knife'); if (cort) { acc.tajo_Knife_1 = mixer.clipAction(cort); acc.tajo_Knife_1.setLoop(T.LoopOnce, 1); acc.tajo_Knife_1.clampWhenFinished = true; }
+    // los personajes propios agarran cada arma distinto: una animación por arma 
     if (EXTRA.includes(per.base)) for (const [k, n] of [['quieto', 'Idle'], ['corre', 'Run_Gun'], ['agacha', 'Duck'], ['tira', 'Idle_Shoot']])
-      for (const [nodo, suf] of [['AK', 'Rifle'], ['SMG', 'SMG'], ['Shotgun', 'Shotgun'], ['Sniper', 'Sniper'], ['Pistol', 'SMG'], ['Knife_1', 'SMG']]) { const c = gl.animations.find(a => a.name === n + '_' + suf); if (c) acc[k + '_' + nodo] = mixer.clipAction(c); }
+      for (const [nodo, suf] of [['AK', 'Rifle'], ['SMG', 'SMG'], ['Shotgun', 'Shotgun'], ['Sniper', 'Sniper'], ['Pistol', 'Pistol'], ['Knife_1', 'Knife']]) { const c = gl.animations.find(a => a.name === n + '_' + suf); if (c) acc[k + '_' + nodo] = mixer.clipAction(c); }
     if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
     const nom = cartel(p.name, modo === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : '#ffffff'); nom.position.y = 2.1; g.add(nom);
     const haz = hazDeLuz(); g.add(haz);
@@ -566,7 +561,8 @@
     const nodo = ARMA_NODO[W.ARMA_IDS[r.w]] || 'AK';
     if (u.armaVis !== nodo) { if (u.armas[u.armaVis]) u.armas[u.armaVis].visible = false; if (u.armas[nodo]) u.armas[nodo].visible = true; u.armaVis = nodo; }
     if (r.tiroT > 0) r.tiroT -= dt;
-    const q = !r.alive ? 'muere' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 || r.apunta ? 'tira' : 'quieto', qa = u.acc[q + '_' + nodo] ? q + '_' + nodo : q;
+    if (r.tajoT > 0) r.tajoT -= dt;
+    const q = !r.alive ? 'muere' : r.tajoT > 0 && u.acc.tajo_Knife_1 && nodo === 'Knife_1' ? 'tajo' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 || r.apunta ? 'tira' : 'quieto', qa = u.acc[q + '_' + nodo] ? q + '_' + nodo : q;
     if (qa !== u.actual) {
       const antes = u.acc[u.actual], luego = u.acc[qa];
       if (luego && luego !== antes) {
@@ -628,6 +624,14 @@
       const b = new T.Box3().setFromObject(n); n.position.set(0, -b.max.y + 0.02, 0.12 - b.max.z);
       const g = VM[w]; g.children.slice().forEach(ch => g.remove(ch)); g.add(n);
     }
+    if (GLB.armas && GLB.cortas) {
+      const p = armaNueva('Pistol', LARGO.pistola, -1), k = GLB.cortas.scene.getObjectByName('arma_Knife');
+      if (p && VM.pistola) { const b = new T.Box3().setFromObject(p); p.position.set(0, -b.max.y + 0.02, 0.12 - b.max.z); const g = VM.pistola; g.children.slice().forEach(ch => g.remove(ch)); g.add(p); }
+      if (k && VM.cuchillo) {
+        const c = k.clone(), h = new T.Group(), g = VM.cuchillo; c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); h.add(c);
+        h.scale.setScalar(0.3); h.rotation.set(0.25, Math.PI, 0, 'YXZ'); h.rotation.x = -0.25; h.position.set(0.01, -0.015, -0.01); g.children.slice().forEach(ch => g.remove(ch)); g.add(h);
+      }
+    }
     const rl = m.getObjectByName('RocketLauncher');
     if (rl) {
       const q = new T.Quaternion(), ws = new T.Vector3(); rl.getWorldQuaternion(q); rl.getWorldScale(ws);
@@ -644,7 +648,7 @@
   let BAZ = null;
   // Los brazos del personaje que usa uno, con las manos en el mismo agarre que ven los demás: se copian quietos
   // de la pose de disparo y se cuelgan del arma en primera persona.
-  const BR_SUF = { fusil: 'Rifle', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'SMG', cuchillo: 'SMG' };
+  const BR_SUF = { fusil: 'Rifle', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'Pistol', cuchillo: 'Knife' };
   const brazos = {};   // arma -> { clave, g }
   function brazosVM(w) {
     const S = C && C.S(), p = S && S.players.find(x => x.id === C.me()); if (!p || !VM[w] || !BR_SUF[w]) return;
@@ -669,15 +673,7 @@
     const gl = GLB[p.skin], m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m);
     mix.clipAction(gl.animations.find(a => a.name === 'Idle_Shoot_' + BR_SUF[w])).play(); mix.update(0.3); m.updateMatrixWorld(true);
     const ref = m.getObjectByName(ARMA_NODO[w]), pos0 = n => new T.Vector3().setFromMatrixPosition(m.getObjectByName(n).matrixWorld), out = new T.Group();
-    let inv = new T.Matrix4().copy(ref.matrixWorld).invert();
-    if (w === 'cuchillo') {
-      // el puño se dobla hacia adelante y se acomoda sobre el mango
-      const soc = m.getObjectByName('SMG'), eje = v => new T.Vector3(...v).transformDirection(soc.matrixWorld), a = eje([0, 1, 0]), x = eje([1, 0, 0]), h = m.getObjectByName('R_Hand'), qw = h.parent.getWorldQuaternion(new T.Quaternion()).invert();
-      h.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(x.clone().applyQuaternion(qw), 0.8)); m.updateMatrixWorld(true); a.applyAxisAngle(x, 0.8);
-      const base = (y, z) => { const Y = y.clone().normalize(), Z = z.clone().addScaledVector(Y, -z.dot(Y)).normalize(); return new T.Matrix4().makeBasis(Y.clone().cross(Z), Y, Z); };
-      const de = base(a, pos0('R_Forearm').sub(pos0('R_Hand'))).setPosition(pos0('R_Mid1').lerp(pos0('R_Mid3'), 0.5)), al = base(new T.Vector3(0, 0.248, -0.969), new T.Vector3(0.25, 0.21, 0.96)).scale(new T.Vector3(0.85, 0.85, 0.85)).setPosition(0.01, -0.015, -0.01);
-      inv = al.multiply(de.invert());
-    }
+    const inv = new T.Matrix4().copy(ref.matrixWorld).invert();
     // el antebrazo se alarga hacia atrás para que no se vea dónde termina
     const br = {}; for (const l of ['R', 'L']) { const W0 = pos0(l + '_Hand'), u = pos0(l + '_Forearm').sub(W0), L = u.length(); br[l] = { W0, u: u.clone().divideScalar(L), L, d: u.clone().divideScalar(L).add(new T.Vector3(0, -0.25, 0)) }; }
     const lado = { R: /^R_(Hand|Forearm|Elbow|Thumb|Index|Mid|Ring|Pinky)/, L: /^L_(Hand|Forearm|Elbow|Thumb|Index|Mid|Ring|Pinky)/ };
@@ -705,7 +701,7 @@
       mt.map = texturaPiel(p.skin, mt.map);
       const me = new T.Mesh(n, mt); me.frustumCulled = false; out.add(me);
     }
-    const arma = VM[w].getObjectByName(w === 'fusil' ? 'arma_Rifle' : w === 'pistola' ? 'Pistol' : 'arma_' + ARMA_NODO[w]);
+    const arma = VM[w].getObjectByName(w === 'cuchillo' ? 'arma_Knife' : 'arma_' + BR_SUF[w]);
     (arma || VM[w]).add(out); VM[w].children.filter(c => c.userData.mano).forEach(c => { c.visible = false; });
     return out;
   }
@@ -1069,7 +1065,7 @@
 
   // ================= sonido =================
   let actx = null, ruidoBuf = null, soundOn = store.get('tg_sound', true);
-  J.audio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { } };
+  J.audio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); cargarSonidos(); } catch (e) { } };
   J.sonido = v => { if (v != null) { soundOn = v; store.set('tg_sound', v); } return soundOn; };
   function ruido() {
     if (ruidoBuf) return ruidoBuf;
@@ -1080,6 +1076,7 @@
   function pasoSnd(vol, pan) {
     if (!soundOn || !actx || vol < 0.01) return;
     try {
+      if (sonar('paso_' + (PISO[mapaId] || 'cemento'), vol * 1.3, pan)) return;
       const t = actx.currentTime, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
       const tierra = mapaId === 'chaco' || mapaId === 'laberinto' || mapaId === 'estadio';
       src.buffer = ruido(); f.type = 'bandpass'; f.frequency.value = (tierra ? 320 : 650) + Math.random() * 250; f.Q.value = 1.2;
@@ -1136,9 +1133,37 @@
     const rel = Math.atan2(-dx, -dz) - cam.rotation.y;
     pasoSnd(vol, -Math.sin(rel) * Math.min(1, d / 3));
   }
+  // ---------- sonidos grabados ----------
+  // disparos: Free Firearm Sound Library (CC0); pisadas: "Footsteps on different surfaces" (CC-BY 3.0, en los créditos).
+  // Se bajan una vez al empezar; si alguno no cargó, suena el fabricado de siempre.
+  const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5 };
+  const grab = {}; let grabYa = false;
+  function cargarSonidos() {
+    if (grabYa || !actx) return; grabYa = true;
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=51').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+      // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
+      const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
+      grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
+    }).catch(() => { }); }
+  }
+  let mezcla = null;   // un compresor para que muchos tiros juntos no saturen
+  const salida = () => { if (!mezcla) { mezcla = actx.createDynamicsCompressor(); mezcla.threshold.value = -10; mezcla.ratio.value = 6; mezcla.attack.value = 0.002; mezcla.release.value = 0.12; mezcla.connect(actx.destination); } return mezcla; };
+  // toca una de las grabaciones de n (nunca la misma dos veces seguidas), con un tono apenas distinto; corte: apaga los agudos de lejos
+  function sonar(n, vol, pan, corte, vel) {
+    const L = grab[n]; if (!L || !L.length) return false;
+    let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === L.ult) i = (i + 1) % L.length; L.ult = i;
+    const t = actx.currentTime, src = actx.createBufferSource(), g = actx.createGain(); src.buffer = L[i].buf; src.playbackRate.value = (vel || 1) * (0.96 + Math.random() * 0.08); g.gain.value = vol;
+    let o = src; if (corte) { const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corte; o.connect(f); o = f; }
+    o.connect(g); o = g; if (pan && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); o.connect(p); o = p; }
+    o.connect(salida()); src.start(t, L[i].desde); return true;
+  }
+  const PISO = { chaco: 'tierra', laberinto: 'pasto', estadio: 'pasto', c_aregua: 'tierra', c_mbaracayu: 'pasto', c_trinidad: 'pasto', c_transchaco: 'tierra', c_bunker: 'metal' };
+  const VOLT = { fusil: 0.8, ak: 0.85, subfusil: 0.75, escopeta: 0.95, franco: 1, pistola: 0.75 };
   function tiroSnd(w, vol, lejos, pan) {
     if (!soundOn || !actx || vol < 0.02) return;
     try {
+      if (VOLT[w] && sonar('tiro_' + w, VOLT[w] * vol, pan, lejos > 8 ? Math.max(700, 16000 / (1 + (lejos - 8) / 9)) : 0)) return;
+      if (w === 'ak') w = 'fusil';
       const t = actx.currentTime, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
       // de lejos: más grave y apagado; y se escucha del costado de donde viene
       const ap = lejos ? 1 / (1 + lejos / 12) : 1, sal = pan && actx.createStereoPanner ? actx.createStereoPanner() : null;
@@ -1300,7 +1325,6 @@
   J.activo = () => activo;
   J.estado = S => {
     if (S.settings.mode === 'zombis' || S.settings.mode === 'campana') { J.cargarZombis(); cargarItems(); }
-    if (S.settings.mode === 'campana' && !cuchilloVM.hecho) { cuchilloVM.hecho = true; cuchilloVM(); }
     if (!scene) return;
     const NV = nivelDe(S), quiereNoche = S.settings.mode === 'zombis' || !!(NV && NV.noche);
     if (S.settings.map !== mapaId) { cargarMapa(S.settings.map); ambiente(S); }
@@ -1361,8 +1385,9 @@
         const d = Math.hypot(o[0] - (yo.s ? yo.s.x : 0), o[2] - (yo.s ? yo.s.z : 0));
         const dd = Math.max(0, d - 6), vt = d > 90 ? 0 : 1 / (1 + Math.pow(dd / 8, 1.5));
         const ang = Math.atan2(o[0] - (yo.s ? yo.s.x : 0), o[2] - (yo.s ? yo.s.z : 0)) - yo.ry - Math.PI;
-        tiroSnd(m.w, vt, d, Math.max(-0.85, Math.min(0.85, -Math.sin(ang))));
-        r.fuego = 0.06; r.tiroT = 0.45;
+        tiroSnd(m.w === 'fusil' && mercs.has(m.id) ? 'ak' : m.w, vt, d, Math.max(-0.85, Math.min(0.85, -Math.sin(ang))));
+        if (m.w === 'cuchillo') { r.tajoT = 0.5; const u = r.g.userData; if (u.actual === 'tajo_Knife_1') u.acc.tajo_Knife_1.reset(); } else r.fuego = 0.06;
+        r.tiroT = 0.45;
         break;
       }
       case 'kill': feedKill(m); break;
@@ -2232,15 +2257,6 @@
   // cuando terminan de bajar los modelos, se cambian las cosas del suelo
   function cargarItems() { Promise.all(ITEMS_GLB.map(cargarProp)).then(() => { for (const it of items.values()) { const p = it.g.position.clone(); scene.remove(it.g); it.g = itemNuevo(it.tipo); it.g.position.copy(p); } }); }
   J.cargarItems = cargarItems;
-  function cuchilloVM() {
-    cargarProp('arma_cuchillo').then(gl => {
-      if (!gl || !VM.cuchillo) return;
-      const g = VM.cuchillo; g.children.filter(ch => !ch.userData.mano).forEach(ch => g.remove(ch));
-      const m = gl.scene.clone(true), cj = gl.caja, sz = cj.getSize(new T.Vector3()), ce = cj.getCenter(new T.Vector3()), k = 0.3 / sz.y;
-      m.scale.setScalar(k); m.position.set(-ce.x * k, -cj.min.y * k, -ce.z * k);
-      const h = new T.Group(); h.add(m); h.rotation.x = -Math.PI / 2 + 0.25; h.position.set(0.01, -0.03, 0.05); g.add(h);
-    });
-  }
   function itemNuevo(tipo) {
     if (!itemGeo) {
       const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');

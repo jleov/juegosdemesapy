@@ -703,7 +703,7 @@
       }
       p.x = Math.max(-S, Math.min(S, x)); p.y = Math.max(0, Math.min(20, y)); p.z = Math.max(-S, Math.min(S, z));
       p.ry = +m.ry || 0; p.rx = Math.max(-1.55, Math.min(1.55, +m.rx || 0));
-      p.crouch = !!m.c; p.apunta = !!m.a; if (A[m.w] && (m.w === p.prim || m.w === 'pistola')) p.w = m.w;
+      p.crouch = !!m.c; p.apunta = !!m.a; if (A[m.w] && (m.w === p.prim || m.w === 'pistola' || (m.w === 'cuchillo' && this.camp))) p.w = m.w;
     }
 
     // ---------- bots ----------
