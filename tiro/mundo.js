@@ -557,14 +557,14 @@
   }
   // cuerpos: lista de {id,x,y,z,crouch}
   // alto: los zombis tienen su propio alto (el que se arrastra es bajito)
-  function cabeza(p) { const h = p.alto || (p.crouch ? F.HC : F.H); return [p.x, p.y + h - (p.cabR || 0.26) * 0.85, p.z]; }
+  function cabeza(p) { if (p.cab) return p.cab; const h = p.alto || (p.crouch ? F.HC : F.H); return [p.x, p.y + h - (p.cabR || 0.26) * 0.85, p.z]; }
   function rayCuerpos(list, o, d, max) {
     let best = null;
     for (const p of list) {
       const h = p.alto || (p.crouch ? F.HC : F.H);
       const an = p.ancho || 0.34;
       let t = raySphere(o, d, cabeza(p), p.cabR || 0.26, max), head = true;
-      const tb = rayCaja(o, d, [p.x - an, p.y, p.z - an, p.x + an, p.y + h - (p.cabR || 0.26) * 1.7, p.z + an], max);
+      const tb = rayCaja(o, d, [p.x - an, p.y, p.z - an, p.x + an, p.cab ? Math.max(p.y + 0.2, p.cab[1] - (p.cabR || 0.26) * 0.85) : p.y + h - (p.cabR || 0.26) * 1.7, p.z + an], max);
       if (tb >= 0 && (t < 0 || tb < t - 0.05)) { t = tb; head = false; }
       if (t >= 0 && (!best || t < best.t)) best = { id: p.id, t, head };
     }

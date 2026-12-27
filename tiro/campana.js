@@ -2,7 +2,7 @@
    Tiro Guasu — Campaña cooperativa "Operación Yvy" (hasta 4 jugadores).
    Acá están los 10 niveles (historia, mapas y objetivos) y lo que hace
    la sala del anfitrión en la campaña: mercenarios, torretas, el camión
-   blindado, la puerta de la Basílica, el jefe Teju Jagua y el escape.
+   blindado, la puerta de la Basílica, la Bruja (jefa final) y el escape.
    Lo cargan todos (los mapas y los textos se usan en cada aparato).
    ===================================================================== */
 (function (G) {
@@ -310,7 +310,7 @@
 
   // ================= LOS NIVELES =================
   // fases: llegar (a una zona), aguantar (un tiempo), activar (mantener ✋ en puntos), matar (a los mercenarios),
-  // escoltar (el camión), jefe (Teju Jagua) y escapar (antes de que explote)
+  // escoltar (el camión), jefe (la Bruja) y escapar (antes de que explote)
   const NIVELES = [
     { id: 1, n: 'El Brote', lugar: 'Mercado 4 · Asunción', mapa: 'c_mercado4', inicio: [-28, 28], enemigos: '🧟 Solo zombis',
       historia: 'El caos acaba de empezar. Una corporación extranjera perforó el Acuífero Guaraní y liberó un patógeno ancestral. El escuadrón quedó atrapado en el corazón del Mercado 4: hay que abrirse paso entre los pasillos hasta la Avenida Pettirossi, donde espera el helicóptero de rescate.',
@@ -377,11 +377,11 @@
         { tipo: 'aguantar', seg: 70, defiende: true, txt: 'Defiendan el camión mientras carga combustible', cp: [6, 6], ref: { cada: 15, max: 4, desde: [[-38, -10], [38, 10], [0, -38]] }, z: { cada: 0.9, max: 18, corre: 0.3 } },
         { tipo: 'escoltar', ruta: [[0, 4], [0, -36]], paradas: [{ gate: 'bloqueo2', antes: [0, -13.5], punto: [-4.4, -18] }], txt: 'Último tramo: ¡lleven el camión hasta el búnker!', cp: [0, 2], m: [['torreta', -8, -24, 2], ['escudo', 0, -27], ['merc', 6, -30], ['merc', -6, -31]], z: { cada: 1.5, max: 14 } },
       ], fin: 'El camión llega a la entrada del búnker. Abajo, sobre las aguas cristalinas del acuífero, los espera el comandante.' },
-    { id: 10, n: 'El Búnker del Acuífero', lugar: 'Bajo el Chaco · Gran Final', mapa: 'c_bunker', inicio: [0, 30], noche: true, luna: 0.16, niebla: ['#03060a', 4, 34], enemigos: '🎖️ El comandante, su guardia de élite, torretas... y el Proyecto Teju Jagua',
+    { id: 10, n: 'El Búnker del Acuífero', lugar: 'Bajo el Chaco · Gran Final', mapa: 'c_bunker', inicio: [0, 30], noche: true, luna: 0.16, niebla: ['#03060a', 4, 34], enemigos: '🎖️ El comandante, su guardia de élite, torretas... y la Bruja',
       historia: 'El complejo militar-científico está construido sobre una caverna gigante de aguas cristalinas. Primero hay que vencer al comandante y a su guardia en la sala de control (las torretas se pueden desactivar con ✋). Después... nadie sabe lo que hay detrás de la compuerta.',
       fases: [
         { tipo: 'matar', txt: 'Venzan al comandante, su guardia y las torretas (✋ desactiva las torretas)', m: [['comandante', 0, 6], ['merc', -7, 9], ['merc', 7, 9], ['escudo', -3, 3], ['escudo', 3, 3], ['torreta', -10, 10, 1], ['torreta', 10, 10, 1], ['merc', -24, 8], ['merc', 24, 8]], abre: 'compuerta' },
-        { tipo: 'jefe', txt: 'Su piel es antibalas: activen DOS consolas a la vez (válvulas de agua helada o descargas) para dejar al descubierto su punto débil', cp: [0, 4], jefe: [0, -18], aviso: '¡El comandante se inyectó la cepa original! Es el Proyecto Teju Jagua.',
+        { tipo: 'jefe', txt: 'Su magia frena las balas: activen DOS consolas a la vez (válvulas de agua helada o descargas) para dejarla al descubierto. ¡Salgan de los círculos del piso!', cp: [0, 4], jefe: [0, -18], aviso: '¡Se abrió la compuerta y despertó la Bruja, la primera infectada con la cepa original!',
           puntos: [[-26, -10.4, 'valvula'], [26, -10.4, 'valvula'], [-22, -26.4, 'tablero'], [22, -26.4, 'tablero']], seg: 2, z: { cada: 2.6, max: 8 },
           bazucas: [[-31, -4], [31, -4], [-13, -31], [13, -31]], bazucaCada: 40 },
         { tipo: 'escapar', seg: 120, zona: [0, -32, 3.2], txt: '¡Autodestrucción! Corran al ascensor de emergencia', cp: [0, -10], z: { cada: 0.8, max: 16, corre: 0.55 }, aviso: '¡Se activó la autodestrucción del búnker! Tienen 2 minutos.' },
@@ -516,7 +516,7 @@
       if (c.estado === 'falla') { if (now >= c.espera) this.campReintentar(); return; }
       if (c.estado === 'fin') { if (now >= c.espera) { const k = c.nivel + 1; this.campStart(k); } return; }
       if (c.estado === 'final') { if (now >= c.espera) this.finish('campana'); return; }
-      for (const [id, z] of this.zombis) if (!z.alive && now - z.deadAt > 2500) this.zombis.delete(id);
+      for (const [id, z] of this.zombis) if (!z.alive && now - z.deadAt > (z.tipo === 'teju' ? 4300 : 2500)) this.zombis.delete(id);
       for (const [id, m] of this.mercs) if (!m.alive && now - m.deadAt > 4000) this.mercs.delete(id);
       c.ruido = Math.max(0, c.ruido - dt * 1.5);
       const enJuego = now >= c.gracia;
@@ -615,10 +615,10 @@
           if (recientes.length >= need && now > J.expHasta) {
             J.expHasta = now + 10000; recientes.forEach(q => q.ok = 0);
             this.all({ t: 'jefe', ev: 'expuesto', tipo: recientes[0].tipo });
-            this.sys('❄️⚡ ¡Teju Jagua quedó al descubierto! ¡Tírenle a la cabeza!');
+            this.sys('❄️⚡ ¡La Bruja quedó al descubierto! ¡Tírenle a la cabeza!');
           }
           c.prog = 1 - Math.max(0, J.hp) / J.max;
-          if (!J.alive) { c.jefe = null; this.sys('🏆 ¡Cayó Teju Jagua!'); return this.campCompleta(); }
+          if (!J.alive) { c.jefe = null; this.sys('🏆 ¡Cayó la Bruja!'); return this.campCompleta(); }
           break;
         }
       }
@@ -839,57 +839,87 @@
       k.x += dx / d * v; k.z += dz / d * v; k.ry = Math.atan2(-dx, -dz);
     };
 
-    // ---------- el jefe: Proyecto Teju Jagua ----------
+    // ---------- la jefa final: la Bruja (por dentro el tipo se sigue llamando 'teju') ----------
     P.nuevoJefe = function (x, z) {
       const n = Math.max(1, this.players.size), hp = 5200 * (0.55 + 0.18 * n);
       const j = this.zombiEn('teju', [x, 0, z], 1, false);
-      j.hp = j.max = hp; j.alto = 4.4; j.ancho = 1.25; j.cabR = 0.8; j.expHasta = 0;
-      j.golpeT = 1.5; j.cargaT = 6; j.acidoT = 5; j.rugeT = 18; j.carga = 0;
+      j.hp = j.max = hp; j.alto = 2; j.ancho = 0.4; j.cabR = 0.28; j.expHasta = 0;
+      j.golpeT = 1; j.rayoT = 6; j.bolaT = 2; j.invocaT = 18; j.lanza = null; j.enCamino = [];
       this.camp.jefe = j;
+    };
+    // lo que tarda cada poder y en qué momento sale (igual que sus animaciones; medio cuadro más tarde porque se ven con atraso)
+    const PODER = { bola: { est: 8, dur: 1.05, sale: 0.65 }, rayo: { est: 6, dur: 1.7, sale: 0.05 }, invoca: { est: 7, dur: 2, sale: 1.1 } };
+    const RAYO = { aviso: 1.26, radio: 2.2, dano: 34 }, BOLA = { vel: 14, radio: 1.6, dano: 24 };
+    P.tejuPoder = function (z, tipo, t, now) {
+      const M = this.M, furia = z.hp < z.max * 0.4;
+      if (tipo === 'bola') {   // va derecho a donde está el jugador en ese momento: se puede esquivar. Con poca vida tira tres en abanico
+        const f = W.dir(z.ry, 0), o = [z.x + f[0] * 0.5, z.y + 1.5, z.z + f[2] * 0.5], dx = t.x - z.x, dz = t.z - z.z, d = Math.hypot(dx, dz) || 1, L = [];
+        for (const i of furia ? [-1, 0, 1] : [0]) {
+          const v = [t.x + dz / d * i * 2.5 - o[0], t.y + 1.1 - o[1], t.z - dx / d * i * 2.5 - o[2]], l = Math.hypot(v[0], v[1], v[2]) || 1, u = v.map(q => q / l), k = Math.min(l, Math.max(0.1, W.rayMundo(M, o, u, l + 0.1) - 0.1));
+          const e = o.map((q, j) => r2(q + u[j] * k)); L.push(e); z.enCamino.push({ en: now + k / BOLA.vel * 1000, tipo, p: e });
+        }
+        this.all({ t: 'jefe', ev: 'bola', o: o.map(r2), a: L });
+      } else if (tipo === 'rayo') {   // marca el piso y cae después; con poca vida, uno para cada jugador (hasta tres)
+        const L = (furia ? [t, ...this.list().filter(p => p.alive && p !== t)].slice(0, 3) : [t]).map(p => [r2(p.x), r2(W.piso(M, p.x, p.z, p.y + 0.1)), r2(p.z)]);
+        for (const p of L) z.enCamino.push({ en: now + RAYO.aviso * 1000, tipo, p });
+        this.all({ t: 'jefe', ev: 'rayo', a: L, aviso: RAYO.aviso, radio: RAYO.radio });
+      } else {
+        const L = []; for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28, p = this.libreCerca(z.x + Math.cos(a) * 6, z.z + Math.sin(a) * 6); L.push([r2(p[0]), r2(W.piso(M, p[0], p[1], 0.6)), r2(p[1])]); }
+        for (const p of L) z.enCamino.push({ en: now + 720, tipo, p });
+        this.all({ t: 'jefe', ev: 'invoca', a: L });
+      }
+    };
+    P.tejuLlega = function (z, e, now) {
+      const [x, y, zz] = e.p;
+      if (e.tipo === 'invoca') { const n = this.zombiEn('zombi', [x, y, zz], 1.6, Math.random() < 0.5); n.sale = now + 900; return; }
+      const R = e.tipo === 'rayo' ? RAYO : BOLA;
+      const pega = q => { const d = Math.hypot(q.x - x, q.z - zz), dy = e.tipo === 'rayo' ? q.y - y : q.y + 0.9 - y; return d < R.radio && Math.abs(dy) < 1.9 && (e.tipo === 'rayo' || W.seVe(this.M, [x, y, zz], [q.x, q.y + 1, q.z])); };
+      for (const p of this.players.values()) if (p.alive && pega(p)) this.danarJugador(p, R.dano, z, 'zombi', now, { x, z: zz });
+      for (const m of this.mercs.values()) if (m.alive && pega(m)) this.hurt(m, 60, z, false, 'zombi');
     };
     P.tejuTick = function (z, dt, now) {
       if (!z.alive) return;
       const M = this.M, s = z.s;
-      if (now < z.expHasta) { z.estado = 4; W.mover(M, s, { mx: 0, mz: 0, jump: false, crouch: false, aim: false }, dt); z.x = s.x; z.y = s.y; z.z = s.z; return; }
+      for (let i = z.enCamino.length - 1; i >= 0; i--) if (now >= z.enCamino[i].en) this.tejuLlega(z, z.enCamino.splice(i, 1)[0], now);
+      const quieta = () => { W.mover(M, s, { mx: 0, mz: 0, jump: false, crouch: false, aim: false }, dt); z.x = s.x; z.y = s.y; z.z = s.z; z.vel = 0; };
+      if (now < z.expHasta) { z.estado = 4; z.lanza = null; return quieta(); }
       let t = null, bd = 1e9;
       for (const p of this.players.values()) if (p.alive) { const d = Math.hypot(p.x - z.x, p.z - z.z); if (d < bd) { bd = d; t = p; } }
-      if (!t) { z.estado = 0; return; }
+      if (!t) { z.estado = 0; z.lanza = null; return; }
       const dx = t.x - z.x, dz = t.z - z.z, d = Math.hypot(dx, dz) || 1, furia = z.hp < z.max * 0.4;
+      z.bolaT -= dt; z.rayoT -= dt; z.invocaT -= dt;
+      // haciendo un poder: se queda en el lugar, mirando al jugador hasta que sale
+      if (z.lanza) {
+        const c = z.lanza, P1 = PODER[c.tipo]; c.t += dt; z.estado = P1.est;
+        if (!c.salio) { z.ry = Math.atan2(-dx, -dz); if (c.t >= P1.sale) { c.salio = true; this.tejuPoder(z, c.tipo, t, now); } }
+        if (c.t >= P1.dur) z.lanza = null;
+        return quieta();
+      }
+      const ve = d < 30 && W.seVe(M, [z.x, z.y + 1.5, z.z], [t.x, t.y + 1.2, t.z]);
+      const tipo = z.invocaT <= 0 ? 'invoca' : z.rayoT <= 0 && d < 26 ? 'rayo' : z.bolaT <= 0 && d > 3.5 && ve ? 'bola' : null;
+      if (tipo) {
+        z.lanza = { tipo, t: 0 }; z.estado = PODER[tipo].est; z.ry = Math.atan2(-dx, -dz);
+        if (tipo === 'bola') z.bolaT = furia ? 4.5 : 6.5; else if (tipo === 'rayo') z.rayoT = furia ? 7 : 10; else z.invocaT = furia ? 16 : 22;
+        return quieta();
+      }
       let mx = 0, mz = 0;
-      if (z.carga > 0) {
-        z.carga -= dt; z.estado = 5;
-        mx = z.cdir[0] * 1.8; mz = z.cdir[1] * 1.8;
-        for (const p of this.players.values()) if (p.alive && !z.pegados.has(p.id) && Math.hypot(p.x - z.x, p.z - z.z) < 2.6) { z.pegados.add(p.id); this.danarJugador(p, 34, z, 'zombi', now, z); }
-      } else if (d < 4.4) {
+      if (d < 2) {
         z.estado = 1; z.ry = Math.atan2(-dx, -dz);
         z.golpeT -= dt;
         if (z.golpeT <= 0) {
           z.golpeT = furia ? 1.3 : 1.8;
           this.all({ t: 'jefe', ev: 'golpe', x: r2(z.x), z: r2(z.z) });
-          for (const p of this.players.values()) if (p.alive && Math.hypot(p.x - z.x, p.z - z.z) < 4.8) this.danarJugador(p, 26, z, 'zombi', now, z);
-          for (const m of this.mercs.values()) if (m.alive && Math.hypot(m.x - z.x, m.z - z.z) < 4.8) this.hurt(m, 60, z, false, 'zombi');
+          for (const p of this.players.values()) if (p.alive && Math.hypot(p.x - z.x, p.z - z.z) < 2.4 && Math.abs(p.y - z.y) < 1.9) this.danarJugador(p, 26, z, 'zombi', now, z);
+          for (const m of this.mercs.values()) if (m.alive && Math.hypot(m.x - z.x, m.z - z.z) < 2.4) this.hurt(m, 60, z, false, 'zombi');
         }
       } else {
-        z.estado = 0;
+        z.estado = 0; z.golpeT = Math.min(z.golpeT, 0.6);
         z.pathT -= dt; if (z.pathT <= 0 || !z.paso) { z.pathT = 0.4; z.paso = W.rumbo(M, z.x, z.z, t.x, t.z); }
         const g = z.paso || [t.x, t.z], ex = g[0] - z.x, ez = g[1] - z.z, l = Math.hypot(ex, ez) || 1, k = (furia ? 3.6 : 2.6) / W.F.SPEED;
         mx = ex / l * k; mz = ez / l * k;
         let dr = Math.atan2(-ex, -ez) - z.ry; while (dr > Math.PI) dr -= 2 * Math.PI; while (dr < -Math.PI) dr += 2 * Math.PI;
-        z.ry += Math.max(-3 * dt, Math.min(3 * dt, dr));
-        // embestida
-        z.cargaT -= dt;
-        if (z.cargaT <= 0 && d > 7 && d < 26) { z.cargaT = furia ? 7 : 10; z.carga = 1.25; z.cdir = [dx / d, dz / d]; z.pegados = new Set(); z.ry = Math.atan2(-dx, -dz); this.all({ t: 'jefe', ev: 'carga' }); }
+        z.ry += Math.max(-5 * dt, Math.min(5 * dt, dr));
       }
-      // ácido en abanico y rugido que llama a más zombis
-      z.acidoT -= dt;
-      if (z.acidoT <= 0 && d > 5 && d < 30) {
-        z.acidoT = furia ? 4.5 : 6.5;
-        const boca = [z.x, z.y + 3.8, z.z];
-        for (let i = -1; i <= 1; i++) this.lanzar('acido', boca, this.lob(boca, [t.x + dz / d * i * 2.5, t.y + 0.3, t.z - dx / d * i * 2.5], 0.5), z);
-        this.all({ t: 'escupe', id: z.id });
-      }
-      z.rugeT -= dt;
-      if (z.rugeT <= 0) { z.rugeT = furia ? 16 : 22; this.all({ t: 'jefe', ev: 'ruge' }); for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28; this.zombiEn('zombi', [z.x + Math.cos(a) * 6, 0, z.z + Math.sin(a) * 6], 1.6, Math.random() < 0.5); } }
       W.mover(M, s, { mx, mz, jump: false, crouch: false, aim: false }, dt);
       W.liberar(M, s);
       z.x = s.x; z.y = s.y; z.z = s.z; z.vel = Math.hypot(mx, mz) * W.F.SPEED;

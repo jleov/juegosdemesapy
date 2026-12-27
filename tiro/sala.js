@@ -25,7 +25,7 @@
     brazo: { hp: 170, alto: 1.95, camina: 2.3, corre: 4.2, dmg: 28 },
     medio: { hp: 60,  alto: 0.75, camina: 1.5, corre: 1.5, dmg: 10 },
     explosivo: { hp: 70, alto: 1.75, camina: 2.6, corre: 5, dmg: 0 },     // campaña: explota al llegar
-    teju:  { hp: 6000, alto: 4.4, camina: 2.6, corre: 2.6, dmg: 26 },     // el jefe final
+    teju:  { hp: 6000, alto: 2, camina: 2.6, corre: 2.6, dmg: 26 },     // la jefa final: la Bruja
   };
   const TIPOS_Z = ['zombi', 'gordo', 'brazo', 'medio', 'explosivo', 'teju'];
   const MAX_Z = 16;
@@ -346,7 +346,7 @@
       if (t.zombi || t.merc) {
         if (!t.alive) return;
         let bl = false;
-        // Teju Jagua: casi antibalas, salvo cuando queda al descubierto
+        // la Bruja: casi antibalas, salvo cuando queda al descubierto
         if (t.tipo === 'teju' && w === 'cohete') { if (now < t.expHasta) v *= 1.5; else { v *= 0.4; bl = true; } }
         else if (t.tipo === 'teju') { if (now < t.expHasta) v *= head ? 1.8 : 1; else { v *= 0.04; bl = true; } }
         // mercenario con escudo: de frente casi no le entra
@@ -522,6 +522,7 @@
       if (!z.alive) return;
       if (z.tipo === 'teju') return this.tejuTick(z, dt, now);
       const M = this.M;
+      if (now < (z.sale || 0)) { z.estado = 0; return; }   // recién invocado: está saliendo del piso
       if (now < (z.ciego || 0)) { z.estado = 4; z.escupiendo = 0; W.mover(M, z.s, { mx: 0, mz: 0, jump: false, crouch: false, aim: false }, dt); z.x = z.s.x; z.y = z.s.y; z.z = z.s.z; return; }
       let t = null, bd = 1e9;
       if (this.camp) t = this.campZObj(z);
@@ -724,7 +725,7 @@
       z.alive = false; z.deadAt = Date.now(); z.estado = 2;
       if (this.camp) this.campDrop(z);
       if (a && !a.zombi && !a.merc) { a.k++; a.streak++; }
-      this.all({ t: 'kill', a: a ? a.id : null, v: z.id, w, h: !!head, s: a && a.streak ? a.streak : 0, msg: a && RACHA[a.streak] ? RACHA[a.streak] : null, vn: z.tipo === 'teju' ? 'Teju Jagua' : undefined });
+      this.all({ t: 'kill', a: a ? a.id : null, v: z.id, w, h: !!head, s: a && a.streak ? a.streak : 0, msg: a && RACHA[a.streak] ? RACHA[a.streak] : null, vn: z.tipo === 'teju' ? 'La Bruja' : undefined });
       this.broadcastState();
     }
     move(pid, m) {

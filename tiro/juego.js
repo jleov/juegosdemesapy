@@ -230,14 +230,14 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=65'), bajaJs('playa_dibujo.js?v=65'), bajaJs('playa_escena.js?v=65')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=66'), bajaJs('playa_dibujo.js?v=66'), bajaJs('playa_escena.js?v=66')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=65'), js('ruinas_lujo.js?v=65'), js('ruinas_escena.js?v=65')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=66'), js('ruinas_lujo.js?v=66'), js('ruinas_escena.js?v=66')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -509,7 +509,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=65', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=66', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -525,7 +525,7 @@
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
-      for (const m of [].concat(o.material)) { if (vistos.has(m)) continue; vistos.add(m); if (m.color) m.color.convertLinearToSRGB(); if (m.map) { m.map.encoding = T.LinearEncoding; m.needsUpdate = true; } m.metalness = 0; m.roughness = /^Eagle_(Acero|Oscuro)/.test(m.name) ? 0.42 : /^Arma_/.test(m.name) ? 0.5 : 0.8; }
+      for (const m of [].concat(o.material)) { if (vistos.has(m)) continue; vistos.add(m); if (m.color) m.color.convertLinearToSRGB(); if (m.map) { m.map.encoding = T.LinearEncoding; m.needsUpdate = true; } if (m.emissiveMap) m.emissiveMap.encoding = T.LinearEncoding; m.metalness = 0; m.roughness = /^Eagle_(Acero|Oscuro)/.test(m.name) ? 0.42 : /^Arma_/.test(m.name) ? 0.5 : 0.8; }
     });
   }
   // baja un personaje propio (y sus armas, una sola vez); mientras tanto se ve al soldado
@@ -533,7 +533,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=65'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=66'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       if (window.crearSalto) try { crearSalto.pelo(T, g, k); } catch (e) { console.warn('pelo de ' + k, e); }   // antes de copiarlo
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
@@ -883,12 +883,11 @@
   }
 
   // ================= zombis (modo supervivencia) =================
-  // Modelos del "Zombie Apocalypse Kit" de Quaternius (Poly Pizza): zombi común (CC0), gordo,
-  // de brazo grande y el que se arrastra (CC-BY 3.0, con crédito en la ayuda).
+  // Modelos propios, con una versión más liviana para celulares. 'teju' es la jefa final, la Bruja.
   const TIPOS_Z = ['zombi', 'gordo', 'brazo', 'medio', 'explosivo', 'teju'];
-  // el jefe final: "Dragon Evolved" de Quaternius (CC0), con armadura
-  const ARCH_Z = { zombi: 'modelos/zombi.glb', gordo: 'modelos/zombi_gordo.glb', brazo: 'modelos/zombi_brazo.glb', medio: 'modelos/zombi_medio.glb', teju: 'modelos/jefe/teju_jagua.glb' };
-  const ALTO_Z = { zombi: 1.8, gordo: 1.85, brazo: 2.05, medio: 0.75, explosivo: 1.8, teju: 4.4 };
+  const ARCH_Z = { zombi: 'comun', gordo: 'gordo', brazo: 'brazo', medio: 'medio', explosivo: 'explosivo', teju: 'bruja' };
+  const ALTO_Z = { zombi: 1.8, gordo: 1.85, brazo: 2.05, medio: 1, explosivo: 1.8, teju: 2 };   // el que se arrastra se mide erguido: por el piso queda en unos 0,6 m
+  const ALTO_TIRO = Object.assign({}, ALTO_Z, { medio: 0.75 });   // hasta dónde le entran los tiros
   const GLBZ = {}; let cargandoZ = null;
   const zombis = new Map();
   J.cargarZombis = () => {
@@ -896,7 +895,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargandoZ = Promise.all(Object.entries(ARCH_Z).map(([k, u]) => new Promise(res =>
-      L.load(u, g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
+      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=66', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
       .then(() => { for (const z of zombis.values()) scene.remove(z.g); zombis.clear(); return true; });
     return cargandoZ;
   };
@@ -920,16 +919,16 @@
       const acc = {};
       const pide = { quieto: [/(^|\|)(Zombie)?Idle$/, /(^|\|)Flying_Idle$/], camina: [/(^|\|)Walk$/, /(^|\|)Crawl$/, /(^|\|)Flying_Idle$/], corre: [/(^|\|)Run_Arms$/, /(^|\|)Run$/, /(^|\|)Crawl$/, /(^|\|)Fast_Flying$/],
         ataca: [/(^|\|)Headbutt$/, /(^|\|)Punch$/, /(^|\|)Idle_Attack$/, /(^|\|)Run_Attack$/, /(^|\|)Attack$/, /(^|\|)Crawl$/], muere: [/(^|\|)Death$/], aturdido: [/(^|\|)HitReact$/] };
-      if (tipo === 'medio') { pide.camina = [/(^|\|)Crawl$/]; pide.corre = [/(^|\|)Crawl$/]; pide.ataca = [/(^|\|)Crawl$/]; }
+      if (tipo === 'medio') { pide.camina = [/(^|\|)Crawl$/]; pide.corre = [/(^|\|)Crawl$/]; pide.ataca = [/(^|\|)Punch$/, /(^|\|)Crawl$/]; }
+      if (tipo === 'teju') { pide.rayo = [/^Rayos$/]; pide.invoca = [/^Invoca$/]; pide.bola = [/^Punch$/]; }
       for (const k in pide) { for (const re of pide[k]) { const c = clip(re); if (c) { acc[k] = mixer.clipAction(c); break; } } }
-      if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
+      if (acc.bola) acc.bola = mixer.clipAction(acc.bola.getClip().clone());   // la bola usa el mismo golpe, pero una sola vez
+      for (const k of ['muere', 'rayo', 'invoca', 'bola']) if (acc[k]) { acc[k].setLoop(T.LoopOnce, 1); acc[k].clampWhenFinished = true; }
       u = { modelo: true, mixer, acc, actual: null };
-      // el explosivo es verde y brilla; el jefe es oscuro y acorazado
-      if (tipo === 'explosivo' || tipo === 'teju') {
+      if (tipo === 'teju') {   // materiales propios: cuando queda al descubierto brilla toda de azul hielo
         const mats = [];
-        m.traverse(o => { if (o.isMesh) { o.material = [].concat(o.material).map(x => { const c = x.clone(); mats.push(c); return c; }); if (o.material.length === 1) o.material = o.material[0]; } });
-        for (const c of mats) { if (tipo === 'explosivo') { c.color.lerp(new T.Color('#7cff3a'), 0.55); if (c.emissive) { c.emissive.set('#2f8a00'); c.emissiveIntensity = 0.7; } } else c.color.lerp(new T.Color('#3a4434'), 0.55); }
-        u.mats = mats;
+        m.traverse(o => { if (o.isMesh) { o.material = [].concat(o.material).map(x => { const c = x.clone(); if (brilloZ.has(x)) brilloZ.set(c, brilloZ.get(x)); mats.push(c); return c; }); if (o.material.length === 1) o.material = o.material[0]; } });
+        u.mats = mats; u.manos = ['Dedos_L', 'Dedos_R'].map(n => m.getObjectByName(n));
       }
     } else {
       // sin modelos: un muñeco verde de cajas
@@ -943,10 +942,19 @@
     g.userData = u; scene.add(g);
     return g;
   }
+  // el brillo de un zombi: con un color brilla entero; sin color vuelve al suyo (ojos, runas, panza)
+  const brilloZ = new WeakMap();
+  function brillaZ(m, color, k) {
+    if (!m.emissive) return;
+    let o = brilloZ.get(m); if (!o) brilloZ.set(m, o = { c: m.emissive.getHex(), k: m.emissiveIntensity, map: m.emissiveMap || null });
+    const map = color ? null : o.map; if ((m.emissiveMap || null) !== map) { m.emissiveMap = map; m.needsUpdate = true; }
+    if (color) m.emissive.set(color); else m.emissive.setHex(o.c); m.emissiveIntensity = color ? k : o.k;
+  }
   function animarZ(z, dt) {
     const u = z.g.userData;
     if (!u.modelo) { if (z.estado === 2) z.g.rotation.x = -Math.min(1.5, (z.muerto || 0) * 4); return; }
-    const q = z.estado === 2 ? 'muere' : z.estado === 4 && u.acc.aturdido ? 'aturdido' : z.estado === 1 || z.estado === 3 ? 'ataca' : z.estado === 5 || z.vel > 3 ? 'corre' : z.velS > 0.3 ? 'camina' : 'quieto';
+    const PZ = { 6: 'rayo', 7: 'invoca', 8: 'bola' };
+    const q = z.estado === 2 ? 'muere' : PZ[z.estado] ? PZ[z.estado] : z.estado === 4 && u.acc.aturdido ? 'aturdido' : z.estado === 1 || z.estado === 3 ? 'ataca' : z.estado === 5 || z.vel > 3 ? 'corre' : z.velS > 0.3 ? 'camina' : 'quieto';
     if (q !== u.actual) {
       const antes = u.acc[u.actual], luego = u.acc[q] || u.acc.camina;
       if (luego && luego !== antes) { luego.reset(); luego.play(); if (antes) antes.crossFadeTo(luego, q === 'muere' ? 0.1 : 0.25, false); }
@@ -961,7 +969,8 @@
       const [id, ti, x, y, zz, ry, estado, vel] = e; vistos.add(id);
       let z = zombis.get(id);
       if (!z) { const tipo = TIPOS_Z[ti] || 'zombi'; z = { id, tipo, g: zombiNuevo(tipo, visionNoche), buf: [], estado: 0, vel: 0, velS: 0, cur: null, gruT: 2 + Math.random() * 5, muerto: 0 }; zombis.set(id, z); }
-      if (estado === 2 && z.estado !== 2) { z.muerto = 0.001; vozZ('zmuere', { x, z: zz }, tipo2(ti), 0.8); }
+      if (!z.buf.length) { const i = salen.findIndex(p => Math.hypot(p.x - x, p.z - zz) < 1.2); if (i >= 0) { salen.splice(i, 1); z.sube = 0.9; } }
+      if (estado === 2 && z.estado !== 2) { z.muerto = 0.001; if (ti === 5 && poderes()) PB.muerte(new T.Vector3(x, y, zz)); vozZ('zmuere', { x, z: zz }, tipo2(ti), 0.8); }
       z.estado = estado; z.vel = vel;
       z.buf.push({ t: now, x, y, z: zz, ry, rx: 0 }); if (z.buf.length > 30) z.buf.shift();
     }
@@ -982,17 +991,49 @@
       z.velS = z.velS * 0.85 + Math.min(v, 10) * 0.15;
       z.cur = cur;
       if (z.estado === 2) z.muerto += dt;
-      z.g.visible = z.estado !== 2 || z.muerto < 2.4;
-      z.g.position.set(cur.x, cur.y, cur.z); z.g.rotation.y = cur.ry;
+      z.g.visible = z.estado !== 2 || z.muerto < (z.tipo === 'teju' ? 4.2 : 2.4);
+      if (z.sube > 0) z.sube = Math.max(0, z.sube - dt);   // el invocado sale del piso
+      z.g.position.set(cur.x, cur.y - (z.sube ? z.sube / 0.9 * 1.9 : 0), cur.z); z.g.rotation.y = cur.ry;
       animarZ(z, dt);
-      if (z.tipo === 'teju' && z.g.userData.mats) { const ex = campC && campC[8] > 0, k = ex ? 0.6 + Math.sin(performance.now() / 120) * 0.4 : 0; for (const c of z.g.userData.mats) if (c.emissive) { c.emissive.set(ex ? '#7fd8ff' : '#000000'); c.emissiveIntensity = k; } }
+      if (z.tipo === 'teju') brujaTick(z);
       // gruñidos de vez en cuando (más seguido si está cerca)
       if (z.estado !== 2 && (z.gruT -= dt) <= 0) { z.gruT = 3 + Math.random() * 6; gruDe(z.cur, z.tipo); }
     }
   }
+  // dónde está ahora la cabeza que se ve (se agacha, se adelanta al atacar...): ahí entra el tiro a la cabeza
+  function cabezaZ(z) {
+    const u = z.g.userData; if (!u.modelo) return null;
+    if (u.cabeza === undefined) u.cabeza = z.g.getObjectByName('Head') || null;
+    if (!u.cabeza) return null; u.cabeza.getWorldPosition(manoA); return [manoA.x, manoA.y + 0.08, manoA.z];
+  }
+  // ---------- los poderes de la Bruja (bruja_poderes.js dibuja; el daño lo decide el anfitrión) ----------
+  let PB = null; const salen = [];
+  function poderes() { if (!PB && window.crearPoderes && scene) PB = crearPoderes(T, scene, { movil: tactil(), tam: 0.55 }); return PB; }
+  const manoA = new T.Vector3(), manoB = new T.Vector3();
+  function brujaTick(z) {
+    const u = z.g.userData; if (!u.mats) return;
+    const ex = campC && campC[8] > 0 && z.estado !== 2;
+    if (!visionNoche) for (const c of u.mats) brillaZ(c, ex ? '#7fd8ff' : null, 0.55 + Math.sin(performance.now() / 120) * 0.25);
+    if (!poderes() || !u.manos[0] || !u.manos[1]) return;
+    u.manos[0].getWorldPosition(manoA); u.manos[1].getWorldPosition(manoB);
+    PB.manos(manoA, manoB, z.estado === 2 || ex ? 0 : z.estado >= 6 ? 1 : 0.25);
+  }
+  function poderBruja(m) {
+    const P = poderes(); if (!P) return;
+    const v = a => new T.Vector3(a[0], a[1], a[2]), d = a => cam ? Math.hypot(a[0] - cam.position.x, a[2] - cam.position.z) : 30, cerca = a => 1 / (1 + d(a) / 10), lado = a => ladoDe({ x: a[0], z: a[2] });
+    if (m.ev === 'bola') {
+      for (const a of m.a) P.orbe(v(m.o), v(a), { vel: 14, alLlegar: q => boomSnd(0.35 / (1 + d([q.x, 0, q.z]) / 10), d([q.x, 0, q.z]), ladoDe(q)) });
+      const k = cerca(m.o); raspa(0, 0.45, 300, 1500, 0.4 * k); tono(520, 0, 0.35, 'sine', 0.12 * k);
+    } else if (m.ev === 'rayo') {
+      for (const a of m.a) {
+        P.rayo(v(a), { aviso: m.aviso, radio: m.radio, alCaer: () => { luz.boom.position.set(a[0], a[1] + 2, a[2]); luz.boom.color.set('#a070ff'); luz.boom.intensity = 5; boomSnd(0.8 * cerca(a), d(a), lado(a)); metal(0, 0.3, 5200, 900, 0.5 * cerca(a), 1); if (d(a) < 8) yo.temblor = Math.max(yo.temblor || 0, 0.2); } });
+        const k = cerca(a); tono(240, 0, m.aviso, 'sawtooth', 0.05 * k); tono(480, 0.4, m.aviso - 0.4, 'sine', 0.08 * k);
+      }
+    } else if (m.ev === 'invoca') { rugido(0.9); for (const a of m.a) { P.invoca(v(a), { dura: 1.6 }); salen.push({ x: a[0], z: a[2] }); } if (salen.length > 12) salen.splice(0, salen.length - 12); }
+  }
   const tipo2 = ti => TIPOS_Z[ti] || 'zombi';
   // la voz de un zombi (que: zgru, zataca, zduele o zmuere); el gordo suena más grave y el medio cuerpo más agudo
-  const VOZ_Z = { gordo: 0.74, brazo: 0.94, medio: 1.22, explosivo: 1.08, teju: 0.55 };
+  const VOZ_Z = { gordo: 0.74, brazo: 0.94, medio: 1.22, explosivo: 1.08, teju: 1.4 };
   const zVozT = {};
   function vozZ(que, p, tipo, vol) {
     if (!soundOn || !actx || !cam || !p) return true;
@@ -1161,7 +1202,7 @@
   }
   function boom(m) {
     const d = cam ? Math.hypot(m.x - cam.position.x, m.y - cam.position.y, m.z - cam.position.z) : 30;
-    if (luz.boom) { luz.boom.position.set(m.x, m.y + 1.5, m.z); luz.boom.intensity = noche ? 9 : 5; }
+    if (luz.boom) { luz.boom.color.set('#ffa040'); luz.boom.position.set(m.x, m.y + 1.5, m.z); luz.boom.intensity = noche ? 9 : 5; }
     if (EF && !m.verde) {   // fuego, humo y tierra; la mancha en el piso solo si entra entera
       const M = W.mapa(mapaId), p = (x, z) => W.piso(M, x, z, m.y + 0.4), y = p(m.x, m.z), cerca = m.y - y < 1.6;
       const plano = cerca && [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(([a, c]) => Math.abs(p(m.x + a, m.z + c) - y) < 0.05);
@@ -1224,7 +1265,7 @@
   }
   function flash(m) {
     const d = cam ? Math.hypot(m.x - cam.position.x, m.y - cam.position.y, m.z - cam.position.z) : 30, v = 1 / (1 + d / 12);
-    if (luz.boom) { luz.boom.position.set(m.x, m.y + 1.5, m.z); luz.boom.intensity = 8; }
+    if (luz.boom) { luz.boom.color.set('#ffa040'); luz.boom.position.set(m.x, m.y + 1.5, m.z); luz.boom.intensity = 8; }
     const b = new T.Sprite(new T.SpriteMaterial({ map: brillo('#eaf4ff'), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 1 }));
     b.position.set(m.x, m.y + 0.4, m.z); scene.add(b); humos.push({ o: b, t: 0, max: 0.35, s0: 2, s1: 7, op: 1, sube: 0 });
     for (let i = 0; i < 4; i++) { const h = new T.Mesh(polvoGeo, new T.MeshBasicMaterial({ color: '#c8ccd0', transparent: true })); h.position.set(m.x + (Math.random() - 0.5), m.y + 0.2 + Math.random() * 0.5, m.z + (Math.random() - 0.5)); scene.add(h); humos.push({ o: h, t: 0, max: 1.2, s0: 2, s1: 5, op: 0.5, sube: 0.8 }); }
@@ -1290,7 +1331,7 @@
   }
   function limpiarTiros() {
     if (casM) casM.limpiar(); if (casV) casV.limpiar();
-    if (EF) EF.limpiar(); if (EFV) EFV.limpiar();
+    if (EF) EF.limpiar(); if (EFV) EFV.limpiar(); if (PB) PB.limpia(); salen.length = 0;
     if (cargP) cargP.limpiar(); if (cargV) cargV.limpiar();
     if (ceg) ceg.quitar();
     if (yo.gra) guardarGra();
@@ -1346,7 +1387,7 @@
   // quién está en ese punto (m.e no dice si el tiro pegó en alguien)
   function alguienEn(e, menos) {
     const en = (c, k, h) => c && Math.abs(c.x - e[0]) < k && Math.abs(c.z - e[2]) < k && e[1] > c.y - 0.2 && e[1] < c.y + h;
-    for (const [id, z] of zombis) if (en(z.cur, z.tipo === 'teju' ? 1.7 : 0.8, z.tipo === 'teju' ? 4.8 : 2.2)) return id;
+    for (const [id, z] of zombis) if (en(z.cur, 0.8, 2.2)) return id;
     for (const L of [remotos, mercs]) for (const [id, r] of L) if (id !== menos && r.alive && en(r.cur, 0.8, 2)) return id;
     return null;
   }
@@ -1390,6 +1431,7 @@
     if (cargP) cargP.paso(dt); if (cargV) cargV.paso(dt);
     if (casM) casM.paso(dt); if (casV) casV.paso(dt); if (corV) corV.paso(dt);
     if (EF) { EF.paso(dt, cam); EFV.paso(dt, vmCam); }
+    if (PB) { const hay = [...zombis.values()].some(z => z.tipo === 'teju'); if (!hay && PB.hay) PB.manos(manoA, manoB, 0); PB.hay = hay; if (hay || PB.vivos.length || PB.particulas) PB.paso(dt); }
   }
 
   // ================= sonido =================
@@ -1473,7 +1515,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=65').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=66').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1655,7 +1697,7 @@
   // los zombis "calientes": brillan en naranja (en la imagen verde se ven casi blancos)
   function calor(on) {
     const vistos = new Set();
-    const pinta = m => { if (!m || vistos.has(m) || !m.emissive) return; vistos.add(m); m.emissive.set(on ? '#ffb070' : '#000000'); m.emissiveIntensity = on ? 2 : 1; };
+    const pinta = m => { if (!m || vistos.has(m) || !m.emissive) return; vistos.add(m); brillaZ(m, on ? '#ffb070' : null, 2); };
     for (const k in GLBZ) GLBZ[k].scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(pinta); });
     for (const z of zombis.values()) z.g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(pinta); });
   }
@@ -1806,7 +1848,7 @@
       }
     }
   };
-  function nombre(id, vn) { if (vn) return (id && id[0] === 'm' ? '🪖 ' : '🐉 ') + vn; const mr = mercs.get(id); if (mr) return '🪖 ' + CAMP().MT[mr.tipo].n; const zz = zombis.get(id); if (zz && zz.tipo === 'teju') return '🐉 Teju Jagua'; if (zz && zz.tipo === 'explosivo') return '💥 Zombi explosivo'; if (esZombi(id) || /^z\d+$/.test(id || '')) return '🧟 Zombi'; const p = (C.S().players || []).find(x => x.id === id); return p ? p.name : '¿?'; }
+  function nombre(id, vn) { if (vn) return (id && id[0] === 'm' ? '🪖 ' : '🧙‍♀️ ') + vn; const mr = mercs.get(id); if (mr) return '🪖 ' + CAMP().MT[mr.tipo].n; const zz = zombis.get(id); if (zz && zz.tipo === 'teju') return '🧙‍♀️ La Bruja'; if (zz && zz.tipo === 'explosivo') return '💥 Zombi explosivo'; if (esZombi(id) || /^z\d+$/.test(id || '')) return '🧟 Zombi'; const p = (C.S().players || []).find(x => x.id === id); return p ? p.name : '¿?'; }
   function colorDe(id) {
     const S = C.S(), p = S.players.find(x => x.id === id); if (!p) return /^z\d+$/.test(id || '') ? '#9ccc65' : /^m\d+$/.test(id || '') ? '#ff8a80' : '#fff';
     return S.settings.mode === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : CAMIS_TXT[p.col % CAMIS_TXT.length];
@@ -2044,7 +2086,7 @@
     const zomb = S.settings.mode === 'zombis' || S.settings.mode === 'campana';
     const fa = !!S.settings.fa;   // fuego amigo: también se le puede pegar a los compañeros
     if (!zomb || fa) for (const [id, r] of remotos) if (r.alive && r.cur && (fa || !(eq && r.team === miEq))) cuerpos.push({ id, x: r.cur.x, y: r.cur.y, z: r.cur.z, crouch: r.crouch });
-    for (const [id, z] of zombis) if (z.estado !== 2 && z.cur) cuerpos.push(z.tipo === 'teju' ? { id, x: z.cur.x, y: z.cur.y, z: z.cur.z, alto: 4.4, ancho: 1.25, cabR: 0.8 } : { id, x: z.cur.x, y: z.cur.y, z: z.cur.z, alto: ALTO_Z[z.tipo] || 1.75 });
+    for (const [id, z] of zombis) if (z.estado !== 2 && z.cur) cuerpos.push(Object.assign({ id, x: z.cur.x, y: z.cur.y, z: z.cur.z, cab: cabezaZ(z) }, z.tipo === 'teju' ? { alto: 2, ancho: 0.4, cabR: 0.28 } : { alto: ALTO_TIRO[z.tipo] || 1.75 }));
     for (const [id, r] of mercs) if (r.alive && r.cur) cuerpos.push(r.tipo === 'torreta' ? { id, x: r.cur.x, y: r.cur.y, z: r.cur.z, alto: 1.15, ancho: 0.6, cabR: 0.32 } : { id, x: r.cur.x, y: r.cur.y, z: r.cur.z, crouch: r.crouch });
     const M = W.mapa(mapaId), hits = [], ends = [];
     for (let i = 0; i < w.pel; i++) {
@@ -2172,7 +2214,7 @@
     const pone = (c, r, h, pasa) => { if (c && Math.abs(c.x - s.x) < 3 && Math.abs(c.z - s.z) < 3) L.push({ x: c.x, y: c.y, z: c.z, r, h, pasa }); };
     for (const r of remotos.values()) if (r.alive) pone(r.cur, 0.7, r.crouch ? 1.1 : 1.6, !(todos || (eq && me && r.team !== me.team)));
     for (const r of mercs.values()) if (r.alive) pone(r.cur, r.tipo === 'torreta' ? 0.85 : 0.7, r.tipo === 'torreta' ? 1.1 : 1.6, false);
-    for (const z of zombis.values()) if (z.estado !== 2) pone(z.cur, z.tipo === 'teju' ? 1.5 : z.tipo === 'gordo' ? 0.8 : 0.6, z.tipo === 'teju' ? 3 : z.tipo === 'medio' ? 0.6 : 1.6, z.tipo !== 'teju');
+    for (const z of zombis.values()) if (z.estado !== 2) pone(z.cur, z.tipo === 'gordo' || z.tipo === 'teju' ? 0.8 : 0.6, z.tipo === 'medio' ? 0.6 : 1.6, z.tipo !== 'teju');
     return L;
   }
   const VI0 = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
@@ -2502,7 +2544,7 @@
     if (el._h !== html) { el._h = html; $('#objT').innerHTML = html; }
     $('#objB').style.width = Math.round(Math.min(1, Math.max(0, campC[2])) * 100) + '%';
     const j = $('#jefeBar'); j.classList.toggle('hidden', campC[7] < 0);
-    if (campC[7] >= 0) { j.querySelector('i').style.width = campC[7] + '%'; j.querySelector('span').textContent = campC[8] > 0 ? `❄️⚡ ¡AL DESCUBIERTO! Tírenle a la cabeza · ${campC[8]} s` : '🛡️ Blindado: activen DOS consolas a la vez (✋)'; j.classList.toggle('exp', campC[8] > 0); }
+    if (campC[7] >= 0) { j.querySelector('i').style.width = campC[7] + '%'; j.querySelector('span').textContent = campC[8] > 0 ? `❄️⚡ ¡AL DESCUBIERTO! Tírenle a la cabeza · ${campC[8]} s` : '🛡️ Protegida por su magia: activen DOS consolas a la vez (✋)'; j.classList.toggle('exp', campC[8] > 0); }
   }
   // ---------- marcas: lugar (📍) o enemigo (⚠️) para los compañeros ----------
   const pings = [];
@@ -2994,9 +3036,9 @@
       case 'abrir': { const M = W.mapa(mapaId); W.abrir(M, m.id); abrirVisual(m.id); break; }
       case 'jefe': {
         const j = [...zombis.values()].find(z => z.tipo === 'teju');
-        if (m.ev === 'expuesto') { aviso('❄️⚡ ¡Teju Jagua al descubierto!', '¡Tírenle a la cabeza ahora!'); metal(0, 1.2, 2400, 300, 0.3, 4); if (j && j.cur) for (let i = 0; i < 16; i++) { const h = new T.Sprite(new T.SpriteMaterial({ map: brillo(m.tipo === 'valvula' ? '#bfefff' : '#9ad0ff'), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); h.position.set(j.cur.x + (Math.random() - 0.5) * 3, 1 + Math.random() * 3.5, j.cur.z + (Math.random() - 0.5) * 3); scene.add(h); humos.push({ o: h, t: 0, max: 1.5 + Math.random(), s0: 0.6, s1: 2, op: 0.9, sube: 0.6 }); } }
-        else if (m.ev === 'golpe') { boomSnd(0.45); if (yo.s && Math.hypot(m.x - yo.s.x, m.z - yo.s.z) < 12) yo.temblor = Math.max(yo.temblor || 0, 0.3); }
-        else rugido(m.ev === 'carga' ? 0.7 : 1);
+        if (m.ev === 'expuesto') { aviso('❄️⚡ ¡La Bruja al descubierto!', '¡Tírenle a la cabeza ahora!'); metal(0, 1.2, 2400, 300, 0.3, 4); if (j && j.cur) for (let i = 0; i < 16; i++) { const h = new T.Sprite(new T.SpriteMaterial({ map: brillo(m.tipo === 'valvula' ? '#bfefff' : '#9ad0ff'), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); h.position.set(j.cur.x + (Math.random() - 0.5) * 1.6, 0.3 + Math.random() * 2, j.cur.z + (Math.random() - 0.5) * 1.6); scene.add(h); humos.push({ o: h, t: 0, max: 1.5 + Math.random(), s0: 0.6, s1: 2, op: 0.9, sube: 0.6 }); } }
+        else if (m.ev === 'golpe') { gruDe({ x: m.x, z: m.z }, 'teju', true); if (yo.s && Math.hypot(m.x - yo.s.x, m.z - yo.s.z) < 2.6) yo.temblor = Math.max(yo.temblor || 0, 0.2); }
+        else poderBruja(m);
         break;
       }
       case 'final': J.final(); break;
@@ -3016,7 +3058,7 @@
     else if (pings.length || $('#marcas').children.length) marcasTick();
   }
 
-  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), get EF() { return EF; }, get EFV() { return EFV; }, boom, vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, modsV, cargs: () => [cargP && cargP.cuantos(), cargV && cargV.cuantos()], GLB, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
+  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), get EF() { return EF; }, get EFV() { return EFV; }, get PB() { return PB; }, visionNocturna, GLBZ, boom, vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, modsV, cargs: () => [cargP && cargP.cuantos(), cargV && cargV.cuantos()], GLB, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
   J.vivo = () => yo.alive;
   J.prim = () => yo.prim;
   J.setPrim = w => { if (A[w]) yo.prim = w; };
