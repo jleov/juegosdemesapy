@@ -451,7 +451,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=48', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=49', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -475,7 +475,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=48'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=49'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -556,7 +556,7 @@
     if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
     const nom = cartel(p.name, modo === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : '#ffffff'); nom.position.y = 2.1; g.add(nom);
     const haz = hazDeLuz(); g.add(haz);
-    g.userData = { modelo: true, paso: PASO[per.base] || 5.5, mixer, acc, armas, mats: [...mats.values()], nom, actual: null, armaVis: null, haz };
+    g.userData = { modelo: true, paso: PASO[per.base] || 5.5, mixer, acc, armas, mats: [...mats.values()], nom, actual: null, armaVis: null, haz, torso: EXTRA.includes(per.base) ? ['Spine01', 'Spine02'].map(n => m.getObjectByName(n)).filter(Boolean).map(o => ({ o, q: o.quaternion.clone() })) : null };
     scene.add(g);
     return g;
   }
@@ -566,7 +566,7 @@
     const nodo = ARMA_NODO[W.ARMA_IDS[r.w]] || 'AK';
     if (u.armaVis !== nodo) { if (u.armas[u.armaVis]) u.armas[u.armaVis].visible = false; if (u.armas[nodo]) u.armas[nodo].visible = true; u.armaVis = nodo; }
     if (r.tiroT > 0) r.tiroT -= dt;
-    const q = !r.alive ? 'muere' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 ? 'tira' : 'quieto', qa = u.acc[q + '_' + nodo] ? q + '_' + nodo : q;
+    const q = !r.alive ? 'muere' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 || r.apunta ? 'tira' : 'quieto', qa = u.acc[q + '_' + nodo] ? q + '_' + nodo : q;
     if (qa !== u.actual) {
       const antes = u.acc[u.actual], luego = u.acc[qa];
       if (luego && luego !== antes) {
@@ -579,7 +579,23 @@
     const an = u.acc[qa];
     if (q === 'agacha' && an && an.time >= 0.6) { an.time = 0.6; an.paused = true; }
     if (q === 'corre' && an) an.timeScale = Math.max(0.6, Math.min(u.paso < 5 ? 2.2 : 1.5, vel / u.paso));
+    if (u.torso) for (const h of u.torso) h.o.quaternion.copy(h.q);   // sin la inclinación del cuadro anterior
     u.mixer.update(dt);
+    if (u.torso) inclinar(r, u, q, dt);
+  }
+  // el torso sube o baja con la mirada, así los demás ven a dónde apunta el arma; cada tiro la sacude un poco
+  const _ejeX = new T.Vector3(), _qp = new T.Quaternion(), _qi = new T.Quaternion();
+  function inclinar(r, u, q, dt) {
+    const fuerza = q === 'muere' ? 0 : q === 'quieto' ? 0.35 : 1, rx = r.cur ? r.cur.rx || 0 : 0;
+    const meta = Math.max(-0.9, Math.min(0.9, rx)) * fuerza + (r.tiroT > 0.37 && q !== 'muere' ? 0.07 : 0);
+    u.incl = (u.incl || 0) + (meta - (u.incl || 0)) * Math.min(1, dt * 16);
+    for (const h of u.torso) h.q.copy(h.o.quaternion);
+    if (Math.abs(u.incl) < 0.01) return;
+    r.g.updateMatrixWorld(true); _ejeX.set(1, 0, 0).transformDirection(r.g.matrixWorld);
+    for (const h of u.torso) {
+      h.o.parent.getWorldQuaternion(_qp); const eje = _ejeX.clone().applyQuaternion(_qp.invert());
+      h.o.quaternion.premultiply(_qi.setFromAxisAngle(eje, u.incl / u.torso.length));
+    }
   }
   // armas 3D en primera persona: se sacan del soldado en pose de disparo para que apunten hacia adelante
   const LARGO = { fusil: 0.78, subfusil: 0.5, escopeta: 0.85, franco: 1.0, pistola: 0.3, cuchillo: 0.34 };
@@ -626,6 +642,73 @@
     }
   }
   let BAZ = null;
+  // Los brazos del personaje que usa uno, con las manos en el mismo agarre que ven los demás: se copian quietos
+  // de la pose de disparo y se cuelgan del arma en primera persona.
+  const BR_SUF = { fusil: 'Rifle', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'SMG', cuchillo: 'SMG' };
+  const brazos = {};   // arma -> { clave, g }
+  function brazosVM(w) {
+    const S = C && C.S(), p = S && S.players.find(x => x.id === C.me()); if (!p || !VM[w] || !BR_SUF[w]) return;
+    const listo = EXTRA.includes(p.skin) && GLB[p.skin] && modelosListos, clave = listo ? p.skin + (S.settings.mode === 'equipos' ? p.team : '') : '';
+    const b = brazos[w]; if (b && b.clave === clave && (!b.g || b.g.parent)) return;
+    if (b && b.g) { if (b.g.parent) b.g.parent.remove(b.g); b.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+    brazos[w] = { clave, g: null }; if (!clave) return;
+    try { brazos[w].g = armarBrazos(w, p, S.settings.mode); } catch (e) { console.warn('brazos', e); }
+  }
+  // la piel de algunas texturas trae pintada una sombra naranja muy fuerte en la parte de afuera del brazo, que es
+  // justo la que se ve en primera persona: se acerca al tono de piel del personaje
+  const PIEL = { comando: [238, 172, 128], callejera: [186, 116, 82] }, pielTex = {};
+  function texturaPiel(skin, map) {
+    if (!PIEL[skin] || !map || !map.image || !map.image.width) return map;
+    if (pielTex[skin]) return pielTex[skin];
+    const N = Math.min(1024, map.image.width), c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.drawImage(map.image, 0, 0, N, N);
+    const im = x.getImageData(0, 0, N, N), d = im.data, t = PIEL[skin];
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 80 && d[i] - d[i + 2] > 35 && d[i] > d[i + 1] + 15) { const l = 0.62 + 0.4 * d[i] / 255; for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * 0.25 + Math.min(255, t[k] * l) * 0.75; }
+    x.putImageData(im, 0, 0); const n = new T.CanvasTexture(c); n.flipY = map.flipY; n.wrapS = map.wrapS; n.wrapT = map.wrapT; n.encoding = map.encoding; return pielTex[skin] = n;
+  }
+  function armarBrazos(w, p, modo) {
+    const gl = GLB[p.skin], m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m);
+    mix.clipAction(gl.animations.find(a => a.name === 'Idle_Shoot_' + BR_SUF[w])).play(); mix.update(0.3); m.updateMatrixWorld(true);
+    const ref = m.getObjectByName(ARMA_NODO[w]), pos0 = n => new T.Vector3().setFromMatrixPosition(m.getObjectByName(n).matrixWorld), out = new T.Group();
+    let inv = new T.Matrix4().copy(ref.matrixWorld).invert();
+    if (w === 'cuchillo') {
+      // el puño se dobla hacia adelante y se acomoda sobre el mango
+      const soc = m.getObjectByName('SMG'), eje = v => new T.Vector3(...v).transformDirection(soc.matrixWorld), a = eje([0, 1, 0]), x = eje([1, 0, 0]), h = m.getObjectByName('R_Hand'), qw = h.parent.getWorldQuaternion(new T.Quaternion()).invert();
+      h.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(x.clone().applyQuaternion(qw), 0.8)); m.updateMatrixWorld(true); a.applyAxisAngle(x, 0.8);
+      const base = (y, z) => { const Y = y.clone().normalize(), Z = z.clone().addScaledVector(Y, -z.dot(Y)).normalize(); return new T.Matrix4().makeBasis(Y.clone().cross(Z), Y, Z); };
+      const de = base(a, pos0('R_Forearm').sub(pos0('R_Hand'))).setPosition(pos0('R_Mid1').lerp(pos0('R_Mid3'), 0.5)), al = base(new T.Vector3(0, 0.248, -0.969), new T.Vector3(0.25, 0.21, 0.96)).scale(new T.Vector3(0.85, 0.85, 0.85)).setPosition(0.01, -0.015, -0.01);
+      inv = al.multiply(de.invert());
+    }
+    // el antebrazo se alarga hacia atrás para que no se vea dónde termina
+    const br = {}; for (const l of ['R', 'L']) { const W0 = pos0(l + '_Hand'), u = pos0(l + '_Forearm').sub(W0), L = u.length(); br[l] = { W0, u: u.clone().divideScalar(L), L, d: u.clone().divideScalar(L).add(new T.Vector3(0, -0.25, 0)) }; }
+    const lado = { R: /^R_(Hand|Forearm|Elbow|Thumb|Index|Mid|Ring|Pinky)/, L: /^L_(Hand|Forearm|Elbow|Thumb|Index|Mid|Ring|Pinky)/ };
+    const quiere = w === 'cuchillo' ? ['R'] : ['R', 'L'], M = new T.Matrix4(), B = new T.Matrix4();
+    m.traverse(o => { if (o.isSkinnedMesh) for (const l of quiere) lados(o, l); });
+    function lados(o, L1) {
+      const ge = o.geometry, P = ge.attributes.position, N = ge.attributes.normal, U = ge.attributes.uv, I = ge.attributes.skinIndex, G = ge.attributes.skinWeight, bs = o.skeleton.bones;
+      const de = bs.map(h => lado.R.test(h.name) ? 'R' : lado.L.test(h.name) ? 'L' : ''), mats = bs.map((h, i) => new T.Matrix4().multiplyMatrices(h.matrixWorld, o.skeleton.boneInverses[i]).multiply(o.bindMatrix));
+      const ii = i => [I.getX(i), I.getY(i), I.getZ(i), I.getW(i)], gg = i => [G.getX(i), G.getY(i), G.getZ(i), G.getW(i)];
+      const lv = new Array(P.count); for (let i = 0; i < P.count; i++) { const a = ii(i), g = gg(i); let k = 0; for (let c = 1; c < 4; c++) if (g[c] > g[k]) k = c; lv[i] = de[a[k]]; }
+      const ix = ge.index, mapa = new Map(), pos = [], nor = [], uv = [], idx = [], v = new T.Vector3();
+      const pone = i => {
+        if (mapa.has(i)) return mapa.get(i);
+        const a = ii(i), g = gg(i); M.elements.fill(0); for (let c = 0; c < 4; c++) if (g[c]) for (let e = 0; e < 16; e++) M.elements[e] += mats[a[c]].elements[e] * g[c];
+        B.multiplyMatrices(inv, M); v.fromBufferAttribute(P, i).applyMatrix4(M);
+        const z = br[lv[i]], al = Math.max(0, Math.min(1, (v.clone().sub(z.W0).dot(z.u) / z.L - 0.75) / 0.2)); if (al > 0) v.addScaledVector(z.d, al * 0.5);
+        v.applyMatrix4(inv); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(N, i).transformDirection(B); nor.push(v.x, v.y, v.z); if (U) uv.push(U.getX(i), U.getY(i));
+        const n = pos.length / 3 - 1; mapa.set(i, n); return n;
+      };
+      for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2), l = lv[a]; if (l === L1 && lv[b] === l && lv[c] === l) idx.push(pone(a), pone(b), pone(c)); }
+      if (!idx.length) return;
+      const n = new T.BufferGeometry(); n.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); n.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); if (U) n.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); n.setIndex(idx);
+      const mt = o.material.clone(); mt.side = T.DoubleSide; if (modo === 'equipos' && mt.name === MAIN[p.skin]) mt.color.set(p.team === 'r' ? '#c8241a' : '#1d4fd8');
+      mt.map = texturaPiel(p.skin, mt.map);
+      const me = new T.Mesh(n, mt); me.frustumCulled = false; out.add(me);
+    }
+    const arma = VM[w].getObjectByName(w === 'fusil' ? 'arma_Rifle' : w === 'pistola' ? 'Pistol' : 'arma_' + ARMA_NODO[w]);
+    (arma || VM[w]).add(out); VM[w].children.filter(c => c.userData.mano).forEach(c => { c.visible = false; });
+    return out;
+  }
 
   // ================= zombis (modo supervivencia) =================
   // Modelos del "Zombie Apocalypse Kit" de Quaternius (Poly Pizza): zombi común (CC0), gordo,
@@ -1237,7 +1320,7 @@
       case 'snap': {
         const now = performance.now();
         for (const e of m.P) {
-          const [id, x, y, z, ry, rx, hp, alive, w, c, prot, cai, cprog] = e;
+          const [id, x, y, z, ry, rx, hp, alive, w, c, prot, cai, cprog, apu] = e;
           if (id === me) {
             yo.hp = hp;
             if (cai) { yo.caidoS = cai; yo.caidoP = cprog || 0; if (!yo.caido) caer(); }
@@ -1249,7 +1332,7 @@
           r.caido = cai || 0; r.cprog = cprog || 0;
           if (cai && r.alive) { r.alive = false; r.caida = 0.001; }
           if (alive && !r.alive) { r.buf = []; r.caida = 0; }
-          r.alive = !!alive; r.hp = hp; r.w = w; r.crouch = !!c; r.prot = !!prot;
+          r.alive = !!alive; r.hp = hp; r.w = w; r.crouch = !!c; r.prot = !!prot; r.apunta = !!apu;
           if (alive) { r.buf.push({ t: now, x, y, z, ry, rx }); if (r.buf.length > 30) r.buf.shift(); }
         }
         yo.tl = m.tl; yo.tlAt = performance.now();
@@ -1689,7 +1772,7 @@
     else if (inp.fire) disparar(now);
     // avisar a la sala 20 veces por segundo
     yo.mvT -= dt;
-    if (yo.mvT <= 0) { yo.mvT = 0.05; C.send({ t: 'mv', p: [s.x, s.y, s.z].map(v => Math.round(v * 100) / 100), ry: Math.round(yo.ry * 100) / 100, rx: Math.round(yo.rx * 100) / 100, c: s.crouch, w: yo.w }); }
+    if (yo.mvT <= 0) { yo.mvT = 0.05; C.send({ t: 'mv', p: [s.x, s.y, s.z].map(v => Math.round(v * 100) / 100), ry: Math.round(yo.ry * 100) / 100, rx: Math.round(yo.rx * 100) / 100, c: s.crouch, w: yo.w, a: aim ? 1 : 0 }); }
     // cámara
     yo.kick = Math.max(0, yo.kick - dt * 3);
     const z = 1 + (w.zoom - 1) * yo.aimK;
@@ -1703,6 +1786,7 @@
     const mp = Math.floor(yo.bob / Math.PI);
     if (mp !== yo.mp) { yo.mp = mp; if (v > 2.2 && s.ground && !s.crouch) pasoSnd(0.16 * Math.min(1, v / 6), 0); }
     for (const k in VM) VM[k].visible = k === yo.w && !yo.curando;
+    brazosVM(yo.w);
     const bx = Math.sin(yo.bob) * 0.012 * (1 - yo.aimK), by = Math.abs(Math.cos(yo.bob)) * 0.012 * (1 - yo.aimK);
     const hip = [0.16, -0.16, -0.4], ads = [0, yo.w === 'pistola' ? -0.115 : -0.105, -0.34];
     const r = yo.reloadT > 0 ? Math.sin(Math.min(1, 1 - yo.reloadT / yo.reloadOf) * Math.PI) : 0, cb = Math.max(0, yo.cambioT || 0) / 0.28;
@@ -2492,7 +2576,7 @@
     else if (pings.length || $('#marcas').children.length) marcasTick();
   }
 
-  J._dbg = { yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
+  J._dbg = { brazos, brazosVM, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
   J.vivo = () => yo.alive;
   J.prim = () => yo.prim;
   J.setPrim = w => { if (A[w]) yo.prim = w; };
