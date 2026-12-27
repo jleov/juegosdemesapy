@@ -425,10 +425,10 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=45"></script>
-<script src="campana.js?v=45"></script>
-<script src="sala.js?v=45"></script>
-<script src="juego.js?v=45"></script>
+<script src="mundo.js?v=46"></script>
+<script src="campana.js?v=46"></script>
+<script src="sala.js?v=46"></script>
+<script src="juego.js?v=46"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -467,7 +467,7 @@ function elegirPrim(w) {
 }
 document.querySelectorAll('.armas [data-w]').forEach(b => b.classList.toggle('sel', b.dataset.w === prim));
 // personaje 3D
-const SKINS = { tiradora: ['👩‍🎤', 'Tiradora', 'pelo azul'], ninja: ['🗡️', 'Ninja', 'rubia'], callejera: ['👖', 'Callejera', 'jeans y remera'], comando: ['💪', 'Comando', 'sin remera'], bombero: ['🧑‍🚒', 'Bombero', 'con máscara'] };
+const SKINS = { tiradora: ['👩‍🎤', 'Tiradora', 'pelo azul'], ninja: ['🗡️', 'Ninja', 'rubia'], callejera: ['👖', 'Callejera', 'jeans y remera'], comando: ['💪', 'Comando', 'bandana morada'], bombero: ['🧑‍🚒', 'Bombero', 'con máscara'] };
 let skin = store.get('tg_skin', 'tiradora'); if (!SKINS[skin]) skin = 'tiradora';
 function armarSkins(box) {
   box.innerHTML = Object.entries(SKINS).map(([k, v]) => `<button type="button" data-skin="${k}"><b>${v[0]}</b>${v[1]}<small>${v[2]}</small></button>`).join('');
