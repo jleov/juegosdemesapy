@@ -227,7 +227,7 @@
     if (ruBaja) return ruBaja;
     const js = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
     const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=57'), js('ruinas_lujo.js?v=57'), js('ruinas_escena.js?v=57')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=58'), js('ruinas_lujo.js?v=58'), js('ruinas_escena.js?v=58')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -493,7 +493,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=57', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=58', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -517,7 +517,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=57'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=58'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -643,7 +643,7 @@
     if (tira) { if (!tira.ya) { tira.ya = true; r.gT = 0.64; } r.gT += dt * 1.1; if (r.gT >= 1.3) { r.gT = 0; r.lanza = null; } }
     else if (g > 3) r.gT = Math.min(0.6, antes + dt);
     else r.gT = Math.max(0, Math.min(0.6, antes) - dt * 3);
-    if (g > 3 && antes < 0.3 && r.gT >= 0.3 && r.cur) clic(0, 3200, 0.25 * aDistancia(r.cur));   // el seguro
+    if (g > 3 && antes < 0.3 && r.gT >= 0.3 && r.cur) toca('seguro', 0.45 * aDistancia(r.cur), () => clic(0, 3200, 0.25 * aDistancia(r.cur)), ladoDe(r.cur));   // el seguro
     r.gTipo = tipo; r.gMano = !!tipo && !(tira && (r.gT > 0.76 || !r.lanza));
     return tipo;
   }
@@ -997,7 +997,7 @@
       let p = proys.get(id);
       if (!p) { p = { g: proyNuevo(PROY[ti] || 'granada'), tipo: PROY[ti], obj: [x, y, z] }; p.g.position.set(x, y, z); proys.set(id, p); }
       // el «tic» de la granada al picar en el piso
-      if (NODO_G[p.tipo]) { const vy = y - p.obj[1]; if (p.vy < -0.12 && vy > p.vy * 0.5) { const v = aDistancia({ x, z }) * Math.min(1, -p.vy * 2.5); if (v > 0.03) { metal(0, 0.05, 2600, 2100, 0.5 * v, 9); golpe(0, 0.12 * v); } } p.vy = vy; }
+      if (NODO_G[p.tipo]) { const vy = y - p.obj[1]; if (p.vy < -0.12 && vy > p.vy * 0.5) { const v = aDistancia({ x, z }) * Math.min(1, -p.vy * 2.5); if (v > 0.03) toca('rebote', 0.7 * v, () => { metal(0, 0.05, 2600, 2100, 0.5 * v, 9); golpe(0, 0.12 * v); }, ladoDe({ x, z })); } p.vy = vy; }
       p.obj = [x, y, z];
     }
     for (const [id, p] of proys) if (!vistos.has(id)) { scene.remove(p.g); proys.delete(id); }
@@ -1136,7 +1136,7 @@
   const CUANTAS = { granada: 'gr', humo: 'hu', cegadora: 'ce', molotov: 'mo', ruido: 'ru', cohete: 'co' };
   // la granada propia: se elige (queda en la mano), se mantiene el disparo (saca el seguro) y se tira al soltar
   const LZ = window.crearLanzador ? window.crearLanzador({
-    alSacarSeguro() { clic(0, 3200, 0.35); metal(0.02, 0.12, 5200, 4600, 0.25, 12); },
+    alSacarSeguro() { toca('seguro', 0.7, () => clic(0, 3200, 0.35)); metal(0.02, 0.12, 5200, 4600, 0.18, 12); },
     alSoltar() {
       const tipo = yo.gra, me = yoS(); yo.graQ = ((me && me[CUANTAS[tipo]]) | 0) - 1;
       C.send({ t: 'lanza', tipo, d: W.dir(yo.ry, yo.rx).map(v => Math.round(v * 1000) / 1000) }); raspa(0, 0.2, 400, 1600, 0.3);
@@ -1150,7 +1150,7 @@
     if (yo.gra && LZ.estado !== 'lista' && LZ.estado !== 'sacando') return;
     if (yo.gra === tipo) { guardarGra(); return; }   // tocarla de nuevo la guarda
     if (!(me[CUANTAS[tipo]] > 0)) { SFX.vacio(); return; }
-    yo.gra = tipo; yo.reloadT = 0; yo.tajo = null; LZ.sacar(); raspa(0, 0.15, 500, 1100, 0.2); armaHUD(); tiraHUD();
+    yo.gra = tipo; yo.reloadT = 0; yo.tajo = null; LZ.sacar(); toca('cambio', 0.4, () => raspa(0, 0.15, 500, 1100, 0.2)); armaHUD(); tiraHUD();
   }
   function guardarGra() { if (!yo.gra) return; yo.gra = null; LZ.guardar(); yo.cambioT = 0.28; yo.latch = !!inp.fire; yo.nextFire = Math.max(yo.nextFire || 0, performance.now() + 280); armaHUD(); tiraHUD(); }
   function graBaja() { if (yo.gra) LZ.apretar(); }
@@ -1336,11 +1336,12 @@
   // recargas, voces y caídas: OpenGameArt (CC0; las voces de mujer, en los créditos).
   // Se bajan una vez al empezar; si alguno no cargó, suena el fabricado de siempre.
   const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5, explosion: 3, cegadora: 2,
-    rec_saca: 2, rec_mete: 3, rec_cerrojo: 1, rec_corredera: 2, rec_cartucho: 3, rec_bombeo: 2, rec_franco_arriba: 1, rec_franco_atras: 1, rec_franco_adelante: 1, rec_franco_abajo: 1, muere_el: 4, muere_ella: 4, cuerpo: 2 };
+    rec_saca: 2, rec_mete: 3, rec_cerrojo: 1, rec_corredera: 2, rec_cartucho: 3, rec_bombeo: 2, rec_franco_arriba: 1, rec_franco_atras: 1, rec_franco_adelante: 1, rec_franco_abajo: 1, muere_el: 4, muere_ella: 4, cuerpo: 2,
+    duele_el: 4, duele_ella: 4, impacto: 3, cabeza: 2, rebote: 3, vacio: 2, cambio: 3, seguro: 1, piedras: 3 };
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=57').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=58').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1434,6 +1435,25 @@
     try { const v = sonar('muere_' + (ELLAS[skin] ? 'ella' : 'el'), vol, pan, corte); sonar('cuerpo', vol * 0.9, pan, corte, 1, 0.5); return !!v; } catch (e) { return false; }
   }
   const skinDe = id => { const p = (C.S().players || []).find(x => x.id === id); return p && p.skin; };
+  // toca una grabación si se puede; si no cargó, la fabricada
+  function toca(n, vol, si, pan, corte) { if (!soundOn || !actx || vol < 0.01) return; if (!sonar(n, vol, pan, corte) && si) si(); }
+  // me pegaron: el golpe y un quejido (no en cada bala, para que no sea un griterío); fuego y ácido no dan golpe
+  let quejaT = 0, golpeT = 0, pegueT = 0;   // los perdigones de un mismo tiro suenan una sola vez
+  function dueleSnd(m) {
+    const quema = m.w === 'molotov' || m.w === 'acido';
+    const t = performance.now(); if (!quema && t - golpeT > 40) golpeT = t, toca('impacto', 0.75, () => tono(120, 0, 0.18, 'sawtooth', 0.12));
+    if (!(m.hp > 0) || t < quejaT) return;
+    quejaT = t + 700 + Math.random() * 500; toca('duele_' + (ELLAS[skinDe(C.me())] ? 'ella' : 'el'), 0.7, quema ? () => tono(120, 0, 0.18, 'sawtooth', 0.12) : null);
+  }
+  // le pegué a alguien: el impacto allá donde está y, si sigue vivo, su quejido
+  function pegueSnd(m) {
+    const z = zombis.get(m.id), r = remotos.get(m.id) || mercs.get(m.id), p = (z || r || {}).cur; if (!p || !cam) return;
+    const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z), lej = Math.max(0.12, 1 / (1 + d / 14)), corte = d > 6 ? Math.max(1200, 14000 / (1 + (d - 6) / 10)) : 0, pan = ladoDe(p);
+    if (r && r.g && r.g.userData.torreta) { toca('rebote', 0.5 * lej, null, pan, corte); return; }
+    const t = performance.now(); if (t - pegueT > 40 || m.head) { pegueT = t; toca('impacto', 0.7 * lej, null, pan, corte); } if (m.head) toca('cabeza', 0.7 * lej, null, pan, corte);
+    if (z || m.kill || t < (r.quejaT || 0)) return;
+    r.quejaT = t + 900 + Math.random() * 700; toca('duele_' + (ELLAS[skinDe(m.id)] ? 'ella' : 'el'), 0.75 * lej, null, pan, corte);
+  }
   // otro jugador o mercenario: más bajo y apagado cuanto más lejos, y del lado donde está
   function muereDe(r, skin, p) {
     p = p || r.cur; const ya = performance.now(); if (!p || !cam || ya - (r.vozT || -9e9) < 2500) return; r.vozT = ya;
@@ -1449,10 +1469,10 @@
     } catch (e) { }
   }
   const SFX = {
-    hit: () => tono(1500, 0, 0.05, 'square', 0.05), head: () => { tono(1900, 0, 0.06, 'square', 0.06); tono(2500, 0.05, 0.08, 'square', 0.05); },
+    hit: () => tono(1500, 0, 0.04, 'square', 0.022), head: () => { tono(1900, 0, 0.05, 'square', 0.03); tono(2500, 0.05, 0.07, 'square', 0.028); },
     baja: () => { tono(880, 0, 0.1, 'triangle', 0.12); tono(1320, 0.08, 0.18, 'triangle', 0.12); },
-    duele: () => tono(120, 0, 0.18, 'sawtooth', 0.12), muero: () => { if (!muereSnd(skinDe(C.me()), 0.9)) SFX.falla(); }, falla: () => { tono(300, 0, 0.3, 'sawtooth', 0.1); tono(180, 0.25, 0.5, 'sawtooth', 0.1); },
-    recarga: () => { tono(600, 0, 0.04, 'square', 0.05); tono(420, 0.25, 0.05, 'square', 0.05); }, vacio: () => tono(900, 0, 0.03, 'square', 0.04),
+    muero: () => { if (!muereSnd(skinDe(C.me()), 0.9)) SFX.falla(); }, falla: () => { tono(300, 0, 0.3, 'sawtooth', 0.1); tono(180, 0.25, 0.5, 'sawtooth', 0.1); },
+    recarga: () => { tono(600, 0, 0.04, 'square', 0.05); tono(420, 0.25, 0.05, 'square', 0.05); }, vacio: () => toca('vacio', 0.7, () => tono(900, 0, 0.03, 'square', 0.04)),
     aparece: () => { tono(520, 0, 0.1); tono(780, 0.1, 0.15); }, fin: () => [523, 659, 784, 1046].forEach((f, i) => tono(f, i * 0.12, 0.3, 'triangle', 0.12)),
   };
   J.sfx = n => SFX[n] && SFX[n]();
@@ -1623,7 +1643,7 @@
       case 'marca': nuevaMarca(m); break;
       case 'pos': if (yo.s && yo.alive) { Object.assign(yo.s, { x: m.p[0], y: m.p[1], z: m.p[2], vx: 0, vy: 0, vz: 0 }); yo.bueno = null; } break;
       case 'dar': if (m.res) yo.res = Object.assign({}, m.res); aviso(m.txt, ''); if (m.recibe) { tono(880, 0, 0.06, 'triangle', 0.08); tono(1175, 0.07, 0.1, 'triangle', 0.08); } armaHUD(); break;
-      case 'item': { if (m.res) yo.res = Object.assign({}, m.res); const t = { balas: ['📦 +1 cargador', 'para cada arma'], botiquin: ['💊 Botiquín guardado', 'Usalo con H (o 💊)'], granada: ['💣 +1 granada', ''], molotov: ['🔥 +1 molotov', ''], bazuca: ['🚀 ¡Agarraste una bazuca!', (tactil() ? 'Tocá 🚀' : 'Apretá B') + ' para tirar un cohete (tenés 2). Mejor cuando el jefe está al descubierto'] }[m.tipo] || ['+1', '']; aviso(t[0], t[1]); metal(0, 0.08, 1800, 900, 0.15, 3); tono(880, 0.05, 0.08, 'triangle', 0.08); armaHUD(); break; }
+      case 'item': { if (m.res) yo.res = Object.assign({}, m.res); const t = { balas: ['📦 +1 cargador', 'para cada arma'], botiquin: ['💊 Botiquín guardado', 'Usalo con H (o 💊)'], granada: ['💣 +1 granada', ''], molotov: ['🔥 +1 molotov', ''], bazuca: ['🚀 ¡Agarraste una bazuca!', (tactil() ? 'Tocá 🚀' : 'Apretá B') + ' para tirar un cohete (tenés 2). Mejor cuando el jefe está al descubierto'] }[m.tipo] || ['+1', '']; aviso(t[0], t[1]); toca('cambio', 0.6, () => metal(0, 0.08, 1800, 900, 0.15, 3)); tono(880, 0.05, 0.08, 'triangle', 0.08); armaHUD(); break; }
       case 'curado': yo.hp = m.hp; aviso('💊 +60 de vida', ''); tono(660, 0, 0.12, 'sine', 0.1); tono(990, 0.1, 0.2, 'sine', 0.1); break;
       case 'cnivel': case 'cfase': case 'cfin': case 'cfalla': case 'cpunto': case 'abrir': case 'jefe': case 'final': J.campMsg(m); break;
       case 'ola': if (m.n) { aviso('🧟 ¡Oleada ' + m.n + '!', 'Vienen zombis...'); SFX.aparece(); } else if (m.fin) aviso('✅ ¡Pasaron la oleada ' + m.fin + '!', 'Respiren: la próxima en 8 segundos'); break;
@@ -1634,7 +1654,7 @@
       case 'tira': { if (m.id !== C.me()) { const r = remotos.get(m.id); if (r && r.cur) raspa(0, 0.2, 400, 1600, 0.25 * aDistancia(r.cur)); if (r && r.alive && NODO_G[m.tipo]) r.lanza = { tipo: m.tipo }; } break; }
       case 'muerde': { const z = zombis.get(m.id); if (z && z.cur) gruDe(z.cur, 'brazo'); break; }
       case 'hurt': {
-        yo.hp = m.hp; SFX.duele();
+        yo.hp = m.hp; dueleSnd(m);
         const v = $('#dano'); v.style.opacity = Math.min(0.85, 0.35 + (100 - m.hp) / 200); clearTimeout(v._t); v._t = setTimeout(() => v.style.opacity = 0, 350);
         if (m.from && yo.s) {
           const dx = m.from[0] - yo.s.x, dz = m.from[1] - yo.s.z, ang = Math.atan2(-dx, -dz) - yo.ry;
@@ -1644,8 +1664,8 @@
       }
       case 'hitm': {
         const h = $('#hitm'); h.className = m.kill ? 'kill' : m.bl ? 'bl' : m.head ? 'head' : '';
-        if (m.bl && !m.kill) { metal(0, 0.06, 3000, 1800, 0.12, 6); break; } h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => h.style.opacity = 0, 160);
-        (m.head ? SFX.head : SFX.hit)();
+        if (m.bl && !m.kill) { toca('rebote', 0.25, () => metal(0, 0.06, 3000, 1800, 0.12, 6)); break; } h.style.opacity = 1; clearTimeout(h._t); h._t = setTimeout(() => h.style.opacity = 0, 160);
+        (m.head ? SFX.head : SFX.hit)(); pegueSnd(m);
         break;
       }
     }
@@ -1857,7 +1877,7 @@
   function ponerArma(w) {
     if (yo.gra) { if (graVuela()) return; guardarGra(); }
     if (!yo.alive || yo.w === w || (w !== yo.prim && w !== 'pistola' && !(w === 'cuchillo' && esCamp()))) return;
-    yo.w = w; yo.reloadT = 0; yo.nextFire = Math.max(yo.nextFire, performance.now() + 280); yo.cambioT = 0.28;
+    yo.w = w; yo.reloadT = 0; yo.nextFire = Math.max(yo.nextFire, performance.now() + 280); yo.cambioT = 0.28; toca('cambio', 0.5);
     if (yo.ammo[w] == null) yo.ammo[w] = A[w].mag;
     armaHUD();
   }
@@ -2579,7 +2599,7 @@
     if (f && f.tipo === 'escapar' && campC[5] === 0) {
       derrumbeT -= dt;
       if (derrumbeT <= 0) {
-        derrumbeT = 2 + Math.random() * 3; yo.temblor = Math.max(yo.temblor || 0, 0.18); boomSnd(0.25);
+        derrumbeT = 2 + Math.random() * 3; yo.temblor = Math.max(yo.temblor || 0, 0.18); boomSnd(0.25); toca('piedras', 0.6, null, Math.random() * 1.4 - 0.7);
         if (yo.s) for (let i = 0; i < 6; i++) { const h = new T.Mesh(polvoGeo, new T.MeshBasicMaterial({ color: '#6a6258', transparent: true })); h.position.set(yo.s.x + (Math.random() - 0.5) * 12, 7 + Math.random() * 3, yo.s.z + (Math.random() - 0.5) * 12); scene.add(h); humos.push({ o: h, t: 0, max: 1.4, s0: 2, s1: 3, op: 0.9, sube: -6 }); }
       }
     }
