@@ -1123,6 +1123,7 @@ function showRules(){
   <h3>💬 Chat y voz</h3>
   <p>Escribí <b>@nombre</b> (o elegí a alguien en “Para”) para mandarle un <b>mensaje privado</b>. Con 🎤 hablan por voz y con 📷 ponés tu cara arriba de tu kart.</p>
   <p class="muted">🎶 ${MUSIC_CREDIT}</p>
+  <p class="muted">🔊 Sonidos grabados de <a href="https://opengameart.org" target="_blank" rel="noopener">OpenGameArt</a> (CC0, uso libre): motor de carrera de <b>domasx2</b>, choque de <b>qubodup</b> y bocina de <b>GGBotNet</b>.</p>
   <p class="muted">🐾 Modelos 3D de los animales, gratis con licencia <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC-BY 3.0</a>, bajados de <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: Black caiman, Capybara, Jaguar, Pig, Fox, Capuchin y River otter por <b>Poly by Google</b>; Toco Toucan por <b>Anonymous</b>. Vehículos: Go kart, Tractor y Wagon por <b>Poly by Google</b>; Toyota Hilux 97 por <b>Muhammad Reyhan</b>; Golf cart por <b>Michael Ruddy</b>; Jeep por <b>Alex Safayan</b>; Convertible por <b>Poly by Google</b>; Boat (minimalist) por <b>Sébastien Tricheux</b>. ¡Gracias!</p>
   <button class="btn wide" onclick="closeModal()">Entendido</button></div>`);
 }
