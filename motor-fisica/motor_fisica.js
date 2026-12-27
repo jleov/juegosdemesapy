@@ -31,7 +31,7 @@ crearFisica.cuerpo = (T, sk) => {
     const pecho = ss(e2.x - .01, e2.x + .02, x) * ss(y0 - .05, y0, y) * (1 - ss(y1, y1 + .04, y)) * (1 - ss(zh, zh + .03, Math.abs(z)));
     const cola = (1 - ss(c.x - .03, c.x, x)) * ss(t.y - .14, t.y - .09, y) * (1 - ss(c.y, c.y + .04, y)) * (1 - ss(.17, .21, Math.abs(z)));
     const ingle = ss(c.x - .02, c.x + .02, x) * ss(t.y - .14, t.y - .10, y) * (1 - ss(t.y - .01, t.y + .03, y)) * (1 - ss(.05, .08, Math.abs(z)));
-    return (1 - pecho) * (1 - cola) * (1 - ingle);
+    return (0 - pecho) * (0 - cola) * (0 - ingle);
   } };
 };
 crearFisica.preparar = function (T, gl, L) {
