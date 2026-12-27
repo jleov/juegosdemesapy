@@ -7,14 +7,25 @@ const _pj = {};
 
 function lienzo(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
 
+/* ---------- carga de imágenes: de a 6 por vez y reintentando si falla la red ---------- */
+const _cola = { va: 0, l: [] };
+function traer(im, src, listo, sirve = () => true) { _cola.l.push({ im, src, listo, sirve, n: 0 }); sigueCola(); }
+function sigueCola() {
+  while (_cola.va < 6 && _cola.l.length) {
+    const t = _cola.l.shift(); if (!t.sirve()) continue; _cola.va++;
+    t.im.onload = () => { _cola.va--; const l = () => t.listo(); t.im.decode ? t.im.decode().then(l, l) : l(); sigueCola(); };
+    t.im.onerror = () => { _cola.va--; if (++t.n < 6) setTimeout(() => { _cola.l.push(t); sigueCola(); }, 500 * t.n * t.n); sigueCola(); };
+    t.im.src = t.src + (t.n ? '&r=' + t.n : '');
+  }
+}
+
 /* ---------- personajes ---------- */
 function pj(n) {
   const h = HOJAS[n]; if (!h) return null;
   let p = _pj[n];
   if (!p) {
     p = _pj[n] = { img: new Image(), ok: false };
-    p.img.onload = () => { const l = () => { p.ok = true; if (ARTE.alCargar) ARTE.alCargar(n); }; p.img.decode ? p.img.decode().then(l, l) : l(); };
-    p.img.src = 'personajes/' + n + '.webp?v=' + h.v;
+    traer(p.img, 'personajes/' + n + '.webp?v=' + h.v, () => { p.ok = true; if (ARTE.alCargar) ARTE.alCargar(n); });
   }
   return p.ok ? p : null;
 }
@@ -41,7 +52,7 @@ function escena(n) {                                 // pide la imagen; devuelve
   const f = ESCENAS[n]; if (!f) return null; let e = _es[n];
   if (!e) {
     e = _es[n] = { ok: false, img: new Image(), luz: f[4] ? new Image() : null }; let faltan = f[4] ? 2 : 1;
-    for (const [im, q] of [[e.img, ''], [e.luz, '_n']]) if (im) { im.onload = () => { const l = () => { if (!--faltan) e.ok = true; }; im.decode ? im.decode().then(l, l) : l(); }; im.src = 'escenas/' + n + q + '.webp?v=' + ESCENAS.v; }
+    const mia = e; for (const [im, q] of [[e.img, ''], [e.luz, '_n']]) if (im) traer(im, 'escenas/' + n + q + '.webp?v=' + ESCENAS.v, () => { if (!--faltan) mia.ok = true; }, () => _es[n] === mia);
   }
   return e.ok ? e : null;
 }
