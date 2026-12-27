@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Motor de física · Tiro Guasu</title><meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;font:14px/1.4 system-ui,sans-serif;background:#1c2126;color:#e8ecef;overflow:hidden}
+#ve{flex:1;position:relative;min-width:0;cursor:crosshair}#ve canvas{display:block;position:absolute;inset:0}
+#pa{width:272px;padding:12px;overflow:auto;background:#22282e;border-left:1px solid #343c44}
+h2{font-size:14px;margin:14px 0 6px}h2:first-child{margin-top:0}p{margin:4px 0;color:#aeb8c0}
+button,select{font:inherit;color:#e8ecef;background:#333c45;border:1px solid #46515b;border-radius:6px;padding:6px 9px;cursor:pointer}button:hover{background:#3f4a55}button.s{background:#ffb13b;border-color:#ffb13b;color:#1c2126}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffb13b;outline-offset:1px}select{width:100%}
+.f{display:flex;flex-wrap:wrap;gap:6px}.z{display:flex;gap:6px;margin-bottom:6px}.z button:first-child{flex:1;text-align:left}
+label{display:block;margin:9px 0 0}label span{float:right;color:#aeb8c0;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#ffb13b;margin:3px 0 0}.c{display:flex;gap:7px;align-items:center}.c input{accent-color:#ffb13b}
+#av{position:absolute;left:12px;right:12px;top:12px;padding:8px 11px;border-radius:6px;background:#1c2126d9;pointer-events:none}#mo{position:absolute;left:12px;right:12px;bottom:12px}
+@media(max-width:560px){body{flex-direction:column}#pa{width:auto;height:48%;border-left:0;border-top:1px solid #343c44}}
+</style>
+<script src="/tiro/three.min.js"></script><script src="/tiro/GLTFLoader.js?v=128"></script><script src="/tiro/SkeletonUtils.js?v=128"></script><script src="/tiro/salto.js?v=64"></script><script src="/motor-fisica/motor_fisica.js?v=1"></script>
+</head><body>
+<div id="ve"><div id="av" role="status">Cargando personajes…</div><div id="mo" class="f"></div></div>
+<div id="pa"><h2>Personaje</h2><select id="pe" aria-label="Personaje"></select><h2>Partes que se mueven</h2><div id="li"></div><div id="aj"></div><h2>Guardar</h2><p>Se guarda solo en este navegador. Para mostrárselo a otra persona, mandale el enlace.</p><div class="f"><button id="co">Copiar enlace</button><button id="bo">Borrar todo</button></div></div>
+<script>
+const CEL=matchMedia('(pointer:coarse)').matches,T=THREE,$=s=>document.querySelector(s),ld=u=>new Promise((a,b)=>new T.GLTFLoader().load(u,a,null,b));
+const PERS={bombero:'Bombero',comando:'Agente táctico',ninja:'Ninja',callejera:'Callejera',tiradora:'Tiradora'},GL={};
+const NOM={Head:'Cabeza',NeckTwist01:'Cuello',NeckTwist02:'Cuello',Spine02:'Torso',Spine01:'Torso',Waist:'Panza',Hip:'Cadera',Pelvis:'Cadera',Clavicle:'Hombro',Upperarm:'Brazo',UpperarmTwist01:'Brazo',UpperarmTwist02:'Brazo',Forearm:'Antebrazo',ForearmTwist01:'Antebrazo',ForearmTwist02:'Antebrazo',Hand:'Mano',Thigh:'Muslo',ThighTwist01:'Muslo',ThighTwist02:'Muslo',Calf:'Pantorrilla',CalfTwist01:'Pantorrilla',CalfTwist02:'Pantorrilla',Foot:'Pie',ToeBase:'Pie'};
+let Z={},per='bombero',sel=-1,mover=false,esp=true,ver=true,corre=false,solo=true,lento=false,pausa=false,tp,ren,esc,cam,gy=.7,gx=.08,dist=3.3,alto=.95,py=0,pv=0,sue=true,cta=.6,AR;
+// los ajustes que llegan de afuera se revisan: solo números en rango y nombres de hueso conocidos
+const nu=(x,a,b,d)=>Number.isFinite(+x)?Math.max(a,Math.min(b,+x)):d;
+const nombre=(h,c)=>(NOM[h.replace(/^[LR]_/,'')]||'Parte')+(/Spine|Waist|Hip|Pelvis/.test(h)&&c[0]<-.05&&c[1]>.5?' (atrás)':'');
+function limpia(o){const R={};for(const k in PERS){if(!o||!Array.isArray(o[k]))continue;R[k]=o[k].slice(0,12).filter(z=>z&&Array.isArray(z.centro)&&typeof z.hueso==='string'&&NOM[z.hueso.replace(/^[LR]_/,'')]).map(z=>{const centro=[0,1,2].map(i=>nu(z.centro[i],-1,1.2,0));return{titulo:nombre(z.hueso,centro),centro,hueso:z.hueso,radio:nu(z.radio,.03,.24,.1),b:nu(z.b,0,100,50),r:nu(z.r,0,100,55),m:nu(z.m,0,100,40),lado:!!z.lado,par:!!z.par}})}return R}
+let deEnlace=false;
+const enlace=()=>{const o={};for(const k in Z)if(Z[k].length)o[k]=Z[k].map(({centro,hueso,radio,b,r,m,lado,par})=>({centro,hueso,radio,b,r,m,lado,par}));return Object.keys(o).length?location.href.split('#')[0]+'#a='+btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):''};
+try{Z=limpia(JSON.parse(localStorage.getItem('panel_fisica')||'{}'))}catch(e){}
+try{const h=/#a=([\w-]+)/.exec(location.hash);if(h){const n=limpia(JSON.parse(atob(h[1].replace(/-/g,'+').replace(/_/g,'/'))));if(Object.keys(n).length){Object.assign(Z,n);deEnlace=true;per=Object.keys(n)[0]}}}catch(e){}
+const lista=()=>Z[per]=Z[per]||[],guarda=()=>{try{localStorage.setItem('panel_fisica',JSON.stringify(Z))}catch(e){}};
+let avT;const avisa=(t,s=4)=>{$('#av').textContent=t;$('#av').hidden=false;clearTimeout(avT);if(s)avT=setTimeout(guia,s*1000)};
+const guia=()=>{$('#av').textContent=mover?'Tocá el lugar nuevo para esta parte.':'Tocá el cuerpo para agregar una parte blanda. Arrastrá para girar, rueda para acercar.'};
+// perillas 0-100 <-> números del resorte
+const blando=b=>({rigidez:900*Math.pow(.09,b/100)}),frena=(k,r)=>2*Math.sqrt(k)*(.75-.65*r/100);
+function numeros(z){z.rigidez=+blando(z.b).rigidez.toFixed(1);z.freno=+frena(z.rigidez,z.r).toFixed(2);z.tope=+(z.m/100*.06).toFixed(4);z.fuerza=.9;return z}
+function zonas(){const L=[];lista().forEach((z,i)=>{numeros(z);L.push({...z,nombre:i+'a'});if(z.par)L.push({...z,nombre:i+'b',centro:[z.centro[0],z.centro[1],-z.centro[2]],hueso:z.hueso.replace(/^[LR]_/,q=>q==='L_'?'R_':'L_')})});return L}
+function prep(g){g.scene.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;o.castShadow=true;for(const m of[].concat(o.material)){if(m.userData.ok)continue;m.userData.ok=1;m.color.convertLinearToSRGB();if(m.map){m.map.encoding=T.LinearEncoding;m.map.anisotropy=4;m.needsUpdate=true}m.metalness=0;m.roughness=.8}});return g}
+function arma(){
+  const t=tp?tp.mix.time:.3;if(tp)esc.remove(tp.g);const m=T.SkeletonUtils.clone(GL[per].scene),g=new T.Group();m.scale.setScalar(.82);
+  const L=zonas();crearFisica.preparar(T,{scene:m},L);
+  const ma=[];m.traverse(o=>{if(o.isSkinnedMesh)ma.push(o)});
+  // brillo naranja sobre lo que se mueve
+  for(const o of ma){const n=o.skeleton.bones.length-L.length,I=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,c=new Float32Array(I.count*3);for(let i=0;i<I.count;i++)for(let k=0;k<4;k++){const b=I.array[i*4+k]-n;if(b<0||!L.length)continue;const w=W.array[i*4+k],q=parseInt(L[b].nombre)===sel?1:.45;c[i*3]+=w*q;c[i*3+1]+=w*q*.42}
+    const ge=o.geometry.clone();ge.setAttribute('color',new T.BufferAttribute(c,3));const s=new T.SkinnedMesh(ge,new T.MeshBasicMaterial({vertexColors:true,skinning:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:T.DoubleSide}));s.frustumCulled=false;s.userData.luz=1;s.visible=ver;o.parent.add(s);s.position.copy(o.position);s.quaternion.copy(o.quaternion);s.scale.copy(o.scale);s.updateMatrixWorld(true);s.bind(o.skeleton,o.bindMatrix)}
+  const n=m.getObjectByName('Rifle');if(n&&AR){const a=AR.clone();a.position.set(0,0,0);a.quaternion.identity();a.scale.set(1,1,1);n.add(a)}
+  g.add(m);esc.add(g);const mix=new T.AnimationMixer(m);tp={g,m,ma,mix,sal:crearSalto(T,m),fis:crearFisica(T,m)};anima(t)
+}
+function anima(t){const c=GL[per].animations.find(a=>a.name===(corre?'Run_Gun_Rifle':'Idle_Shoot_Rifle'));tp.mix.stopAllAction();tp.mix.clipAction(c).play();tp.mix.setTime(t%c.duration)}
+let pend=false;function rehace(){guarda();if(location.hash)history.replaceState(null,'',location.pathname);if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;arma()})}
+function cuadro(dt){
+  if(solo&&sue){cta-=dt;if(cta<=0){cta=1.1;salta()}}
+  if(!sue){pv-=21*dt;py+=pv*dt;if(py<=0){py=0;pv=0;sue=true}}tp.g.position.y=py;
+  tp.sal.antes();tp.mix.update(dt);tp.g.updateMatrixWorld(true);tp.sal.paso(dt,{y:py,piso:0,vel:corre?6.4:0,vivo:true});tp.g.updateMatrixWorld(true);tp.sal.pelo(dt);tp.fis.paso(dt)
+}
+const salta=()=>{if(sue){pv=8.2;sue=false}};
+function toque(ev){
+  const r=ren.domElement.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera(new T.Vector2((ev.clientX-r.left)/r.width*2-1,1-(ev.clientY-r.top)/r.height*2),cam);
+  const h=rc.intersectObjects(tp.ma)[0];if(!h){avisa('Ahí no hay cuerpo. Tocá sobre el personaje.');return}
+  const o=h.object,ge=o.geometry,P=ge.attributes.position,I=ge.attributes.skinIndex,W=ge.attributes.skinWeight,f=[h.face.a,h.face.b,h.face.c],pos=f.map(i=>new T.Vector3().fromBufferAttribute(P,i)),sk=f.map(i=>o.boneTransform(i,new T.Vector3())),bar=new T.Triangle(...sk).getBarycoord(o.worldToLocal(h.point.clone()),new T.Vector3())||new T.Vector3(1/3,1/3,1/3),p=new T.Vector3();
+  pos.forEach((v,i)=>p.addScaledVector(v,bar.getComponent(i)));
+  const cu=crearFisica.cuerpo(T,o.skeleton);if(cu.deja(p.x,p.y,p.z)<.5){avisa('El pecho, la cola y la ingle quedan firmes en este panel. Probá con panza, brazos, piernas, cara o mochila.',5);return}
+  const su={};f.forEach((i,k)=>{for(let c=0;c<4;c++){let b=o.skeleton.bones[I.array[i*4+c]];while(b.userData.fisica)b=b.parent;su[b.name]=(su[b.name]||0)+W.array[i*4+c]*bar.getComponent(k)}});
+  let hu=Object.entries(su).sort((a,b)=>b[1]-a[1])[0][0];if(/Thumb|Index|Mid|Ring|Pinky/.test(hu))hu=hu[0]+'_Hand';if(/^Pelo/.test(hu)){avisa('El pelo ya tiene su propio movimiento.');return}
+  const nn=new T.Triangle(...pos).getNormal(new T.Vector3()),tor=/Spine|Waist|Hip|Pelvis/.test(hu),lado=Math.abs(p.z)>(tor?.09:.045),z0=mover&&lista()[sel],ra=z0?z0.radio:/Upperarm|Forearm|Calf|Head|Neck/.test(hu)?.075:/Hand|Foot|Toe/.test(hu)?.05:.13;
+  p.addScaledVector(nn,-ra*.25);if(tor&&!lado)p.z=0;const ce=p.toArray().map(x=>+x.toFixed(4)),base=hu.replace(/^[LR]_/,''),t=(NOM[base]||'Parte')+(/Spine|Waist|Hip|Pelvis/.test(base)&&p.x<-.05&&p.y>.5?' (atrás)':'');
+  if(z0){Object.assign(z0,{centro:ce,hueso:hu,titulo:t,par:z0.par&&lado,lado});mover=false}else{lista().push({titulo:t,centro:ce,hueso:hu,radio:ra,b:50,r:55,m:/Waist|Hip|Pelvis|Spine/.test(hu)?55:28,lado,par:lado});sel=lista().length-1}
+  avisa(z0?'Listo, cambiaste de lugar: '+t+'.':'Agregaste: '+t+'. Ajustá el movimiento con las perillas.');rehace();pinta()
+}
+function pinta(){
+  $('#li').innerHTML=lista().length?lista().map((z,i)=>`<div class="z"><button data-s="${i}" class="${i===sel?'s':''}">${z.titulo}${z.par?' × 2':''}</button><button data-x="${i}" aria-label="Quitar ${z.titulo}">Quitar</button></div>`).join(''):'<p>Todavía ninguna. Tocá al personaje donde quieras que se mueva.</p>';
+  const z=lista()[sel],R=(k,t,a,b,v)=>`<label>${t}<span>${v}</span><input type="range" data-k="${k}" min="${a}" max="${b}" value="${v}"></label>`;
+  $('#aj').innerHTML=z?`<h2>Ajustar: ${z.titulo}</h2>`+R('t','Tamaño de la zona',3,24,Math.round(z.radio*100))+R('b','Qué tan blanda',0,100,z.b)+R('r','Cuánto rebota',0,100,z.r)+R('m','Cuánto se mueve',0,100,z.m)+(z.lado?`<label class="c"><input type="checkbox" data-c="par" ${z.par?'checked':''}>Igual del otro lado</label>`:'')+`<div class="f" style="margin-top:10px"><button data-a="golpe">Dar un empujón</button><button data-a="mover" class="${mover?'s':''}">Mover de lugar</button></div>`:'';
+  $('#mo').innerHTML=[['saltar','Saltar',0],['solo','Saltar solo',solo],['corre','Correr',corre],['lento','Cámara lenta',lento],['pausa','Pausa',pausa],['ver','Marcar zonas',ver]].map(b=>`<button data-a="${b[0]}" class="${b[2]?'s':''}" ${b[0]==='saltar'?'':`aria-pressed="${!!b[2]}"`}>${b[1]}</button>`).join('')
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.s!==undefined){sel=+d.s;mover=false;rehace()}else if(d.x!==undefined){lista().splice(+d.x,1);sel=Math.min(sel,lista().length-1);mover=false;rehace()}
+  else if(d.a==='saltar'){pausa=false;salta()}else if(d.a==='solo')solo=!solo;else if(d.a==='corre'){corre=!corre;anima(0)}else if(d.a==='lento')lento=!lento;else if(d.a==='pausa')pausa=!pausa;else if(d.a==='ver'){ver=!ver;tp.m.traverse(o=>{if(o.userData.luz)o.visible=ver})}
+  else if(d.a==='mover'){mover=!mover}else if(d.a==='golpe'){pausa=false;for(const h of tp.fis.zonas)if(parseInt(h.d.nombre)===sel)h.v.add(new T.Vector3(.3,-1,.2).multiplyScalar(h.d.tope*1.75*Math.sqrt(h.d.rigidez)*1.4))}
+  else if(b.id==='co'){const u=enlace();if(!u){avisa('Todavía no hay partes para compartir.');return}(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>avisa('Enlace copiado. Lleva los ajustes de todos los personajes.'),()=>prompt('Copiá este enlace:',u));return}
+  else if(b.id==='bo'){if(!lista().length)return;if(b.dataset.ya){Z[per]=[];sel=-1;rehace();delete b.dataset.ya;b.textContent='Borrar todo'}else{b.dataset.ya=1;b.textContent='¿Seguro? Tocá otra vez';setTimeout(()=>{delete b.dataset.ya;b.textContent='Borrar todo'},3000);return}}
+  if(!mover||d.a==='mover')guia();pinta()});
+$('#aj').addEventListener('input',e=>{const z=lista()[sel],i=e.target;if(!z)return;if(i.dataset.c)z.par=i.checked;else{const v=+i.value,k=i.dataset.k;if(k==='t')z.radio=v/100;else z[k]=v;i.previousElementSibling.textContent=v}
+  if(i.dataset.k&&i.dataset.k!=='t'){numeros(z);for(const h of tp.fis.zonas)if(parseInt(h.d.nombre)===sel)Object.assign(h.d,{rigidez:z.rigidez,freno:z.freno,tope:z.tope});guarda()}else{rehace();if(i.dataset.c)pinta()}});
+$('#pe').innerHTML=Object.keys(PERS).map(k=>`<option value="${k}">${PERS[k]}</option>`).join('');$('#pe').onchange=async e=>{const k=e.target.value;if(!GL[k]){avisa('Cargando '+PERS[k]+'…',0);await carga(k)}per=k;e.target.value=k;sel=lista().length?0:-1;mover=false;arma();pinta();guia()};
+async function carga(k){const g=prep(await ld('/tiro/modelos/'+k+(k==='comando'&&CEL?'_movil':'')+'.glb?v=64'));crearSalto.pelo(T,g,k);GL[k]=g}
+async function ini(){
+  AR=prep(await ld('/tiro/modelos/armas_nuevas'+(CEL?'_movil':'')+'.glb?v=64')).scene.getObjectByName('arma_Rifle');await carga(per);
+  ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.shadowMap.enabled=true;$('#ve').prepend(ren.domElement);
+  esc=new T.Scene();esc.background=new T.Color('#8fa3b0');esc.add(new T.HemisphereLight(0xe8f0ff,0x6a5532,.8));const s=new T.DirectionalLight(0xfff4e0,.75);s.position.set(3,6,4);s.castShadow=true;s.shadow.mapSize.set(2048,2048);esc.add(s);
+  const p=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:'#7d7566',roughness:1}));p.rotation.x=-Math.PI/2;p.receiveShadow=true;esc.add(p);const gr=new T.GridHelper(40,40,0x5f584c,0x6d6658);gr.position.y=.002;esc.add(gr);cam=new T.PerspectiveCamera(38,1,.05,60);
+  const tam=()=>{const r=$('#ve').getBoundingClientRect();ren.setSize(r.width,r.height);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()};new ResizeObserver(tam).observe($('#ve'));tam();
+  let a=null,mv=0;const c=ren.domElement;c.style.touchAction='none';c.onpointerdown=e=>{a=[e.clientX,e.clientY];mv=0;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!a)return;const x=e.clientX-a[0],y=e.clientY-a[1];mv+=Math.abs(x)+Math.abs(y);if(mv<6)return;gy-=x*.008;gx=Math.max(-.4,Math.min(1.2,gx+y*.006));a=[e.clientX,e.clientY]};c.onpointerup=e=>{if(a&&mv<6)toque(e);a=null};c.onpointercancel=()=>a=null;
+  c.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(1,Math.min(6,dist*(1+e.deltaY*.001)))},{passive:false});
+  if(cam.aspect<.75)dist=4.6;$('#pe').value=per;sel=lista().length?0:-1;arma();pinta();if(deEnlace)avisa('Estos ajustes vienen del enlace. Se guardan acá recién cuando cambies algo.',7);else guia();let u=performance.now();(function lp(n){requestAnimationFrame(lp);const dt=Math.max(0,Math.min(.05,(n-u)/1000))*(lento?.25:1);u=n;if(!pausa)cuadro(dt);dibuja()})(u);window.LISTO=1
+}
+function dibuja(){const y=alto+py*.35;cam.position.set(dist*Math.sin(gy)*Math.cos(gx),y+dist*Math.sin(gx),dist*Math.cos(gy)*Math.cos(gx));cam.lookAt(0,y,0);ren.render(esc,cam)}
+ini().catch(e=>{avisa('No se pudo cargar: '+e.message,0);console.error(e)});
+</script></body></html>
