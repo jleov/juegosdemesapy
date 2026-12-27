@@ -13,7 +13,7 @@
     dificil: { react: 0.22, err: 0.032, turn: 9, sense: 80 },
   };
   const COLS = 10;
-  const SKINS = ['soldado', 'albirrojo', 'enemigo', 'hazmat', 'tiradora'];   // personajes 3D (juego.js)   // cantidad de colores de camiseta (todos contra todos)
+  const SKINS = ['tiradora', 'ninja', 'callejera', 'comando', 'bombero'];   // personajes 3D (juego.js)   // cantidad de colores de camiseta (todos contra todos)
   const CAIDO_MS = 30000, LEVANTA_S = 4;   // caído: 30 s para que lo levanten; levantar lleva 4 s
   const genId = () => Math.random().toString(36).slice(2, 10);
   const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
@@ -85,7 +85,7 @@
     }
     addPlayer({ name, avatar, skin }) {
       if (this.players.size >= this.settings.max) return null;
-      const p = this.nuevo({ token: genId() + genId(), name: clean(name, 16) || 'Jugador', avatar: clean(avatar, 8) || '😎', bot: false, connected: true, skin: SKINS.includes(skin) ? skin : 'soldado' });
+      const p = this.nuevo({ token: genId() + genId(), name: clean(name, 16) || 'Jugador', avatar: clean(avatar, 8) || '😎', bot: false, connected: true, skin: this.skinDe(skin) });
       this.players.set(p.id, p); this.order.push(p.id);
       if (!this.hostId) this.hostId = p.id;
       this.sys(`${p.avatar} ${p.name} entró a la sala`);
@@ -93,13 +93,20 @@
       if (this.phase === 'play') this.respawn(p);
       return p;
     }
+    // los bots de cada sala usan 3 personajes al azar (para no bajar todos los modelos)
+    skinBot() {
+      if (!this.botX) this.botX = SKINS.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      return this.botX[(Math.random() * this.botX.length) | 0];
+    }
+    // si no se sabe qué eligió, uno que ya esté en la sala
+    skinDe(k) { if (SKINS.includes(k)) return k; const q = this.players.values().next().value; return q ? q.skin : 'tiradora'; }
     addBot(pid) {
       if (pid && pid !== this.hostId) return;
       if (this.players.size >= this.settings.max) return;
       const used = new Set([...this.players.values()].map(p => p.name));
       const n = BOT_N.find(x => !used.has(x)) || 'Bot ' + (this.players.size + 1);
       const prim = ['fusil', 'fusil', 'escopeta', 'franco', 'subfusil'][(Math.random() * 5) | 0];
-      const p = this.nuevo({ name: n, avatar: '🤖', bot: { lookT: 0, seen: 0, strafe: 1, strafeT: 0, nextFire: 0, ammo: A[prim].mag, relT: 0, goal: null, goalT: 0, err: [0, 0], errT: 0, stuck: 0 }, connected: true, prim, w: prim, skin: SKINS[(Math.random() * SKINS.length) | 0] });
+      const p = this.nuevo({ name: n, avatar: '🤖', bot: { lookT: 0, seen: 0, strafe: 1, strafeT: 0, nextFire: 0, ammo: A[prim].mag, relT: 0, goal: null, goalT: 0, err: [0, 0], errT: 0, stuck: 0 }, connected: true, prim, w: prim, skin: this.skinBot() });
       this.players.set(p.id, p); this.order.push(p.id);
       this.broadcastState();
       if (this.phase === 'play') this.respawn(p);
@@ -151,7 +158,7 @@
     }
     restaurar(g) {
       Object.assign(this.settings, g.settings);
-      const crear = q => this.nuevo({ token: q.token || genId() + genId(), name: q.name, avatar: q.avatar, skin: SKINS.includes(q.skin) ? q.skin : 'soldado', prim: A[q.prim] ? q.prim : 'fusil', w: A[q.prim] ? q.prim : 'fusil', bot: false, connected: false, team: q.team === 'a' ? 'a' : 'r' });
+      const crear = q => this.nuevo({ token: q.token || genId() + genId(), name: q.name, avatar: q.avatar, skin: this.skinDe(q.skin), prim: A[q.prim] ? q.prim : 'fusil', w: A[q.prim] ? q.prim : 'fusil', bot: false, connected: false, team: q.team === 'a' ? 'a' : 'r' });
       let host = null;
       for (const q of g.players) {
         if (q.bot) { this.addBot(null); const b = this.players.get(this.order[this.order.length - 1]); if (b) Object.assign(b, { name: q.name, prim: A[q.prim] ? q.prim : b.prim, w: A[q.prim] ? q.prim : b.prim, team: q.team === 'a' ? 'a' : 'r' }); continue; }

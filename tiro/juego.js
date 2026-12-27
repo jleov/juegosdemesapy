@@ -418,7 +418,7 @@
   }
   function remoto(p) {
     const S = C.S(); let r = remotos.get(p.id);
-    const key = (S.settings.mode === 'equipos' ? p.team : 'c' + p.col) + p.name + (modelosListos ? 'M' + (p.skin || '') : 'B');
+    const key = (S.settings.mode === 'equipos' ? p.team : 'c' + p.col) + p.name + (modelosListos ? 'M' + (p.skin || '') + (EXTRA.includes(p.skin) && !GLB[p.skin] ? '?' : '') : 'B');
     if (r && r.key !== key) { scene.remove(r.g); r = null; }
     if (!r) {
       r = { g: muneco(p, S.settings.mode), key, buf: [], alive: false, hp: 100, w: 0, crouch: false, prot: false, caida: 0, team: p.team, cur: null, paso: 0 };
@@ -432,15 +432,17 @@
   // Modelos "Toon Shooter Game Kit" de Quaternius (licencia CC0, uso libre): modelos/*.glb.
   // Cada personaje trae todas las armas en la mano derecha; se muestra solo la que usa.
   // Si no cargan (sin internet para el cargador), quedan los muñecos de cajas.
-  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', hazmat: 'modelos/hazmat.glb', tiradora: 'modelos/tiradora.glb' };
+  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', armas: 'modelos/armas.glb' };   // soldado: pistola, cuchillo y bazuca; enemigo: mercenarios
+  // personajes propios (no son de Quaternius): se bajan solo cuando alguien los usa en la sala
+  const EXTRA = ['tiradora', 'ninja', 'callejera', 'comando', 'bombero'];
   const PERSONAJES = {
     soldado:   { base: 'soldado' },
-    albirrojo: { base: 'soldado', pintar: { Character_Main: '#c8241a', Pants: '#e8e8e8' } },
     enemigo:   { base: 'enemigo' },
-    hazmat:    { base: 'hazmat' },
-    tiradora:  { base: 'tiradora', paso: 3.95 },   // personaje propio (no es de Quaternius)
+    tiradora:  { base: 'tiradora' }, ninja: { base: 'ninja' }, callejera: { base: 'callejera' }, comando: { base: 'comando' }, bombero: { base: 'bombero' },
   };
-  const MAIN = { soldado: 'Character_Main', enemigo: 'Enemy_Red', hazmat: 'Hazmat_Main', tiradora: 'Ropa_Equipo' };
+  const MAIN = { soldado: 'Character_Main', enemigo: 'Enemy_Red' };
+  for (const k of EXTRA) MAIN[k] = 'Ropa_Equipo';
+  const PASO = { tiradora: 3.9, ninja: 3.9, callejera: 3.85, comando: 3.5, bombero: 2.65 };   // cuánto avanza cada uno por segundo al correr (para que no patine)
   const ARMA_NODO = { fusil: 'AK', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'Pistol', cuchillo: 'Knife_1' };
   const NODOS_ARMA = ['AK', 'SMG', 'Shotgun', 'Sniper', 'Sniper_2', 'Pistol', 'Revolver', 'Revolver_Small', 'GrenadeLauncher', 'ShortCannon', 'RocketLauncher', 'Shovel', 'Knife_1', 'Knife_2'];
   const GLB = {}; let modelosListos = false, cargando = null;
@@ -452,7 +454,7 @@
       L.load(u, g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
-        if (GLB.tiradora) { try { armasTiradora(); } catch (e) { console.warn('armas de la tiradora', e); } }
+        if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
         if (modelosListos) { try { armasVM(); } catch (e) { console.warn('armas 3D', e); } rehacer(); }
         return modelosListos;
       });
@@ -468,15 +470,52 @@
       for (const m of [].concat(o.material)) { if (vistos.has(m)) continue; vistos.add(m); if (m.color) m.color.convertLinearToSRGB(); if (m.map) { m.map.encoding = T.LinearEncoding; m.needsUpdate = true; } m.metalness = 0; m.roughness = 0.8; }
     });
   }
-  // la tiradora trae un solo rifle: las demás armas se copian de la mano del soldado, apuntando igual que en la pose de disparo
-  function armasTiradora() {
-    const pose = gl => { const m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m); mix.clipAction(gl.animations.find(a => /(^|\|)Idle_Shoot$/.test(a.name))).play(); mix.update(0); m.updateMatrixWorld(true); return m; };
-    const rifle = GLB.tiradora.scene.getObjectByName('Rifle'), mano = GLB.tiradora.scene.getObjectByName('R_Hand');
-    rifle.name = 'AK';
+  // baja un personaje propio (y sus armas, una sola vez); mientras tanto se ve al soldado
+  const cargaX = {};
+  const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
+  function cargarExtra(k) {
+    if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb'), J.cargarModelos()]).then(([g]) => {
+      if (!g) { delete cargaX[k]; return; }
+      try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
+      GLB[k] = g;
+      if (activo && C && C.S()) J.estado(C.S());
+    });
+  }
+  J.precargar = L => { for (const p of L) if (EXTRA.includes(p.skin) && !GLB[p.skin]) cargarExtra(p.skin); };
+  // un arma del paquete nuevo, con el caño hacia `dir` (1: +z, -1: -z), de `largo` metros y centrada
+  function armaNueva(nodo, largo, dir) {
+    const o = GLB.armas.scene.getObjectByName('arma_' + nodo); if (!o) return null;
+    const m = o.clone(); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
+    const h = new T.Group(); h.add(m); h.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(h), c = b.getCenter(new T.Vector3()); m.position.copy(c).negate();
+    const g = new T.Group(); g.add(h); h.scale.setScalar(largo / (b.max.z - b.min.z)); if (dir < 0) h.rotation.y = Math.PI;
+    g.updateMatrixWorld(true); return g;
+  }
+  // los mercenarios: se cambia cada arma vieja por la nueva, en el mismo lugar de la mano
+  function armasMerc() {
+    const gl = GLB.enemigo, m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m);
+    mix.clipAction(gl.animations.find(a => /(^|\|)Idle_Shoot$/.test(a.name))).play(); mix.update(0); m.updateMatrixWorld(true);
+    for (const n of ['AK', 'SMG', 'Shotgun', 'Sniper']) {
+      const src = m.getObjectByName(n), viejo = gl.scene.getObjectByName(n); if (!src || !viejo) continue;
+      const b = new T.Box3().setFromObject(src), c = b.getCenter(new T.Vector3()), g = armaNueva(n, (b.max.z - b.min.z) * 0.9, 1); if (!g) continue;
+      new T.Matrix4().copy(src.parent.matrixWorld).invert().multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z)).decompose(g.position, g.quaternion, g.scale);
+      g.name = n; const pa = viejo.parent; pa.remove(viejo); pa.add(g);
+    }
+  }
+  // cuelga las armas en los lugares que trae el personaje; la pistola y el cuchillo se copian de la mano del soldado
+  function armasExtra(g, ar) {
+    for (const a of ['Rifle', 'SMG', 'Shotgun', 'Sniper']) {
+      const nodo = g.scene.getObjectByName(a), malla = ar && ar.scene.getObjectByName('arma_' + a);
+      if (nodo && malla) nodo.add(malla.clone());
+    }
+    // el fusil de los jugadores es el rifle de asalto (el AK queda para los mercenarios)
+    const ak = g.scene.getObjectByName('AK'), rf = g.scene.getObjectByName('Rifle'); if (ak && rf) { ak.parent.remove(ak); rf.name = 'AK'; }
     if (!GLB.soldado) return;
-    const s = pose(GLB.soldado), t = pose(GLB.tiradora), manoT = t.getObjectByName('R_Hand');
-    const agarre = new T.Vector3().setFromMatrixPosition(t.getObjectByName('R_Mid1').matrixWorld), chica = new T.Matrix4().makeScale(0.62, 0.62, 0.62);   // en el puño; las del soldado son muy grandes para ella
-    for (const n of ['SMG', 'Shotgun', 'Sniper', 'Pistol', 'Knife_1']) {
+    const pose = (gl, re) => { const m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m); mix.clipAction(gl.animations.find(a => re.test(a.name))).play(); mix.update(0); m.updateMatrixWorld(true); return m; };
+    const s = pose(GLB.soldado, /(^|\|)Idle_Shoot$/), t = pose(g, /^Idle_Shoot_SMG$/), manoT = t.getObjectByName('R_Hand'), mano = g.scene.getObjectByName('R_Hand');
+    const agarre = new T.Vector3().setFromMatrixPosition(t.getObjectByName('R_Mid1').matrixWorld), chica = new T.Matrix4().makeScale(0.62, 0.62, 0.62);   // en el puño; las del soldado son muy grandes
+    for (const n of ['Pistol', 'Knife_1']) {
       const src = s.getObjectByName(n); if (!src) continue;
       const w = src.matrixWorld.clone().multiply(chica); w.setPosition(agarre);
       const o = src.clone(); new T.Matrix4().copy(manoT.matrixWorld).invert().multiply(w).decompose(o.position, o.quaternion, o.scale);
@@ -491,7 +530,9 @@
     if (activo) J.estado(C.S());
   }
   function modeloDe(p, modo) {
-    const per = PERSONAJES[p.skin] || PERSONAJES.soldado, gl = GLB[per.base] || GLB.soldado;
+    let per = PERSONAJES[p.skin] || PERSONAJES.soldado;
+    if (!GLB[per.base]) { cargarExtra(per.base); per = PERSONAJES.soldado; }
+    const gl = GLB[per.base];
     if (!gl) return null;
     const m = T.SkeletonUtils.clone(gl.scene);
     // materiales propios de este muñeco (para pintarlo y hacerlo transparente al reaparecer)
@@ -509,10 +550,13 @@
     for (const [k, re] of [['quieto', /(^|\|)Idle$/], ['corre', /(^|\|)Run_Gun$/], ['agacha', /(^|\|)Duck$/], ['muere', /(^|\|)Death$/], ['tira', /(^|\|)Idle_Shoot$/]]) {
       const c = clip(re); if (c) acc[k] = mixer.clipAction(c);
     }
+    // los personajes propios agarran cada arma distinto: una animación por arma (la pistola y el cuchillo usan la del subfusil)
+    if (EXTRA.includes(per.base)) for (const [k, n] of [['quieto', 'Idle'], ['corre', 'Run_Gun'], ['agacha', 'Duck'], ['tira', 'Idle_Shoot']])
+      for (const [nodo, suf] of [['AK', 'Rifle'], ['SMG', 'SMG'], ['Shotgun', 'Shotgun'], ['Sniper', 'Sniper'], ['Pistol', 'SMG'], ['Knife_1', 'SMG']]) { const c = gl.animations.find(a => a.name === n + '_' + suf); if (c) acc[k + '_' + nodo] = mixer.clipAction(c); }
     if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
     const nom = cartel(p.name, modo === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : '#ffffff'); nom.position.y = 2.1; g.add(nom);
     const haz = hazDeLuz(); g.add(haz);
-    g.userData = { modelo: true, paso: per.paso || 5.5, mixer, acc, armas, mats: [...mats.values()], nom, actual: null, armaVis: null, haz };
+    g.userData = { modelo: true, paso: PASO[per.base] || 5.5, mixer, acc, armas, mats: [...mats.values()], nom, actual: null, armaVis: null, haz };
     scene.add(g);
     return g;
   }
@@ -522,18 +566,19 @@
     const nodo = ARMA_NODO[W.ARMA_IDS[r.w]] || 'AK';
     if (u.armaVis !== nodo) { if (u.armas[u.armaVis]) u.armas[u.armaVis].visible = false; if (u.armas[nodo]) u.armas[nodo].visible = true; u.armaVis = nodo; }
     if (r.tiroT > 0) r.tiroT -= dt;
-    const q = !r.alive ? 'muere' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 ? 'tira' : 'quieto';
-    if (q !== u.actual) {
-      const antes = u.acc[u.actual], luego = u.acc[q];
-      if (luego) {
+    const q = !r.alive ? 'muere' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 ? 'tira' : 'quieto', qa = u.acc[q + '_' + nodo] ? q + '_' + nodo : q;
+    if (qa !== u.actual) {
+      const antes = u.acc[u.actual], luego = u.acc[qa];
+      if (luego && luego !== antes) {
         luego.reset(); luego.play();
         if (antes) antes.crossFadeTo(luego, q === 'muere' ? 0.08 : 0.18, false);
       }
-      u.actual = q;
+      u.actual = qa;
     }
     // agachado: se queda en la parte baja de la animación
-    if (q === 'agacha' && u.acc.agacha && u.acc.agacha.time >= 0.6) { u.acc.agacha.time = 0.6; u.acc.agacha.paused = true; }
-    if (q === 'corre' && u.acc.corre) u.acc.corre.timeScale = Math.max(0.6, Math.min(u.paso < 5 ? 1.8 : 1.5, vel / u.paso));
+    const an = u.acc[qa];
+    if (q === 'agacha' && an && an.time >= 0.6) { an.time = 0.6; an.paused = true; }
+    if (q === 'corre' && an) an.timeScale = Math.max(0.6, Math.min(u.paso < 5 ? 2.2 : 1.5, vel / u.paso));
     u.mixer.update(dt);
   }
   // armas 3D en primera persona: se sacan del soldado en pose de disparo para que apunten hacia adelante
@@ -560,6 +605,12 @@
       g.children.slice().forEach(ch => g.remove(ch));   // fuera el arma y las manos de cajas
       g.add(h);
       PUNTA[w] = 0.12 - LARGO[w];
+    }
+    // las armas nuevas en la mano propia
+    if (GLB.armas) for (const w of ['fusil', 'subfusil', 'escopeta', 'franco']) {
+      const n = armaNueva(w === 'fusil' ? 'Rifle' : ARMA_NODO[w], LARGO[w], -1); if (!n || !VM[w]) continue;
+      const b = new T.Box3().setFromObject(n); n.position.set(0, -b.max.y + 0.02, 0.12 - b.max.z);
+      const g = VM[w]; g.children.slice().forEach(ch => g.remove(ch)); g.add(n);
     }
     const rl = m.getObjectByName('RocketLauncher');
     if (rl) {
