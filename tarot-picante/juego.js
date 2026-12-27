@@ -1,6 +1,6 @@
 /* =====================================================================
    Tarot Picante: tarot de broma para mayores de 18.
-   Baraja española (oros, copas, espadas y bastos, del 1 al 12).
+   Baraja española (oros, copas, espadas y bastos, del 1 al 12) más 10 arcanos picantes.
    El número da los días o la cantidad, el palo el tono, y el color de la
    ropa interior y la edad agregan un comentario. Todo en broma.
    ===================================================================== */
@@ -25,7 +25,52 @@ const PALOS = {
   espadas: {n:'Espadas', tono:'sequía y cortes'},
   bastos:  {n:'Bastos',  tono:'energía y fuego'},
 };
+/* ---------- los arcanos picantes: cartas especiales que se mezclan con la baraja ----------
+   k = cuánto suben (o bajan) el termómetro de calentura */
+const ESP = [
+  {art:'la', n:'Cama', e:'🛏️', k:12, t:{
+    pasado:['La Cama recuerda todo: hubo una noche en que la hiciste chirriar tanto que pensaste en cambiarla por una de cemento.'],
+    presente:['La Cama dice que ahora mismo está demasiado ordenada. Una cama tan prolija es una cama triste, {N}.'],
+    futuro:['La Cama anuncia un fin de semana entero sin salir de ella. Comprá comida para tres días y avisá que no estás.']}},
+  {art:'las', n:'Esposas', e:'', k:14, t:{
+    pasado:['Las Esposas te recuerdan aquella vez que probaste algo nuevo… y se perdió la llavecita.'],
+    presente:['Las Esposas dicen que hoy tenés ganas de que te aten… o de atar a alguien. Las cartas no preguntan quién.'],
+    futuro:['Se vienen las Esposas de peluche: una noche en la que vas a obedecer todo lo que te pidan. Siempre con palabra de seguridad, {N}.']}},
+  {art:'el', n:'Vecino', e:'👂', k:4, t:{
+    pasado:['El Vecino lo escuchó todo. Desde aquella noche te saluda con una sonrisa rara.'],
+    presente:['El Vecino está con la oreja pegada a la pared esperando que pase algo. Por ahora se aburre, {N}.'],
+    futuro:['El Vecino anuncia que pronto vas a tener que regalarle tapones para los oídos. Y pedirle disculpas.']}},
+  {art:'la', n:'Suegra', e:'👵', k:-12, t:{
+    pasado:['La Suegra llegó sin avisar en el peor momento. Todavía dice que no vio nada… pero no te mira igual.'],
+    presente:['La Suegra está por llamar por teléfono justo ahora. No contestes, {N}, que se enfría todo.'],
+    futuro:['La Suegra viene a quedarse una semana entera. Adiós a la pasión, hola al mate de las seis de la mañana.']}},
+  {art:'el', n:'Ex', e:'📱', k:-6, t:{
+    pasado:['El Ex aparece en tu pasado con un "te extraño" a las tres de la mañana. Y vos contestaste. Las cartas lo vieron.'],
+    presente:['El Ex está mirando tus estados ahora mismo. Subí una foto linda y que sufra.'],
+    futuro:['El Ex va a volver a escribirte para "tomar un café". Las cartas avisan: es café recalentado.']}},
+  {art:'el', n:'Motel', e:'🏩', k:15, t:{
+    pasado:['El Motel guarda tu secreto: aquella vez que pidieron la pieza del espejo y no salieron en todo el turno.'],
+    presente:['El Motel te está llamando, {N}. Esa lucecita de colores en la ruta tiene tu nombre.'],
+    futuro:['El Motel anuncia una visita pronto: turno de tres horas, con jacuzzi, y nadie va a prender la tele.']}},
+  {art:'la', n:'Ducha', e:'🚿', k:10, t:{
+    pasado:['La Ducha recuerda una vez que entraron dos y salieron una hora después… con el agua ya fría.'],
+    presente:['La Ducha dice que hoy necesitás agua fría. Mucha. Ya, {N}.'],
+    futuro:['La Ducha anuncia que pronto vas a ahorrar agua: se van a bañar de a dos. Por el planeta, claro.']}},
+  {art:'el', n:'Comodín', e:'🍆🍑', k:18, t:{
+    pasado:['El Comodín revela que tu pasado es bastante más movido de lo que contás en los almuerzos familiares.'],
+    presente:['El Comodín hace lo que quiere: hoy cualquier salida puede terminar en la cama. Hasta ir a comprar pan.'],
+    futuro:['¡Salió el Comodín! Se viene la noche más loca de tu año. Las cartas no pueden decir más porque se pusieron coloradas.']}},
+  {art:'la', n:'Luna de Miel', e:'🌙', k:12, t:{
+    pasado:['La Luna de Miel te recuerda una época en que lo hacían en cada rincón de la casa. Hasta en el lavadero.'],
+    presente:['La Luna de Miel dice que estás en una etapa dulce: besos largos, manos inquietas y muy poca ropa.'],
+    futuro:['La Luna de Miel anuncia una escapada: no vas a ver el paisaje porque no van a salir de la pieza.']}},
+  {art:'el', n:'Dolor de Cabeza', e:'🤕', k:-14, t:{
+    pasado:['El Dolor de Cabeza fue tu excusa favorita: lo usaste tantas veces que ya merece una medalla.'],
+    presente:['El Dolor de Cabeza aparece justo hoy: "hoy no, mi amor". Las cartas recetan una aspirina y otra oportunidad.'],
+    futuro:['Se viene el Dolor de Cabeza: cuando todo esté listo, alguien va a decir "mejor mañana". Paciencia, {N}.']}},
+];
 function nombreCarta(num, palo){
+  if(palo === 'esp'){ const s = ESP[num - 1]; return s.art + ' ' + s.n; }
   const p = PALOS[palo].n;
   if(num === 1) return 'el As de ' + p;
   if(num === 10) return 'la Sota de ' + p;
@@ -33,7 +78,7 @@ function nombreCarta(num, palo){
   if(num === 12) return 'el Rey de ' + p;
   return 'el ' + num + ' de ' + p;
 }
-const corto = (num, palo) => nombreCarta(num, palo).replace(/^(el|la) /, '');
+const corto = (num, palo) => nombreCarta(num, palo).replace(/^(el|la|las) /, '');
 
 /* ---------- palabras que cambian con el número (1 día / 2 días) ---------- */
 const PL = {
@@ -42,7 +87,8 @@ const PL = {
   citas:['cita','citas'], platos:['plato','platos'], regalos:['regalo','regalos'], personas:['persona','personas'], mensajes:['mensaje','mensajes'],
   sueldos:['sueldo','sueldos'], cenas:['cena','cenas'], años:['año','años'], monedas:['moneda','monedas'], rondas:['ronda','rondas'],
   lamparitas:['lamparita','lamparitas'], estiramientos:['estiramiento','estiramientos'], horas:['hora','horas'], patas:['pata','patas'],
-  minutos:['minuto','minutos'], besos:['beso','besos'], vecinos:['vecino','vecinos'],
+  minutos:['minuto','minutos'], besos:['beso','besos'], vecinos:['vecino','vecinos'], orgasmos:['orgasmo','orgasmos'], suspiros:['suspiro','suspiros'],
+  abrazos:['abrazo','abrazos'], posiciones:['posición','posiciones'], juguetitos:['juguetito','juguetitos'],
 };
 
 /* ---------- los significados (del 1 al 9), por palo y por posición ---------- */
@@ -54,18 +100,27 @@ const T = {
       '{Se viene|Se vienen} {n} {noches} de pasión. Tomá vitaminas y avisá en el trabajo que vas a llegar con sueño.',
       'La copa rebalsa: {n} {veces} esta semana. No es una predicción, es un aviso para tu colchón.',
       'En {n} {días} vas a recibir {n} {besos} de esos que hacen olvidar hasta la contraseña del celular.',
+      'En {n} {días} vas a tener sexo del bueno, de ese que te deja mirando el techo y sonriendo sin motivo.',
+      'Las copas anuncian {n} {orgasmos}… o por lo menos {n} {suspiros} bien fuertes. Las cartas redondean para arriba.',
+      'En {n} {días} alguien te va a decir "¿subís a tomar un café?". Ya te aviso: no hay café.',
     ],
     presente: [
       'Ahora mismo alguien está pensando en vos de una forma que no se puede contar en el almuerzo del domingo.',
       'Tenés {n} {personas} que te {mira|miran} con ganas y vos como si nada. Las cartas te ven, {N}.',
       'Estás en tu mejor momento: {n} de cada 10 personas que te cruzan hoy se dan vuelta para mirarte.',
       'El ambiente está caliente: estos días tenés {n} {veces} más ganas que de costumbre. Se nota, {N}, se nota.',
+      'Ahora mismo tenés tantas ganas que hasta el repartidor te parece atractivo. Respirá, {N}.',
+      'Hoy tu cuerpo está en modo "acariciame": {n} {abrazos} no alcanzan, las cartas recetan algo más.',
+      'Estás en temporada alta: {n} {veces} por día pensás en lo mismo. Y no es en el trabajo.',
     ],
     pasado: [
       'Hace {n} {días} tuviste un momento de pasión que todavía te saca una sonrisa cuando te acordás.',
       'En tu pasado hay {n} {copas} de vino que {terminó|terminaron} en algo más. Las cartas no juzgan.',
       'Tu historial dice que alguna vez hiciste temblar {n} {colchones}. Leyenda viva.',
       'Hubo una vez, hace {n} {semanas}, en que dijiste "solo un beso"… y las cartas todavía se ríen.',
+      'Hace {n} {días} hiciste unos ruiditos que los vecinos todavía comentan en el grupo del edificio.',
+      'En tu pasado hubo {n} {noches} en el auto que no fueron precisamente para dormir.',
+      'Alguna vez probaste {n} {posiciones} en una sola noche. Las cartas te dan la medalla de oro en gimnasia.',
     ],
   },
   espadas: {
@@ -75,18 +130,27 @@ const T = {
       'En {n} {días} vas a estar a punto… y justo va a sonar el teléfono, llegar la suegra o cortarse la luz.',
       '{n} {veces} vas a mandar un mensaje pícaro y te van a dejar en visto. Las espadas no perdonan.',
       'Durante {n} {días} tu única relación va a ser con la almohada. Abrazala fuerte, que es fiel.',
+      'Las espadas dicen: {n} {días} de abstinencia. Tu mano va a ser tu mejor amiga, {N}.',
+      'En {n} {días} por fin vas a estar sin ropa con alguien… y te va a dar un calambre en la pierna. Clásico.',
+      'Durante {n} {días} lo único que vas a tocar es el control remoto.',
     ],
     presente: [
       'Ahora mismo estás en modo monasterio: hace tanto que no pasa nada que tu cama ya te trata de usted.',
       'Hoy tu único romance es con el control remoto: {n} {capítulos} {seguido|seguidos} de serie y a dormir.',
       'Tenés {n} {conversaciones} {abierta que no va|abiertas que no van} a ningún lado. {Cerrala|Cerralas} o animate, {N}.',
       'En este momento la persona que te gusta piensa que sos "re buena onda". Lo siento: eso es la zona de amistad.',
+      'Ahora mismo tu vida sexual tiene menos movimiento que la fila del banco un lunes.',
+      'Tu cama está tan tranquila que ya la usan de ejemplo en un retiro espiritual.',
+      'Tenés {n} {juguetitos} en el cajón y ninguno con pilas. Las espadas recomiendan ir al súper.',
     ],
     pasado: [
       'Tuviste una racha de {n} {meses} de sequía que todavía figura en el libro de los récords.',
       'En tu pasado hubo {n} {citas} {desastrosa|desastrosas}. {Incluyó|Una incluyó} mosquitos, lluvia y un "mejor otro día".',
       'Hace {n} {días} se te cortó la inspiración en el peor momento. Las cartas no dirán más, por respeto.',
       'Alguna vez dijiste "esta noche sí" y a las nueve ya estabas roncando. Pasó {n} {veces}.',
+      'En tu pasado hubo un "¿ya está?" que todavía resuena. Pasó {n} {veces}. Tranqui, le pasa a cualquiera.',
+      'Hace {n} {meses} quedaron a mitad de camino porque se cortó la luz… y con la luz se fueron las ganas.',
+      'Alguna vez fingiste {n} {veces}. Las cartas lo saben y no te juzgan: era eso o seguir hasta el amanecer.',
     ],
   },
   oros: {
@@ -95,18 +159,26 @@ const T = {
       'Se viene una cita de lujo: {n} {platos} y un postre que no figura en el menú, si me entendés.',
       'Vas a recibir {n} {regalos} de alguien que quiere bastante más que tu amistad.',
       'Las monedas brillan: en {n} {días} tu encanto te va a rendir más que tu sueldo.',
+      'En {n} {días} alguien te va a ofrecer pagar el motel. Las cartas recomiendan aceptar y pedir la pieza con jacuzzi.',
+      'Se viene alguien que te va a regalar lencería. Muy poca tela y muy buenas intenciones.',
+      'Vas a gastar {n} {sueldos} en ropa interior nueva. Las cartas dicen que vale cada guaraní.',
     ],
     presente: [
       'Ahora mismo tu atractivo vale oro: {n} {personas} {pagaría|pagarían} la cuenta solo por tu número de teléfono.',
       'Estás invirtiendo en el amor: {n} {mensajes} por día. Las cartas dicen que la ganancia viene buena.',
       'Tu billetera está flaca, pero tu encanto está en alza. Comprá ahora, {N}, que después sube.',
       'Hoy no tenés plata, pero tenés esa mirada. Con eso ya pagás la mitad de la cena.',
+      'Hoy estás en oferta 2x1: un beso y lo que venga después.',
+      'Tu cuenta del banco está en rojo y tus ganas también. Equilibrio total, {N}.',
+      'Ahora mismo tu cuerpo es tu mejor inversión: {n} de cada 10 miradas en la calle son para vos.',
     ],
     pasado: [
       'En tu pasado alguien gastó {n} {sueldos} intentando conquistarte. Pobre alma.',
       'Hubo un tiempo en que pagaste {n} {cenas} {seguida|seguidas} a alguien que después "no buscaba nada serio".',
       'Hace {n} {años} hiciste tu mejor inversión: aquel beso que todavía cotiza en bolsa.',
       'Alguna vez juntaste {n} {monedas} de la alcancía para una noche especial. Las cartas lo vieron todo.',
+      'En tu pasado pagaste {n} {veces} un motel… y una vez ni llegaron a usar la cama.',
+      'Hace {n} {años} te regalaron una lencería que todavía guardás para "una ocasión especial".',
     ],
   },
   bastos: {
@@ -115,18 +187,27 @@ const T = {
       'En {n} {días} la cama va a crujir tanto que {n} {vecinos} {va|van} a golpear la pared.',
       'Se viene un encuentro tan intenso que vas a necesitar {n} {días} para caminar normal.',
       'En {n} {días} vas a tener una noche para contar a tus amistades (sin detalles, por favor).',
+      'En {n} {días} vas a tener una noche tan movida que la cama va a pedir licencia por enfermedad.',
+      'Se viene sexo con tanta energía que vas a quemar más calorías que en {n} {meses} de gimnasio.',
+      'En {n} {días} vas a terminar contra la pared… y no es en penitencia.',
     ],
     presente: [
       'Tenés tanta energía guardada que podrías prender {n} {lamparitas}. Usala bien, {N}.',
       'Hoy estás con el fuego prendido: {n} de 10 en la escala de las ganas. Cuidado con lo que escribís de noche.',
       'Ahora mismo tenés más ganas que plata a fin de mes. Y eso que no hay plata.',
       'Tu cuerpo pide acción y vos le das {n} {estiramientos} mirando el celular. No alcanza, {N}.',
+      'Ahora mismo estás tan caliente que el aire acondicionado no da abasto.',
+      'Tus ganas están en {n} de 10 y subiendo. A esta altura cualquier roce te parece una propuesta.',
+      'Hoy tenés energía para {n} {rondas}, pero en tu cama hay una sola persona: vos. Ánimo, {N}.',
     ],
     pasado: [
       'En tu pasado hubo una noche de {n} {horas} sin dormir… y no fue por estudiar.',
       'Una vez rompiste {n} {patas} de una cama. Las cartas no mienten; la cama tampoco.',
       'Hace {n} {años} tuviste la mejor racha de tu vida. Las cartas piden que vuelva.',
       'Alguna vez te dio un calambre en el momento menos indicado. Duró {n} {minutos} y fue legendario.',
+      'Hace {n} {días} tuviste una noche tan movida que todavía te duelen músculos que no sabías que tenías.',
+      'En tu pasado hubo {n} {rondas} en una sola noche. Los bomberos todavía investigan el incendio.',
+      'Alguna vez lo hiciste en la cocina, y desde entonces no podés mirar la mesada igual.',
     ],
   },
 };
@@ -134,40 +215,52 @@ const T = {
 /* ---------- las figuras (sota 10, caballo 11, rey 12) ---------- */
 const F = {
   10: {
-    oros: ['La Sota de Oros trae un mensaje: alguien más joven que vos está ahorrando para invitarte. Y no es al cine.',
-           'La Sota de Oros dice que un regalito inesperado viene con segundas intenciones. Aceptalo igual.'],
+    oros: ['La Sota de Oros trae un mensaje: alguien está ahorrando para invitarte. Y no es al cine.',
+           'La Sota de Oros dice que un regalito inesperado viene con segundas intenciones. Aceptalo igual.',
+           'La Sota de Oros anuncia que alguien te va a pagar el pasaje… con la condición de que lleves muy poca ropa en la valija.'],
     copas: ['La Sota de Copas es puro coqueteo: te va a llegar un mensajito con un fueguito cuando menos lo esperes.',
-            'La Sota de Copas anuncia una mirada larga en una fiesta. Si la devolvés, ya sabés cómo termina.'],
+            'La Sota de Copas anuncia una mirada larga en una fiesta. Si la devolvés, ya sabés cómo termina.',
+            'La Sota de Copas trae una foto atrevida que te va a llegar al celular. Abrila sin nadie al lado.'],
     espadas: ['La Sota de Espadas avisa: un ex va a escribir "hola, ¿cómo estás?" a las dos de la mañana. No contestes. O sí. Vos sabés.',
-              'La Sota de Espadas trae chisme: alguien anda contando que besás bien. Las cartas confirman.'],
+              'La Sota de Espadas trae chisme: alguien anda contando que besás bien. Las cartas confirman.',
+              'La Sota de Espadas te deja en visto justo después de que mandes la foto más atrevida de tu vida. Duele.'],
     bastos: ['La Sota de Bastos dice que alguien te tiene ganas y no sabe cómo decírtelo. Ayudalo: sonreí más.',
-             'La Sota de Bastos llega con energía joven: alguien te va a invitar a bailar y no te va a soltar.'],
+             'La Sota de Bastos llega con energía: alguien te va a invitar a bailar y no te va a soltar.',
+             'La Sota de Bastos dice que alguien con muchísima energía quiere probar con vos el libro entero del Kama Sutra, capítulo por capítulo.'],
   },
   11: {
     oros: ['El Caballo de Oros: un caballero pagará por hacerte el amor… bueno, por lo menos te paga la cena, el taxi y el desayuno.',
-           'El Caballo de Oros llega con la billetera abierta: alguien va a pagar lo que sea por una noche con vos. Cobrá caro, {N}.'],
+           'El Caballo de Oros llega con la billetera abierta: alguien va a pagar lo que sea por una noche con vos. Cobrá caro, {N}.',
+           'El Caballo de Oros te invita a un hotel de cinco estrellas con todo pago. El desayuno está incluido; dormir, no.'],
     copas: ['El Caballo de Copas llega galopando: alguien romántico te va a llevar serenata… y después no te va a dejar dormir.',
-            'El Caballo de Copas trae a alguien con flores en una mano y vino en la otra. Las intenciones, en la mirada.'],
+            'El Caballo de Copas trae a alguien con flores en una mano y vino en la otra. Las intenciones, en la mirada.',
+            'El Caballo de Copas viene a cabalgar: se acerca una noche en la que te va a tocar estar arriba todo el tiempo.'],
     espadas: ['El Caballo de Espadas viene apurado: el próximo encuentro va a durar menos que una propaganda. Pero con mucho entusiasmo.',
-              'El Caballo de Espadas pasa de largo: alguien que te gustaba se fue con otra persona. Su pérdida, {N}.'],
+              'El Caballo de Espadas pasa de largo: alguien que te gustaba se fue con otra persona. Su pérdida, {N}.',
+              'El Caballo de Espadas llegó y se fue en dos minutos. Literal. Las cartas piden paciencia y comprensión.'],
     bastos: ['El Caballo de Bastos: te espera una cabalgata… las cartas no aclaran si en el campo o en tu pieza.',
-             'El Caballo de Bastos trae a alguien con mucho aguante. Prepará las rodillas… para bailar, claro.'],
+             'El Caballo de Bastos trae a alguien con mucho aguante. Prepará las rodillas… para bailar, claro.',
+             'El Caballo de Bastos anuncia una noche de jineteada: agarrate fuerte, {N}, que esto se mueve.'],
   },
   12: {
     oros: ['El Rey de Oros: alguien con mucha plata y poco pelo te va a tirar onda. Vos decidís si es amor o jubilación anticipada.',
-           'El Rey de Oros te corona: vas a vivir una noche de lujo, con sábanas de esas que patinan.'],
+           'El Rey de Oros te corona: vas a vivir una noche de lujo, con sábanas de esas que patinan.',
+           'El Rey de Oros te va a llevar a un motel con espejo en el techo. Mirá para arriba y saludá.'],
     copas: ['El Rey de Copas te elige: vas a ser el plato principal del deseo de alguien con mucha experiencia.',
-            'El Rey de Copas brinda por vos: se viene el mejor encuentro del año. Guardá el número.'],
+            'El Rey de Copas brinda por vos: se viene el mejor encuentro del año. Guardá el número.',
+            'El Rey de Copas promete una noche con champán y frutillas. Las sábanas van a quedar pegajosas, pero va a valer la pena.'],
     espadas: ['El Rey de Espadas manda: abstinencia por decreto real. Volvé a consultar el mes que viene.',
-              'El Rey de Espadas es estricto: nada de nada hasta que ordenes tu pieza. Así de simple, {N}.'],
+              'El Rey de Espadas es estricto: nada de nada hasta que ordenes tu pieza. Así de simple, {N}.',
+              'El Rey de Espadas dice que tu próximo encuentro se suspende por dolor de cabeza. Y no el tuyo.'],
     bastos: ['El Rey de Bastos: alguien con mucha energía quiere conquistarte. Se viene una semana movida.',
-             'El Rey de Bastos enciende todo: tu próxima noche va a ser tan caliente que vas a tener que abrir la ventana.'],
+             'El Rey de Bastos enciende todo: tu próxima noche va a ser tan caliente que vas a tener que abrir la ventana.',
+             'El Rey de Bastos, el rey del aguante: se viene alguien que no se cansa nunca. Llevá agua y una toalla.'],
   },
 };
 const INTRO = {
-  pasado: ['En tu pasado salió {carta}.', 'Mirando para atrás, aparece {carta}.'],
-  presente: ['Hoy te acompaña {carta}.', 'En tu presente está {carta}.'],
-  futuro: ['Y para tu futuro… ¡{carta}!', 'El futuro trae {carta}.'],
+  pasado: ['En tu pasado salió {carta}.', 'Mirando para atrás, aparece {carta}.', 'Tu pasado esconde {carta}.'],
+  presente: ['Hoy te acompaña {carta}.', 'En tu presente está {carta}.', 'Ahora mismo te toca {carta}.'],
+  futuro: ['Y para tu futuro… ¡{carta}!', 'El futuro trae {carta}.', 'Las cartas se ponen coloradas: tu futuro trae {carta}.'],
 };
 
 /* ---------- ropa interior ---------- */
@@ -207,56 +300,85 @@ function rellenar(t, num, palo, d){
   }).replace(/^./, c => c.toUpperCase());
 }
 function significado(c, pos, d){
-  const t = c.num >= 10 ? azar(F[c.num][c.palo]) : azar(T[c.palo][pos]);
+  const t = c.palo === 'esp' ? azar(ESP[c.num - 1].t[pos]) : c.num >= 10 ? azar(F[c.num][c.palo]) : azar(T[c.palo][pos]);
   return rellenar(t, c.num, c.palo, d);
 }
 
-/* ---------- dibujos de las cartas (SVG) ---------- */
+/* ---------- dibujos de las cartas (SVG), versión picante ----------
+   oros = moneda con un beso, copas = copa de cóctel con cereza,
+   espadas = candado con corazón (la sequía), bastos = ají picante */
+const LABIOS = '<path d="M-8 0 Q-4.5 -5.5 0 -2 Q4.5 -5.5 8 0 Q0 1.6 -8 0Z" fill="#d81b3c"/><path d="M-8 0 Q0 1.6 8 0 Q4 7 0 7 Q-4 7 -8 0Z" fill="#b5122e"/><path d="M-3 3.2 Q0 4.4 3 3.2" stroke="#ff8fa6" stroke-width=".8" fill="none"/>';
 function simbolo(palo, x, y, s){
   const g = (inner) => `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
-  if(palo === 'oros') return g('<circle r="10" fill="#f2b630" stroke="#a5600f" stroke-width="1.6"/><circle r="6.2" fill="none" stroke="#a5600f" stroke-width="1"/><circle r="2.4" fill="#c9302c"/>');
-  if(palo === 'copas') return g('<path d="M-9 -9 H9 Q9 3 1.6 4 V8 H5 V10 H-5 V8 H-1.6 V4 Q-9 3 -9 -9Z" fill="#d9302c" stroke="#8a1414" stroke-width="1.1"/><path d="M-9 -9 H9 V-6.5 H-9Z" fill="#f2b630"/>');
-  if(palo === 'espadas') return g('<path d="M0 -12 L2.4 -8 V5 H-2.4 V-8Z" fill="#cfd8e6" stroke="#3d5a8a" stroke-width=".9"/><rect x="-6" y="5" width="12" height="2.4" rx="1" fill="#2f6fe0"/><rect x="-1.4" y="7.4" width="2.8" height="4" fill="#8a5a2b"/><circle cy="12.4" r="1.6" fill="#f2b630"/>');
-  return g('<path d="M-2 11 L-3.6 -8 Q0 -13 3.6 -8 L2 11Z" fill="#9a5a24" stroke="#5a3010" stroke-width="1"/><circle cx="-2.6" cy="-2" r="1.3" fill="#5a3010"/><circle cx="2.4" cy="3" r="1.2" fill="#5a3010"/><path d="M3 -6 q6 -3 6 3 q-4 0 -6 -3z" fill="#2fae55"/>');
+  if(palo === 'oros') return g('<circle r="10.5" fill="#f2b630" stroke="#a5600f" stroke-width="1.5"/><circle r="8" fill="none" stroke="#a5600f" stroke-width=".8" stroke-dasharray="1.5 1.2"/><g transform="translate(0 -1) scale(.75)">' + LABIOS + '</g>');
+  if(palo === 'copas') return g('<path d="M-10 -9 H10 L1 0 V8.5 H5 V10.5 H-5 V8.5 H-1 V0Z" fill="#ffd6e4" fill-opacity=".55" stroke="#c2185b" stroke-width="1.1" stroke-linejoin="round"/><path d="M-7.4 -6.4 H7.4 L0.6 0.4 H-0.6Z" fill="#ff3d7f"/><path d="M4 -12.5 Q6 -10 5.4 -8.4" stroke="#2f8a45" stroke-width=".9" fill="none"/><circle cx="5.2" cy="-7.6" r="2.3" fill="#d81b3c"/><circle cx="-3" cy="-3.6" r=".8" fill="#fff" opacity=".8"/><circle cx="-1" cy="-2" r=".6" fill="#fff" opacity=".8"/>');
+  if(palo === 'espadas') return g('<path d="M-5 -2 V-6.5 A5 5 0 0 1 5 -6.5 V-2" stroke="#7b8494" stroke-width="2.4" fill="none"/><rect x="-8" y="-2.5" width="16" height="13" rx="2.6" fill="#4a5a7a" stroke="#2b3550" stroke-width="1"/><path transform="translate(0 4) scale(.45)" d="M0 6 C-10 -2 -6 -10 0 -5 C6 -10 10 -2 0 6Z" fill="#ff5d8f"/>');
+  return g('<path d="M-1.5 -8 Q7 -6 5.6 3.5 Q3.6 10.5 -6.5 12 Q0.5 6 -1 0 Q-2.6 -4.5 -1.5 -8Z" fill="#e0202f" stroke="#8a1414" stroke-width="1"/><path d="M-4 -8.6 Q-1.5 -10.6 1.6 -8.4 Q-1 -6.6 -4 -8.6Z" fill="#2fae55"/><path d="M-1.2 -9.4 Q-2.2 -12.4 0.8 -13.4" stroke="#2f8a45" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M1.4 -4 Q3.6 -1 2.6 3" stroke="#ff8f8f" stroke-width="1" fill="none" stroke-linecap="round"/>');
 }
+// esposas de peluche (para la carta especial)
+const ESPOSAS = `<g transform="translate(50 92)">
+  <path d="M-9 -2 Q0 -12 9 -2" stroke="#9aa3b2" stroke-width="2.4" fill="none" stroke-dasharray="3 1.4"/>
+  <circle cx="-15" cy="6" r="11" fill="none" stroke="#ff7eb6" stroke-width="7"/><circle cx="-15" cy="6" r="11" fill="none" stroke="#ffd1e3" stroke-width="7" stroke-dasharray="1.2 2.2"/>
+  <circle cx="15" cy="6" r="11" fill="none" stroke="#ff7eb6" stroke-width="7"/><circle cx="15" cy="6" r="11" fill="none" stroke="#ffd1e3" stroke-width="7" stroke-dasharray="1.2 2.2"/></g>`;
 const PIPS = {
   1:[[50,85]], 2:[[50,48],[50,122]], 3:[[50,42],[50,85],[50,128]], 4:[[32,50],[68,50],[32,120],[68,120]],
   5:[[32,46],[68,46],[50,85],[32,124],[68,124]], 6:[[32,44],[68,44],[32,85],[68,85],[32,126],[68,126]],
   7:[[32,42],[68,42],[50,63],[32,85],[68,85],[32,128],[68,128]], 8:[[32,40],[68,40],[50,62],[32,85],[68,85],[50,108],[32,130],[68,130]],
   9:[[30,44],[50,44],[70,44],[30,85],[50,85],[70,85],[30,126],[50,126],[70,126]],
 };
-const COLOR_PALO = {oros:'#c9842a', copas:'#c9302c', espadas:'#2f6fe0', bastos:'#2f8a45'};
+const COLOR_PALO = {oros:'#c9842a', copas:'#c2185b', espadas:'#3d4f78', bastos:'#d0202f'};
 // el marco cortado como en la baraja española: oros sin cortes, copas 1, espadas 2, bastos 3
 const CORTES = {oros:'none', copas:'60 8', espadas:'26 6', bastos:'16 6'};
 function svgFrente(num, palo){
+  if(palo === 'esp') return svgEspecial(ESP[num - 1]);
   const col = COLOR_PALO[palo];
   let medio = '';
   if(num <= 9){
     const s = num === 1 ? 2.6 : (num >= 7 ? 1.05 : 1.25);
     medio = PIPS[num].map(([x, y]) => simbolo(palo, x, y, s)).join('');
+    if(num === 1) medio += `<g transform="translate(50 146) scale(.7)">${LABIOS}</g>`;
   } else {
-    const fig = {10:['SOTA','🧑'], 11:['CABALLO','🐎'], 12:['REY','🤴']}[num];
-    medio = `<rect x="18" y="30" width="64" height="110" rx="6" fill="${col}" opacity=".12"/>
-      <text x="50" y="44" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="9" fill="${col}">${fig[0]}</text>
-      <text x="50" y="96" text-anchor="middle" font-size="40">${fig[1]}</text>${simbolo(palo, 50, 124, 1.3)}`;
+    // sota = bailarina, caballo = jinete, rey = diablito con corona
+    const fig = {10:['SOTA','💃',''], 11:['CABALLO','🏇',''], 12:['REY','😈','👑']}[num];
+    medio = `<rect x="16" y="28" width="68" height="114" rx="8" fill="${col}" opacity=".13"/>
+      <text x="50" y="42" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="9" fill="${col}">${fig[0]}</text>
+      ${fig[2] ? `<text x="50" y="66" text-anchor="middle" font-size="18">${fig[2]}</text>` : ''}
+      <text x="50" y="${fig[2] ? 103 : 98}" text-anchor="middle" font-size="40">${fig[1]}</text>
+      ${simbolo(palo, 30, 126, 1)}${simbolo(palo, 70, 126, 1)}<g transform="translate(50 128) scale(.7)">${LABIOS}</g>`;
   }
   return `<svg viewBox="0 0 100 170" xmlns="http://www.w3.org/2000/svg">
-    <rect width="100" height="170" rx="7" fill="#fff8ec"/>
+    <rect width="100" height="170" rx="7" fill="#fff4f0"/>
     <rect x="5" y="5" width="90" height="160" rx="5" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="${CORTES[palo]}"/>
     <text x="11" y="20" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="13" fill="${col}">${num}</text>
     <text x="89" y="160" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="13" fill="${col}" transform="rotate(180 89 155.5)">${num}</text>
     ${medio}</svg>`;
 }
+function svgEspecial(s){
+  const titulo = (s.art + ' ' + s.n).toUpperCase();
+  const fs = titulo.length > 12 ? 7 : 8.5;
+  const dibujo = s.n === 'Esposas' ? ESPOSAS : `<text x="50" y="${s.e.length > 2 ? 100 : 104}" text-anchor="middle" font-size="${s.e.length > 2 ? 30 : 46}">${s.e}</text>`;
+  return `<svg viewBox="0 0 100 170" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="eg${s.n.length}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0ea"/><stop offset="1" stop-color="#ffb3c9"/></linearGradient></defs>
+    <rect width="100" height="170" rx="7" fill="url(#eg${s.n.length})"/>
+    <rect x="5" y="5" width="90" height="160" rx="5" fill="none" stroke="#b8860b" stroke-width="2"/>
+    <rect x="8" y="8" width="84" height="154" rx="4" fill="none" stroke="#d81b3c" stroke-width=".8"/>
+    <text x="13" y="21" text-anchor="middle" font-size="11" fill="#d81b3c">★</text>
+    <text x="87" y="159" text-anchor="middle" font-size="11" fill="#d81b3c">★</text>
+    <text x="50" y="34" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="${fs}" fill="#7a1235">${titulo}</text>
+    ${dibujo}
+    <text x="50" y="146" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="6.5" fill="#b8860b" letter-spacing="1">ARCANO PICANTE</text></svg>`;
+}
 const SVG_DORSO = (() => {
   let p = '';
   for(let y = 18; y < 165; y += 22) for(let x = (y / 22 % 2 ? 22 : 11); x < 95; x += 22)
-    p += `<path transform="translate(${x} ${y}) scale(.5)" d="M0 6 C-10 -2 -6 -10 0 -5 C6 -10 10 -2 0 6Z" fill="#ff5d8f" opacity=".35"/>`;
+    p += `<g transform="translate(${x} ${y}) scale(.55)" opacity=".4">${LABIOS}</g>`;
   return `<svg viewBox="0 0 100 170" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a1235"/><stop offset="1" stop-color="#2a0716"/></linearGradient></defs>
     <rect width="100" height="170" rx="7" fill="url(#dg)"/>${p}
     <rect x="5" y="5" width="90" height="160" rx="5" fill="none" stroke="#f6b94a" stroke-width="1.6"/>
     <circle cx="50" cy="85" r="21" fill="#2a0716" stroke="#f6b94a" stroke-width="1.6"/>
-    <text x="50" y="93" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="20" fill="#ffe2a8">18+</text></svg>`;
+    <text x="50" y="93" text-anchor="middle" font-family="Cinzel,serif" font-weight="700" font-size="20" fill="#ffe2a8">18+</text>
+    ${simbolo('bastos', 50, 52, .9)}<g transform="translate(50 120) scale(.9)">${LABIOS}</g></svg>`;
 })();
 
 /* ---------- estado ---------- */
@@ -336,6 +458,7 @@ $('#btnTirar').onclick = () => {
 function barajar(){
   const m = [];
   for(const palo of Object.keys(PALOS)) for(let n = 1; n <= 12; n++) m.push({num:n, palo});
+  ESP.forEach((x, i) => m.push({num:i + 1, palo:'esp'}));   // los arcanos picantes
   for(let i = m.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
   return m.slice(0, 3);
 }
@@ -397,6 +520,7 @@ function calentura(){
   // copas y bastos suben, espadas baja, oros un poco; el número suma
   let v = 35;
   for(const c of tirada){
+    if(c.palo === 'esp'){ v += ESP[c.num - 1].k; continue; }
     const k = {copas:14, bastos:12, oros:6, espadas:-12}[c.palo];
     v += k + (c.palo === 'espadas' ? -1 : 1) * Math.min(c.num, 9);
   }
