@@ -734,6 +734,201 @@ function leerHoy(){
   if(!h || h.dia !== diaPY() || !Array.isArray(h.usados)) h = {dia:diaPY(), usados:[], lecturas:{}};
   return h;
 }
+/* ---------- barajar, repartir en tres mazos y elegir ---------- */
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const MOV = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animar(el, frames, opts){
+  const a = el.animate(frames, Object.assign({fill:'forwards', easing:'cubic-bezier(.4,.1,.3,1)'}, opts));
+  return a.finished.then(() => { const last = frames[frames.length - 1]; if(last.transform !== undefined) el.style.transform = last.transform; if(last.opacity !== undefined) el.style.opacity = last.opacity; a.cancel(); }).catch(() => {});
+}
+let corrida = 0, listo = false;   // corrida: para cortar un barajado viejo si se vuelve a tirar
+const VIS = 15;                    // cartas que se ven en el mazo animado (5 por montón)
+const base = i => `translate(${(i % 3 - 1) * 0.4}px,${-i * 0.7}px)`;
+
+async function ritual(){
+  const yo = ++corrida, vivo = () => yo === corrida;
+  listo = false;
+  const zona = $('#zonaMazo'); zona.classList.remove('chica');
+  zona.querySelectorAll('.mz,.pila').forEach(e => e.remove());
+  const slots = [...document.querySelectorAll('#tirada .slot')];
+  const els = [];
+  for(let i = 0; i < VIS; i++){ const e = document.createElement('div'); e.className = 'mz'; e.innerHTML = SVG_DORSO; e.style.zIndex = i; e.style.transform = base(i); zona.appendChild(e); els.push(e); }
+  $('#msg').textContent = 'Concentrate en tu vida amorosa…';
+  await espera(900); if(!vivo()) return;
+
+  // barajar: abanico y dos mezclas
+  $('#msg').textContent = 'Barajando las cartas…';
+  const w = zona.clientWidth, dx = Math.min(w * 0.2, 90);
+  sonido.barajar(0.6);
+  await Promise.all(els.map((e, i) => animar(e, [{transform:base(i)}, {transform:`translateY(-8px) rotate(${(i - (VIS - 1) / 2) * 8}deg)`}], {duration:600, delay:i * 18})));
+  await espera(220);
+  await Promise.all(els.map((e, i) => animar(e, [{transform:e.style.transform}, {transform:base(i)}], {duration:420})));
+  for(let r = 0; r < (MOV ? 2 : 1); r++){
+    if(!vivo()) return;
+    const mitad = Math.ceil(VIS / 2), izq = els.slice(0, mitad), der = els.slice(mitad);
+    await Promise.all([...izq.map((e, i) => animar(e, [{transform:e.style.transform}, {transform:`translate(${-dx}px,${-i * 0.7}px) rotate(-10deg)`}], {duration:360})),
+      ...der.map((e, i) => animar(e, [{transform:e.style.transform}, {transform:`translate(${dx}px,${-i * 0.7}px) rotate(10deg)`}], {duration:360}))]);
+    sonido.barajar(0.9);
+    const orden = []; for(let i = 0; i < mitad; i++){ orden.push(izq[i]); if(der[i]) orden.push(der[i]); }
+    await Promise.all(orden.map((e, k) => { e.style.zIndex = k; return animar(e, [{transform:e.style.transform}, {transform:`translate(0,${-k * 0.7 - 10}px)`}, {transform:base(k)}], {duration:400, delay:k * 40}); }));
+    els.splice(0, els.length, ...orden);
+  }
+  if(!vivo()) return;
+
+  // repartir en tres mazos, una carta por vez
+  $('#msg').textContent = 'Repartiendo en tres mazos…';
+  const gx = Math.min(w * 0.31, 130);
+  const pilas = [[], [], []];
+  for(let k = VIS - 1, n = 0; k >= 0; k--, n++){
+    if(!vivo()) return;
+    const e = els[k], gi = n % 3;
+    pilas[gi].push(e); e.style.zIndex = 20 + n;
+    sonido.repartir(.5);
+    await animar(e, [{transform:e.style.transform}, {transform:`translate(${(gi - 1) * gx}px,${-(pilas[gi].length - 1) * 0.8}px) rotate(${(Math.random() * 6 - 3).toFixed(1)}deg)`}], {duration:MOV ? 190 : 60});
+  }
+  if(!vivo()) return;
+
+  // la persona elige su mazo
+  $('#msg').textContent = datos.nombre + ', elegí tu mazo';
+  const elegido = await new Promise(res => {
+    pilas.forEach((p, gi) => {
+      const b = document.createElement('div'); b.className = 'pila';
+      b.style.left = `calc(50% + ${(gi - 1) * gx}px - var(--mw)/2)`;
+      b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Mazo ' + (gi + 1));
+      b.innerHTML = `<b>${['Mazo 1', 'Mazo 2', 'Mazo 3'][gi]}</b>`;
+      b.onclick = () => { zona.querySelectorAll('.pila').forEach(x => x.remove()); res(gi); };
+      zona.appendChild(b);
+    });
+  });
+  if(!vivo()) return;
+  sonido.toque();
+  $('#msg').textContent = 'Mmm… buena elección 😏';
+  // los otros dos mazos se van
+  pilas.forEach((p, gi) => { if(gi !== elegido) p.forEach((e, k) => animar(e, [{transform:e.style.transform, opacity:1}, {transform:`translate(${(gi - 1) * gx * 1.6}px,${40 - k}px) rotate(${(gi - 1) * 25}deg)`, opacity:0}], {duration:600, delay:k * 30})); });
+  const mio = pilas[elegido];
+  await Promise.all(mio.map((e, k) => animar(e, [{transform:e.style.transform}, {transform:`translate(${(elegido - 1) * gx}px,${-k * 0.8 - 18}px)`}], {duration:320})));
+  await espera(250); if(!vivo()) return;
+
+  // las tres cartas de arriba de su mazo van a la mesa
+  for(let k = 0; k < slots.length; k++){
+    if(!vivo()) return;
+    const s = slots[k], cEl = s.querySelector('.carta'), top = mio.pop();
+    const a = top.getBoundingClientRect(), b = cEl.getBoundingClientRect();
+    top.remove();
+    s.style.visibility = 'visible';
+    sonido.repartir(1);
+    await animar(cEl, [{transform:`translate(${a.left - b.left + (a.width - b.width) / 2}px,${a.top - b.top + (a.height - b.height) / 2}px) scale(${a.width / b.width}) rotate(${(Math.random() * 30 - 15).toFixed(1)}deg)`},
+      {transform:'none'}], {duration:600, easing:'cubic-bezier(.2,.8,.3,1)'});
+  }
+  await espera(200);
+  zona.classList.add('chica');
+  setTimeout(() => { if(vivo()) zona.querySelectorAll('.mz').forEach(e => e.remove()); }, 800);
+  $('#msg').textContent = 'Tocá cada carta para darla vuelta';
+  $('#btnTodas').classList.remove('oculto');
+  listo = true;
+}
+
+/* ---------- música de fondo con toque sensual (todo sintetizado) + efectos ---------- */
+const sonido = (function(){
+  let ctx = null, master = null, musica = null, on = true;
+  try{ on = localStorage.getItem('tpic_musica') !== '0'; }catch(e){}
+  const btn = $('#btnSnd');
+  function pintar(){ btn.textContent = on ? '🎵' : '🔇'; btn.title = on ? 'Silenciar la música' : 'Activar la música'; }
+  pintar();
+  function crear(){
+    if(ctx) return true;
+    try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return false; }
+    master = ctx.createGain(); master.gain.value = on ? 1 : 0;
+    const del = ctx.createDelay(1.5); del.delayTime.value = .36; const fb = ctx.createGain(); fb.gain.value = .3; const wet = ctx.createGain(); wet.gain.value = .28;
+    del.connect(fb); fb.connect(del); del.connect(wet); wet.connect(ctx.destination);
+    master.connect(ctx.destination); master.connect(del);
+    return true;
+  }
+  // acordes lentos y graves (La menor 9, Re menor 9, Fa maj7, Mi 7) a 72 pulsos por minuto
+  const ACORDES = [[110, 130.81, 164.81, 246.94], [73.42, 174.61, 220, 261.63], [87.31, 164.81, 220, 261.63], [82.41, 146.83, 207.65, 246.94]];
+  const BAJO = [55, 73.42, 43.65, 41.2];
+  const PULSO = 60 / 72;
+  function arrancarMusica(){
+    if(musica || !ctx) return;
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(master);
+    out.gain.setTargetAtTime(1, ctx.currentTime, 2.5);
+    // colchón cálido con filtro que "respira"
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 1.2; lp.connect(out);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = 280; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const pad = ctx.createGain(); pad.gain.value = .045; pad.connect(lp);
+    const osc = ACORDES[0].map((fq, i) => { const o = ctx.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = fq; o.detune.value = (i - 1.5) * 7; o.connect(pad); o.start(); return o; });
+    let ac = 0, paso = 0;
+    // el bajo marca el ritmo lento; cada 8 pulsos cambia el acorde
+    const tic = () => {
+      if(!musica) return;
+      if(paso % 8 === 0){ ac = paso ? (ac + 1) % ACORDES.length : 0; osc.forEach((o, i) => o.frequency.setTargetAtTime(ACORDES[ac][i], ctx.currentTime, .6)); }
+      const t = ctx.currentTime;
+      if(paso % 4 === 0 || paso % 4 === 2 || (paso % 8 === 7)) bajo(BAJO[ac] * (paso % 8 === 7 ? 1.5 : 1), t);
+      if(paso % 2 === 1) plato(t);
+      if(paso % 8 === 3 && Math.random() < .7) suspiro(t);
+      paso++;
+    };
+    const cada = setInterval(tic, PULSO * 1000);
+    musica = {out, osc, lfo, cada};
+    tic();
+  }
+  function bajo(fq, t){
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = fq; f.type = 'lowpass'; f.frequency.value = 380;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + PULSO * 1.6);
+    o.connect(f); f.connect(g); g.connect(musica.out); o.start(t); o.stop(t + PULSO * 1.7);
+  }
+  function plato(t){   // un platillo muy suave, como escobilla
+    const n = Math.floor(ctx.sampleRate * .12), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = ctx.createBufferSource(); s.buffer = buf; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6500;
+    const g = ctx.createGain(); g.gain.value = .025; s.connect(f); f.connect(g); g.connect(musica.out); s.start(t);
+  }
+  function suspiro(t){   // una frase corta tipo saxo suave, con vibrato
+    const NOTAS = [440, 523.25, 587.33, 659.25, 783.99];
+    let k = Math.floor(Math.random() * 3);
+    for(let j = 0; j < 3; j++){
+      const ti = t + j * PULSO * .75, dur = PULSO * (j === 2 ? 2.2 : .8);
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = NOTAS[k] / 2; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 2;
+      vib.frequency.value = 5; vg.gain.value = 4; vib.connect(vg); vg.connect(o.frequency);
+      g.gain.setValueAtTime(0, ti); g.gain.linearRampToValueAtTime(.028, ti + .12); g.gain.setTargetAtTime(0, ti + dur * .7, .25);
+      o.connect(f); f.connect(g); g.connect(musica.out); o.start(ti); vib.start(ti); o.stop(ti + dur + 1); vib.stop(ti + dur + 1);
+      k = Math.max(0, Math.min(NOTAS.length - 1, k + (Math.random() < .5 ? 1 : -1)));
+    }
+  }
+  function campanita(fq, vol, dur, cuando = 0){
+    if(!ctx) return;
+    const t = ctx.currentTime + cuando, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = fq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+  }
+  function ruido(dur, fq, vol, cuando = 0, q = 1.2, barrido){
+    if(!ctx) return;
+    const t = ctx.currentTime + cuando, n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = ctx.createBufferSource(); s.buffer = buf; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q;
+    if(barrido) f.frequency.exponentialRampToValueAtTime(barrido, t + dur);
+    const g = ctx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  return {
+    activar(){ if(!crear()) return; if(ctx.state === 'suspended') ctx.resume(); if(on) arrancarMusica(); },
+    alternar(){
+      on = !on; try{ localStorage.setItem('tpic_musica', on ? '1' : '0'); }catch(e){}
+      if(crear()){ if(ctx.state === 'suspended') ctx.resume(); master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .15); if(on) arrancarMusica(); }
+      pintar();
+    },
+    toque(){ if(ctx && on){ campanita(659.25, .04, 1.2); campanita(987.77, .025, 1.4, .08); } },
+    barajar(s){ if(!ctx || !on) return; const n = Math.round(10 * s) + 3; for(let i = 0; i < n; i++) ruido(.035, 2600 + Math.random() * 1800, .16, i * .045 + Math.random() * .02, 1.5); },
+    repartir(v = 1){ if(ctx && on) ruido(.24, 900, .2 * v, 0, .8, 3500); },
+    revelar(k){ if(!ctx || !on) return; const b = [440, 523.25, 659.25][k % 3]; campanita(b, .05, 2.2); campanita(b * 1.5, .03, 2.4, .09); campanita(b * 2, .015, 2.6, .18); },
+  };
+})();
+$('#btnSnd').onclick = () => sonido.alternar();
+// el primer toque en la página habilita el audio (los navegadores lo exigen)
+addEventListener('pointerdown', function primero(){ sonido.activar(); removeEventListener('pointerdown', primero); }, {once:true});
+
 function nuevaTirada(){
   const color = datos.color === 'otro' ? 'otro:' + normal(datos.colorTxt) : datos.color;
   const clave = [normal(datos.nombre), color, datos.edad].join('|');
@@ -752,31 +947,32 @@ function nuevaTirada(){
   tirada = base.map(c => ({...c, intro:rellenar(c.itpl, c.num, c.palo, datos), txt:rellenar(c.tpl, c.num, c.palo, datos)}));
   vueltas = 0;
   $('#cab').innerHTML = `<h2>🌶️ ${esc(datos.nombre)} 🌶️</h2><p>${datos.edad} años · ropa interior: ${esc(datos.colorTxt.toLowerCase())}</p>`;
-  $('#msg').textContent = 'Tocá cada carta para darla vuelta';
+  $('#msg').textContent = '';
   $('#lectura').innerHTML = '';
   $('#finBtns').classList.add('oculto');
-  $('#btnTodas').classList.remove('oculto');
+  $('#btnTodas').classList.add('oculto');
   $('#tirada').innerHTML = tirada.map((c, i) => `
-    <div class="slot entra" data-i="${i}" style="animation-delay:${i * .15}s">
+    <div class="slot" data-i="${i}" style="visibility:hidden">
       <div class="pl">${POS_N[POS[i]]}</div>
-      <div class="carta"><div class="giro" style="animation-delay:${i * .18}s">
+      <div class="carta"><div class="giro">
         <div class="cara dorso">${SVG_DORSO}</div>
         <div class="cara frente">${svgFrente(c.num, c.palo)}</div>
       </div></div>
       <div class="nm">${esc(corto(c.num, c.palo))}</div>
     </div>`).join('');
   pantalla('pMesa');
+  ritual();
   try{ window.JPY_CONTAR && window.JPY_CONTAR('p'); }catch(e){}   // contador del panel del dueño
 }
 $('#tirada').onclick = e => {
-  const s = e.target.closest('.slot'); if(!s || s.classList.contains('vuelta')) return;
+  const s = e.target.closest('.slot'); if(!listo || !s || s.classList.contains('vuelta')) return;
   darVuelta(s);
 };
 function darVuelta(s){
   s.classList.remove('entra'); s.classList.add('vuelta');
   vueltas++;
   const i = +s.dataset.i, c = tirada[i];
-  chispas(s);
+  chispas(s); sonido.revelar(i);
   const caja = mostrarLectura();
   const p = document.createElement('p'); p.className = 'c';
   p.innerHTML = `<span class="pos">${POS_N[POS[i]]}</span><span class="cn">${esc(c.intro)}</span> ${esc(c.txt)}`;
@@ -789,6 +985,8 @@ function darVuelta(s){
   if(vueltas === 3) setTimeout(final, 900);
 }
 $('#btnTodas').onclick = () => {
+  if(!listo) return;
+  $('#btnTodas').classList.add('oculto');
   [...document.querySelectorAll('.slot:not(.vuelta)')].forEach((s, k) => setTimeout(() => darVuelta(s), k * 450));
 };
 function mostrarLectura(){
@@ -841,7 +1039,7 @@ $('#btnWa').onclick = () => {
   window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
 };
 $('#btnOtra').onclick = () => nuevaTirada();
-$('#btnDatos').onclick = () => pantalla('pDatos');
+$('#btnDatos').onclick = () => { corrida++; pantalla('pDatos'); };
 
 /* ---------- chispas al dar vuelta ---------- */
 const cv = $('#chispas'), cx = cv.getContext('2d');
@@ -851,6 +1049,7 @@ medir(); addEventListener('resize', medir);
 function chispas(el){
   const r = el.querySelector('.carta').getBoundingClientRect();
   const ems = ['❤️','🔥','🌶️','💋','✨'];
+  if(parts.length > 120) parts = parts.slice(-60);
   for(let k = 0; k < 18; k++) parts.push({x:r.left + r.width / 2, y:r.top + r.height / 2, vx:(Math.random() - .5) * 7, vy:-Math.random() * 7 - 2, t:0, e:azarVisual(ems), s:14 + Math.random() * 12});
   if(!anim) anim = requestAnimationFrame(paso);
 }
