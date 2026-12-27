@@ -102,6 +102,8 @@ body>.side{display:none}
 #game{position:fixed;inset:0;background:#0a1028;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 #stage{position:absolute;inset:0}
 #c3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1;background:repeating-conic-gradient(from 0deg at 50% 58%,rgba(255,255,255,0) 0deg 2.6deg,rgba(255,255,255,.5) 2.9deg 3.15deg,rgba(255,255,255,0) 3.5deg 7.5deg);-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 58%,transparent 38%,#000 85%);mask-image:radial-gradient(ellipse 70% 60% at 50% 58%,transparent 38%,#000 85%);animation:velo .14s steps(3) infinite}
+@keyframes velo{to{transform:rotate(1.6deg) scale(1.04)}}
 .topbar{position:absolute;left:0;right:0;top:0;z-index:20;display:flex;gap:6px;align-items:center;padding:8px 8px 8px 56px;color:#fff;pointer-events:none}
 .topbar>*{pointer-events:auto}
 .topbar .sp{flex:1}
@@ -430,10 +432,10 @@ body.editando #editCtrl{display:block}
 
 <script src="pistas.js?v=13"></script>
 <script src="mundo.js?v=12"></script>
-<script src="karts3d.js?v=19"></script>
-<script src="carrera.js?v=19"></script>
+<script src="karts3d.js?v=20"></script>
+<script src="carrera.js?v=20"></script>
 <script src="sala.js?v=13"></script>
-<script src="juego.js?v=22"></script>
+<script src="juego.js?v=23"></script>
 <script src="mando.js?v=3"></script>
 <script src="caras.js?v=12"></script>
 <script src="../dueno-link.js?v=2"></script>

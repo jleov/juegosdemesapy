@@ -189,10 +189,79 @@ function etiquetaKart(v, nombre, color, cara){
 const M3 = (() => {
   let rend=null, lienzo=null, esc=null, cam=null, mundo=null, T=null, calidad='media', vis={}, objs={}, lluvia=null, luzSol=null, luzAmb=null, camH=0, camPos=null, fov=72, vitrina=null, tLluvia=0;
   const v3=new THREE.Vector3();
+  /* ---- partículas: humo de derrape, polvo, fuego del turbo, chispas y estrellas de los golpes ---- */
+  const PT={pool:[], i:0, tex:null};
+  const TIPOS={
+    humo:{c:'#eef0f2', t:.95, s0:.7, s1:2.6, op:.5, g:-1.4, add:false},
+    polvo:{c:'#b49a6a', t:1.1, s0:.8, s1:3.2, op:.55, g:-.5, add:false},
+    fuego:{c:'#ffb02e', t:.28, s0:.75, s1:.15, op:.95, g:-1.5, add:true},
+    chispa:{c:'#ffd76a', t:.4, s0:.28, s1:.04, op:1, g:12, add:true},
+    estrella:{c:'#fff3a0', t:.65, s0:.55, s1:1.1, op:1, g:3, add:true},
+    agua:{c:'#d6ecff', t:.7, s0:.5, s1:1.8, op:.7, g:8, add:false},
+  };
+  function partCrear(e){
+    if(!PT.tex) PT.tex=texLienzo(64, 64, (g,w,h)=>{ const r=g.createRadialGradient(32,32,2,32,32,31); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.45,'rgba(255,255,255,.55)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); });
+    PT.pool=[]; PT.i=0; const n=calidad==='baja'?70:calidad==='alta'?260:160;
+    for(let i=0;i<n;i++){ const m=new THREE.SpriteMaterial({map:PT.tex, transparent:true, depthWrite:false, opacity:0, fog:true}); const sp=new THREE.Sprite(m); sp.visible=false; sp.frustumCulled=false; e.add(sp); PT.pool.push({sp, m, vida:0, t:1, vx:0, vy:0, vz:0, ti:TIPOS.humo, rot:0}); }
+  }
+  function emitir(tipo, x, y, z, vx, vy, vz, col){
+    if(!PT.pool.length) return; const p=PT.pool[PT.i++ % PT.pool.length], T0=TIPOS[tipo];
+    p.ti=T0; p.t=p.vida=T0.t*(.8+Math.random()*.4); p.vx=vx||0; p.vy=vy||0; p.vz=vz||0; p.rot=(Math.random()-.5)*3;
+    p.sp.position.set(x, y, z); p.sp.visible=true; p.m.color.set(col||T0.c); p.m.blending=T0.add?THREE.AdditiveBlending:THREE.NormalBlending; p.m.rotation=Math.random()*6.28;
+  }
+  function partPaso(dt){
+    for(const p of PT.pool){ if(p.vida<=0) continue; p.vida-=dt; if(p.vida<=0){ p.sp.visible=false; continue; }
+      const u=1-p.vida/p.t, T0=p.ti; p.vy-=T0.g*dt; const am=Math.max(0, 1-dt*2.2); p.vx*=am; p.vz*=am;
+      p.sp.position.x+=p.vx*dt; p.sp.position.y+=p.vy*dt; p.sp.position.z+=p.vz*dt; p.m.rotation+=p.rot*dt;
+      const sc=T0.s0+(T0.s1-T0.s0)*u; p.sp.scale.set(sc, sc, 1);
+      p.m.opacity=T0.op*(T0.add ? 1-u : Math.min(1, u*6)*(1-u)); }
+  }
+  // humo, polvo y fuego que larga cada kart según lo que está haciendo
+  function partKart(k, v, dt, yo){
+    const d2=(k.x-cam.position.x)**2+(k.z-cam.position.z)**2; if(d2>4900) return;
+    const h=k.h, sx=Math.sin(h), cz=Math.cos(h), lx=cz, lz=-sx, suelo=k.aire<=0, a=Math.abs(k.v), cant=calidad==='baja'?.45:1;
+    const atras=(dx, alto)=>[k.x-sx*1.1+lx*dx, (k.ySuelo!=null?k.ySuelo:k.y)+(alto||.25), k.z-cz*1.1+lz*dx];
+    v.acum=(v.acum||0)+dt;
+    if(k.drift && suelo && a>8){ v.aH=(v.aH||0)+dt*34*cant; while(v.aH>=1){ v.aH--; const lado=Math.random()<.5?-.8:.8, [x,y,z]=atras(lado); const dn=k.dNivel||0;
+      emitir('humo', x, y, z, -sx*a*.18+(Math.random()-.5)*1.5, .8+Math.random(), -cz*a*.18+(Math.random()-.5)*1.5, dn>=3?'#f3d8ff':dn===2?'#ffe1c4':dn===1?'#d9f2ff':null);
+      if(dn>0 && Math.random()<.5) emitir('chispa', x, y, z, lx*lado*4+(Math.random()-.5)*3, 2+Math.random()*3, lz*lado*4+(Math.random()-.5)*3, dn>=3?'#d86bff':dn===2?'#ff8a1e':'#5ad0ff'); } }
+    else if(k.fuera && suelo && a>6 && !k.enAtajo){ v.aP=(v.aP||0)+dt*22*cant*Math.min(1, a/20); while(v.aP>=1){ v.aP--; const [x,y,z]=atras(Math.random()<.5?-.8:.8, .2); emitir('polvo', x, y, z, -sx*a*.12+(Math.random()-.5)*2, .6+Math.random()*.8, -cz*a*.12+(Math.random()-.5)*2, T && T.tema.polvo); } }
+    const turbo=k.boost>0||k.viento>0||k.sol>0;
+    if(turbo){ v.aF=(v.aF||0)+dt*30*cant; while(v.aF>=1){ v.aF--; const [x,y,z]=atras(Math.random()<.5?-.4:.4, .55); emitir('fuego', x, y, z, -sx*6+(Math.random()-.5), (Math.random()-.2), -cz*6+(Math.random()-.5), k.sol>0?'#ffe96a':k.viento>0?'#bff3ff':null); if(Math.random()<.25) emitir('humo', x, y, z, -sx*3, .5, -cz*3, '#c8c8c8'); } }
+    // aterrizaje: polvareda y rebote de la suspensión
+    if(v.pAire>0 && suelo){ const f=Math.min(1, (v.pVy||0)/-12); if(f>.15){ for(let i=0;i<8*cant;i++){ const ang=Math.random()*6.28; emitir('polvo', k.x+Math.cos(ang)*1.2, k.y+.2, k.z+Math.sin(ang)*1.2, Math.cos(ang)*5*f, 1+Math.random()*1.5, Math.sin(ang)*5*f, T && T.tema.polvo); }
+      v.sV=(v.sV||0)-4*f; if(k===yo){ sacudir(.45*f); if(typeof sfx!=='undefined' && sfx.aterriza) sfx.aterriza(f); } } }
+    // golpe: estrellas
+    if(k.spin>0 && !(v.pSpin>0)){ for(let i=0;i<10*cant;i++){ const ang=Math.random()*6.28; emitir('estrella', k.x, k.y+1.6, k.z, Math.cos(ang)*5, 3+Math.random()*3, Math.sin(ang)*5); } if(k===yo) sacudir(.8); }
+    v.pAire=k.aire; v.pVy=k.vy; v.pSpin=k.spin;
+  }
+  /* temblor de cámara */
+  const lento={t:0, n:0, s:0};
+  let temblor=0; function sacudir(f){ temblor=Math.min(1.2, Math.max(temblor, f)); }
+  /* el cielo: sol con resplandor y nubes que siguen a la cámara */
+  let cieloG=null;
+  function armarCielo(e, tema){
+    cieloG=new THREE.Group(); cieloG.renderOrder=-5;
+    const tSol=texLienzo(128, 128, (g,w,h)=>{ const r=g.createRadialGradient(64,64,4,64,64,63); r.addColorStop(0,'rgba(255,255,240,1)'); r.addColorStop(.12,'rgba(255,250,220,1)'); r.addColorStop(.2,'rgba(255,230,170,.55)'); r.addColorStop(1,'rgba(255,210,140,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); });
+    const sol=new THREE.Sprite(new THREE.SpriteMaterial({map:tSol, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending, color:tema.tarde?'#ffb070':'#fff6dc'})); sol.userData.sol=1; cieloG.add(sol);
+    const tNube=texLienzo(256, 128, (g,w,h)=>{ for(let i=0;i<14;i++){ const x=40+Math.random()*176, y=56+Math.random()*30, r=18+Math.random()*30; const gr=g.createRadialGradient(x,y,2,x,y,r); gr.addColorStop(0,'rgba(255,255,255,.95)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,6.283); g.fill(); } });
+    const n=calidad==='baja'?5:10;
+    for(let i=0;i<n;i++){ const m=new THREE.SpriteMaterial({map:tNube, transparent:true, depthWrite:false, fog:false, opacity:.85, color:tema.tarde?'#ffd9c0':'#ffffff'}); const c=new THREE.Sprite(m); const a=i/n*6.283+Math.random()*.4; c.userData.a=a; c.userData.h=.2+Math.random()*.16; c.userData.e=.8+Math.random()*.7; cieloG.add(c); }
+    e.add(cieloG);
+  }
+  function pasoCielo(t){
+    if(!cieloG) return; const D=Math.min(cam.far*.85, 380); cieloG.position.copy(cam.position);
+    for(const c of cieloG.children){ if(c.userData.sol){ v3.set(.5,1,.35).normalize().multiplyScalar(D); c.position.copy(v3); c.scale.setScalar(D*.32); continue; }
+      const a=c.userData.a+t*.004; c.position.set(Math.sin(a)*D, D*c.userData.h, Math.cos(a)*D); const e=D*.42*c.userData.e; c.scale.set(e, e*.5, 1); }
+  }
+  /* líneas de velocidad con el turbo (encima del lienzo, liviano) */
+  let veloDiv=null;
+  function velo(on, f){ if(!lienzo) return; if(!veloDiv){ veloDiv=document.createElement('div'); veloDiv.id='velo'; lienzo.parentElement.insertBefore(veloDiv, lienzo.nextSibling); } veloDiv.style.opacity=on?Math.min(.9, f).toFixed(2):'0'; }
   function init(canvas){
     if(rend && lienzo===canvas) return true;
     try{ rend=new THREE.WebGLRenderer({canvas, alpha:true, antialias:calidad==='alta', powerPreference:'high-performance'}); }catch(e){ return false; }
     lienzo=canvas; cam=new THREE.PerspectiveCamera(72, 1, .3, 900); camPos=new THREE.Vector3();
+    rend.shadowMap.enabled=true; rend.shadowMap.type=calidad==='alta'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap; veloDiv=null;
     aplicarCalidad(); return true;
   }
   function aplicarCalidad(){ if(!rend) return; const d=window.devicePixelRatio||1; rend.setPixelRatio(calidad==='baja' ? Math.min(d,1)*.7 : calidad==='alta' ? Math.min(d,2) : Math.min(d,1.25)); tam(); }
@@ -208,14 +277,22 @@ const M3 = (() => {
     if(mundo){ esc.remove(mundo); mundo.userData.tirar(); mundo=null; }
     if(esc && esc.background && esc.background.dispose) esc.background.dispose();
     if(lluvia){ lluvia.geometry.dispose(); lluvia.material.dispose(); lluvia=null; }
+    PT.pool.forEach(p=>p.m.dispose()); PT.pool=[];
+    if(cieloG){ cieloG.children.forEach(c=>{ c.material.map.dispose(); c.material.dispose(); }); cieloG=null; }
+    velo(false);
     esc=null; T=null; vitrina=null; cerrarPodio();
   }
   function cargar(pista){
     limpiar(); T=pista; const tema=T.tema;
     esc=new THREE.Scene(); esc.background=cielo(tema); esc.fog=new THREE.Fog(tema.niebla, calidad==='baja'?60:90, tema.lejos*(calidad==='baja'?.72:1));
-    luzAmb=new THREE.HemisphereLight(tema.tarde?'#ffd0a0':'#ffffff', tema.tarde?'#6a4a5a':'#8a9a7a', tema.tarde?.85:.9); esc.add(luzAmb);
-    luzSol=new THREE.DirectionalLight(tema.tarde?'#ffb070':'#fff6e0', tema.tarde?.75:.7); luzSol.position.set(.5,1,.35); esc.add(luzSol);
+    const sombras=calidad!=='baja';
+    luzAmb=new THREE.HemisphereLight(tema.tarde?'#ffd0a0':'#e8f2ff', tema.tarde?'#6a4a5a':'#7a8a6a', sombras?(tema.tarde?.68:.72):(tema.tarde?.85:.9)); esc.add(luzAmb);
+    luzSol=new THREE.DirectionalLight(tema.tarde?'#ffb070':'#fff2d8', sombras?(tema.tarde?.95:.9):(tema.tarde?.75:.7)); luzSol.position.set(.5,1,.35); esc.add(luzSol); esc.add(luzSol.target);
+    luzSol.castShadow=sombras;
+    if(sombras){ const S2=calidad==='alta'?2048:1024, sc=luzSol.shadow.camera; luzSol.shadow.mapSize.set(S2, S2); sc.left=-34; sc.right=34; sc.top=34; sc.bottom=-34; sc.near=1; sc.far=260; sc.updateProjectionMatrix(); luzSol.shadow.bias=-.0006; luzSol.shadow.normalBias=.03; }
     mundo=armarMundo(T, calidad); esc.add(mundo);
+    if(sombras) mundo.traverse(m=>{ if(m.isMesh && !(m.material && m.material.transparent)){ m.receiveShadow=true; if(calidad==='alta') m.castShadow=true; } });
+    armarCielo(esc, tema); partCrear(esc); temblor=0; lento.t=lento.n=lento.s=0; rend.shadowMap.enabled=true;
     cam.far=tema.lejos*1.6; cam.updateProjectionMatrix(); camH=null;
     const n=calidad==='baja'?260:520, p=new Float32Array(n*3); for(let i=0;i<n*3;i+=3){ p[i]=(Math.random()-.5)*60; p[i+1]=Math.random()*30; p[i+2]=(Math.random()-.5)*60; }
     const gl=new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.BufferAttribute(p,3));
@@ -224,7 +301,7 @@ const M3 = (() => {
   function kart(k){
     let v=vis[k.pid]; if(v && v.ch===k.ch && v.color===k.color) return v;
     if(v){ esc.remove(v.g); v.tirar(); }
-    v=vis[k.pid]=crearKart3D(k.ch, k.color); v.ch=k.ch; v.color=k.color; esc.add(v.g); return v;
+    v=vis[k.pid]=crearKart3D(k.ch, k.color); v.ch=k.ch; v.color=k.color; esc.add(v.g); v.conSombra=false; return v;
   }
   function etiqueta(k, nombre, cara){ const v=kart(k); const key=nombre+'|'+(cara?cara.length:0)+'|'+k.color; if(v.etKey===key) return; v.etKey=key; etiquetaKart(v, nombre, k.color, cara); }
   const OBJ3 = {
@@ -250,10 +327,19 @@ const M3 = (() => {
       v.cuerpo.rotation.order='YXZ';
       const des=k.desliz||0;
       v.giro = k.spin>0 ? v.giro+dt*15 : 0;
-      v.cuerpo.rotation.y=k.h-des*.42+v.giro;
-      v.cuerpo.rotation.x=-(k.cabeceo||0);
-      v.cuerpo.rotation.z=(k.steerVis||0)*-.06*(k.v>3?1:0)+des*.05;
-      v.cuerpo.position.y=(k.hielo>0?Math.sin(t*40)*.03:0);
+      v.cuerpo.rotation.y=k.h-des*.18+v.giro;
+      // suspensión: cabecea al acelerar o frenar, se inclina en las curvas y rebota al caer (resortes)
+      if(!v.conSombra && luzSol && luzSol.castShadow){ v.g.traverse(m=>{ if(m.isMesh && m!==v.sombra && !(m.material && m.material.transparent)) m.castShadow=true; }); v.conSombra=!!(v.modelo||v.vehM)||(v.sinModeloT=(v.sinModeloT||0)+dt)>4; }
+      const acc=dt>0 && v.pv!=null ? (k.v-v.pv)/dt : 0; v.pv=k.v;
+      const pObj=Math.max(-.11, Math.min(.11, -acc*.0045)), rObj=Math.max(-.13, Math.min(.13, -(k.steerVis||0)*Math.min(1, Math.abs(k.v)/18)*.09))+des*.06;
+      v.sP=(v.sP||0)+((pObj-(v.p||0))*140-(v.sP||0)*11)*dt; v.p=(v.p||0)+v.sP*dt;
+      v.sR=(v.sR||0)+((rObj-(v.r||0))*120-(v.sR||0)*10)*dt; v.r=(v.r||0)+v.sR*dt;
+      v.sV=(v.sV||0)+((0-(v.y||0))*160-(v.sV||0)*9)*dt; v.y=(v.y||0)+v.sV*dt;
+      const bache = k.fuera && k.aire<=0 && Math.abs(k.v)>5 && !k.enAtajo ? (Math.sin(t*37+k.x)*.5+Math.sin(t*23+k.z)*.5)*.035 : 0;
+      v.cuerpo.rotation.x=-(k.cabeceo||0)+v.p+bache;
+      v.cuerpo.rotation.z=v.r+bache*.6;
+      v.cuerpo.position.y=(k.hielo>0?Math.sin(t*40)*.03:0)+Math.max(-.25, v.y*.12)+Math.abs(bache)*.8;
+      partKart(k, v, dt, yo);
       v.sombra.position.y=(k.ySuelo!=null?k.ySuelo:k.y)-k.y+.16; const al=Math.max(0, k.y-(k.ySuelo!=null?k.ySuelo:k.y)); v.sombra.scale.setScalar(Math.max(.5, 1-al*.08));
       const giroR=k.rodado||0;
       v.ruedas.forEach((r,i)=>{ if(!r) return; r.rotation.x=giroR; r.rotation.y=i<2?-(k.steerVis||0)*.45:0; });
@@ -304,7 +390,17 @@ const M3 = (() => {
       cam.lookAt(yo.x+Math.sin(camH)*5, yo.y+1.5, yo.z+Math.cos(camH)*5);
       const f=(vert?84:70)+(yo.boost>0||yo.viento>0?10:0)+Math.min(6, Math.abs(yo.v)*.12); fov+=(f-fov)*Math.min(1,dt*4);
       if(Math.abs(cam.fov-fov)>.05){ cam.fov=fov; cam.updateProjectionMatrix(); }
+      // temblor (golpes, aterrizajes) y una vibración chiquita a mucha velocidad
+      const rapido=Math.max(0, Math.abs(yo.v)-26)*.004+(yo.boost>0||yo.viento>0?.02:0)+(yo.fuera&&yo.aire<=0&&Math.abs(yo.v)>6?.025:0);
+      const tb=temblor*temblor*.5+rapido; if(tb>.001){ cam.position.x+=(Math.random()-.5)*tb; cam.position.y+=(Math.random()-.5)*tb; cam.position.z+=(Math.random()-.5)*tb; }
+      temblor=Math.max(0, temblor-dt*2.4);
+      // la sombra del sol acompaña al jugador
+      if(luzSol.castShadow){ luzSol.target.position.set(yo.x+Math.sin(camH)*10, yo.y, yo.z+Math.cos(camH)*10); luzSol.position.set(luzSol.target.position.x+40, yo.y+80, luzSol.target.position.z+28); }
+      const tur=yo.boost>0||yo.viento>0||yo.sol>0; velo(tur, tur ? .55+Math.min(.4, Math.abs(yo.v)*.01) : 0);
     }
+    pasoCielo(t); partPaso(dt);
+    // si el aparato no da abasto (menos de ~38 cuadros por segundo durante unos segundos), se apagan las sombras solas
+    if(dt>0 && dt<.2 && luzSol.castShadow){ lento.t+=dt; lento.n++; lento.s+=dt; if(lento.t>5){ if(lento.s/lento.n>1/38){ luzSol.castShadow=false; rend.shadowMap.enabled=false; esc.traverse(m=>{ if(m.material){ [].concat(m.material).forEach(x=>x.needsUpdate=true); } }); } lento.t=lento.n=lento.s=0; } }
     rend.render(esc, cam);
   }
   /* vista de paseo por la pista (antes de largar o mirando el final) */
@@ -393,5 +489,5 @@ const M3 = (() => {
     vitrina.v=crearKart3D(ch, color); vitrina.v.sombra.visible=false; esc.add(vitrina.v.g);
   }
   function cuadroVitrina(t){ if(!vitrina || !vitrina.v) return; vitrina.v.g.rotation.y=t*.9; cam.fov=40; cam.position.set(0,2.9,7.6); cam.lookAt(0,.95,0); cam.updateProjectionMatrix(); fov=40; rend.render(esc, cam); }
-  return {init, tam, cargar, limpiar, sync, paseo, kart, etiqueta, setCalidad, mostrarVitrina, cuadroVitrina, mostrarPodio, cuadroPodio, cerrarPodio, enPodio(){ return !!podio; }, get calidad(){ return calidad; }, set calidad(q){ calidad=q; }, get lienzo(){ return lienzo; }, get listo(){ return !!rend; }, foto(){ return lienzo.toDataURL('image/png'); }, get cam(){ return cam; }, get esc(){ return esc; }, get rend(){ return rend; }, enVitrina(){ return !!vitrina; }};
+  return {sacudir, init, tam, cargar, limpiar, sync, paseo, kart, etiqueta, setCalidad, mostrarVitrina, cuadroVitrina, mostrarPodio, cuadroPodio, cerrarPodio, enPodio(){ return !!podio; }, get calidad(){ return calidad; }, set calidad(q){ calidad=q; }, get lienzo(){ return lienzo; }, get listo(){ return !!rend; }, foto(){ return lienzo.toDataURL('image/png'); }, get cam(){ return cam; }, get esc(){ return esc; }, get rend(){ return rend; }, enVitrina(){ return !!vitrina; }};
 })();

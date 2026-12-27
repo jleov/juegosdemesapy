@@ -124,9 +124,14 @@ function pasoKart(R, k, dt, corre){
   } else k.h-=k.steer*giro*vf*dt*(suelo?1:.4);
   k.desliz+=((k.drift||0)-k.desliz)*Math.min(1, dt*7);
   k.derPrev=der;
-  /* avanzar */
-  const sx=Math.sin(k.h), cz=Math.cos(k.h);
+  /* avanzar: el kart va hacia donde se mueve (hMov), que alcanza a la trompa según el agarre: derrapando resbala */
+  if(k.hMov==null || k.spin>0 || Math.abs(k.v)<2) k.hMov=k.h;
+  const agarre = k.drift ? 5.2 : k.fuera ? 6.5 : turbo ? 16 : 12;
+  k.hMov+=angC(k.h-k.hMov)*Math.min(1, dt*agarre);
+  const sx=Math.sin(k.hMov), cz=Math.cos(k.hMov);
   k.x+=sx*k.v*dt; k.z+=cz*k.v*dt; k.rodado+=k.v*dt*2.4;
+  // empujón de un choque (se va apagando)
+  if(k.empX || k.empZ){ k.x+=k.empX*dt; k.z+=k.empZ*dt; const am=Math.max(0, 1-dt*5); k.empX*=am; k.empZ*=am; if(Math.abs(k.empX)+Math.abs(k.empZ)<.05) k.empX=k.empZ=0; }
   if(R.arena) return pasoArena(R, k, dt, p, sx, cz, trabado, inp);
   /* dónde quedó respecto de la pista */
   let L=ubicar(T, k.x, k.z, k.idx, 6, 12);
@@ -140,7 +145,8 @@ function pasoKart(R, k, dt, corre){
     if(Math.abs(lat)>lim && !(ata)){
       const ex=Math.abs(lat)-lim, sg=Math.sign(lat); k.x-=ttz*sg*ex; k.z-=-ttx*sg*ex; lat=sg*lim;
       k.v*=1-Math.min(.9, dt*2.2); if(k.v>15) k.v-=dt*22;
-      const dh=angC(th-k.h); if(Math.abs(dh)<1.7) k.h+=dh*Math.min(1, dt*3.2);
+      const dh=angC(th-k.h); if(Math.abs(dh)<1.7){ k.h+=dh*Math.min(1, dt*3.2); k.hMov=k.h; }
+      if(k.pid===R.miPid && k.v>12 && !(k.chT>R.t)){ k.chT=R.t+.5; R.alFx({k:'pared', f:Math.min(1, k.v/30)}); }
       if(k.drift){ k.drift=0; k.dCarga=0; k.dNivel=0; }
     }
   }
@@ -169,6 +175,11 @@ function pasoKart(R, k, dt, corre){
     if(d2<3.8 && Math.abs(o.y-k.y)<1.6){
       const dd=Math.sqrt(d2)||.01, po=piloto(o.ch).peso, pk=p.peso, parte=o.local ? po/(po+pk) : .8, e=(1.95-dd)*parte;
       k.x-=dx/dd*e; k.z-=dz/dd*e; k.v*=.992;
+      // velocidad con que se acercan (a lo largo de la línea entre los dos)
+      const so=Math.sin(o.hMov!=null?o.hMov:o.h), co=Math.cos(o.hMov!=null?o.hMov:o.h);
+      const vrel=((sx*k.v-so*o.v)*dx+(cz*k.v-co*o.v)*dz)/dd;
+      if(vrel>3){ const emp=Math.min(14, vrel*.9)*po/(po+pk)*2; k.empX=(k.empX||0)-dx/dd*emp; k.empZ=(k.empZ||0)-dz/dd*emp; k.v*=1-Math.min(.25, vrel*.012*po/pk);
+        if(k.pid===R.miPid && !(k.chT>R.t)){ k.chT=R.t+.35; R.alFx({k:'choque', f:Math.min(1, vrel/18)}); } }
     } else if(d2<230 && d2>9 && k.v>15 && o.v>12){ const dd=Math.sqrt(d2); if((dx*sx+dz*cz)/dd>.95) reb=true; }
   }
   k.rebT=reb ? Math.min(2, k.rebT+dt) : Math.max(0, k.rebT-dt*2.5);

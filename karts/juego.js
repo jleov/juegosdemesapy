@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 23;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 24;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -596,6 +596,8 @@ function fxCarrera(e){
     case 'miniturbo': sfx.turbo(); if(e.n>=2) aviso(e.n>=3?'🔥 ¡Súper mini turbo!':'💨 ¡Mini turbo!','oro'); vib(30); break;
     case 'truco': aviso('🤸 ¡Pirueta!','oro'); sfx.sel(); break;
     case 'salto': sfx.salto(); break;
+    case 'choque': sfx.choque(e.f||.5); M3.sacudir(.25+(e.f||.5)*.5); vib(30+(e.f||.5)*60|0); break;
+    case 'pared': sfx.choque((e.f||.5)*.7); M3.sacudir(.2+(e.f||.5)*.35); vib(25); break;
     case 'flecha': sfx.turbo(); vib(30); break;
     case 'rebufo': aviso('🌪️ ¡Rebufo!'); break;
     case 'caja': sfx.caja(); break;
@@ -823,20 +825,26 @@ function renderVoice(){
 
 /* ====================== SONIDOS ====================== */
 const SND={on:load('kg_snd')!==false, ctx:null};
-function actx(){ if(!SND.ctx){ try{ SND.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(SND.ctx && SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
+function actx(){ if(!SND.ctx){ try{ SND.ctx=new (window.AudioContext||window.webkitAudioContext)(); cargarGrab(); }catch(e){} } if(SND.ctx && SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
+/* todo pasa por un compresor: suena más parejo y no satura cuando hay muchos golpes juntos */
+function salida(){ const c=SND.ctx; if(!SND.bus){ const k=c.createDynamicsCompressor(); k.threshold.value=-18; k.knee.value=12; k.ratio.value=4; k.attack.value=.004; k.release.value=.22; k.connect(c.destination); SND.bus=k; } return SND.bus; }
+/* sonidos grabados (OpenGameArt, CC0): motor de carrera de domasx2 y choque de qubodup. Si no cargan, suena lo fabricado. */
+const GRAB={motor_bajo:'sonidos/motor_bajo.wav', motor_alto:'sonidos/motor_alto.wav', choque:'sonidos/choque.mp3', bocina:'sonidos/bocina.mp3'}, BUF={};
+function cargarGrab(){ const c=SND.ctx; for(const k in GRAB) fetch(GRAB[k]+'?v=1').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a, ok, no))).then(b=>{ BUF[k]=b; if((k==='motor_bajo'||k==='motor_alto') && MOTOR.g && !MOTOR.grab && BUF.motor_bajo && BUF.motor_alto){ motorOff(); motorOn(); } }).catch(()=>{}); }
+function grab(k, v, rate, when){ if(!SND.on || !BUF[k]) return false; const c=actx(); const s=c.createBufferSource(), g=c.createGain(); s.buffer=BUF[k]; s.playbackRate.value=rate||1; g.gain.value=v; s.connect(g).connect(salida()); s.start(c.currentTime+(when||0)); return true; }
 function tone(f, d, type, v, when, f2){
   if(!SND.on) return; const c=actx(); if(!c) return;
   const t=c.currentTime+(when||0), o=c.createOscillator(), g=c.createGain();
   o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+d);
   g.gain.setValueAtTime(v||.12,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t+d+.02);
+  o.connect(g).connect(salida()); o.start(t); o.stop(t+d+.02);
 }
 function noise(d, v, when, hp, tipo){
   if(!SND.on) return; const c=actx(); if(!c) return;
   const t=c.currentTime+(when||0), b=c.createBuffer(1, Math.max(1,c.sampleRate*d|0), c.sampleRate), ch=b.getChannelData(0);
   for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*(1-i/ch.length);
   const s=c.createBufferSource(), g=c.createGain(), f=c.createBiquadFilter(); f.type=tipo||'highpass'; f.frequency.value=hp||1800;
-  s.buffer=b; g.gain.value=v||.2; s.connect(f).connect(g).connect(c.destination); s.start(t);
+  s.buffer=b; g.gain.value=v||.2; s.connect(f).connect(g).connect(salida()); s.start(t);
 }
 const sfx={
   sel(){ tone(660,.07,'triangle',.08); tone(880,.09,'triangle',.08,.06); },
@@ -848,7 +856,10 @@ const sfx={
   caja(){ [784,988,1175,1568].forEach((f,i)=>tone(f,.09,'square',.05,i*.06)); },
   tengo(){ tone(1175,.1,'triangle',.1); tone(1568,.18,'triangle',.1,.09); },
   usar(o){ if(o==='chipa'||o==='chipa3'||o==='viento'||o==='sol') this.turbo(); else if(o==='nanduti'){ tone(880,.3,'sine',.09,0,1760); } else { tone(500,.14,'triangle',.1,0,250); noise(.12,.15,0,1200); } },
-  golpe(c){ if(c==='hielo'){ [2093,1568,1175,784].forEach((f,i)=>tone(f,.16,'triangle',.09,i*.05)); } else { noise(.3,.4,0,500,'lowpass'); tone(400,.5,'sawtooth',.09,0,90); } },
+  golpe(c){ if(c==='hielo'){ [2093,1568,1175,784].forEach((f,i)=>tone(f,.16,'triangle',.09,i*.05)); } else { if(!grab('choque',.9,.85)) noise(.3,.4,0,500,'lowpass'); tone(400,.5,'sawtooth',.07,0,90); noise(.5,.18,.05,300,'lowpass'); } },
+  choque(f){ if(!grab('choque', .35+f*.6, .9+Math.random()*.25)){ noise(.18,.15+f*.3,0,600,'lowpass'); } tone(120,.18,'sine',.06+f*.1,0,50); },
+  aterriza(f){ noise(.16,.12+f*.25,0,350,'lowpass'); tone(90,.15,'sine',.05+f*.08,0,45); },
+  bocina(){ if(!grab('bocina',.5)) { tone(415,.35,'square',.07); tone(523,.35,'square',.06); } },
   acierto(){ tone(988,.1,'square',.07); tone(1319,.16,'square',.07,.09); },
   escudo(){ tone(1568,.2,'sine',.1,0,523); },
   trueno(){ noise(1.6,.5,0,180,'lowpass'); noise(.25,.3,0,2500); },
@@ -864,6 +875,16 @@ document.addEventListener('pointerdown', ()=>actx(), {once:true});
 const MOTOR={g:null};
 function motorOn(){
   const c=actx(); if(!c || MOTOR.g) return;
+  if(BUF.motor_bajo && BUF.motor_alto){
+    const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1800; const g=c.createGain(); g.gain.value=0; f.connect(g).connect(salida());
+    const capa=b=>{ const s=c.createBufferSource(); s.buffer=b; s.loop=true; const gg=c.createGain(); gg.gain.value=0; s.connect(gg).connect(f); s.start(); return {s, gg}; };
+    const lo=capa(BUF.motor_bajo), hi=capa(BUF.motor_alto);
+    const b=c.createBuffer(1, c.sampleRate, c.sampleRate), ch=b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
+    const n=c.createBufferSource(); n.buffer=b; n.loop=true; const nf=c.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2200; nf.Q.value=4; const ng=c.createGain(); ng.gain.value=0;
+    const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=13; lg.gain.value=0; lfo.connect(lg).connect(ng.gain); lfo.start();
+    n.connect(nf).connect(ng).connect(salida()); n.start();
+    Object.assign(MOTOR,{grab:true, f, g, lo, hi, n, nf, ng, lfo, lg, o1:lo.s, o2:hi.s, marcha:0}); return;
+  }
   const o1=c.createOscillator(), o2=c.createOscillator(), f=c.createBiquadFilter(), g=c.createGain(); o1.type='sawtooth'; o2.type='square'; o2.detune.value=-1200; f.type='lowpass'; f.frequency.value=700; g.gain.value=0;
   o1.connect(f); o2.connect(f); f.connect(g).connect(c.destination); o1.start(); o2.start();
   const b=c.createBuffer(1, c.sampleRate, c.sampleRate), ch=b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
@@ -872,12 +893,25 @@ function motorOn(){
 }
 function motorSet(v, drift, turbo, fuera, callar){
   if(!MOTOR.g) return; const c=SND.ctx, t=c.currentTime, a=Math.abs(v);
+  if(MOTOR.grab){
+    // marchas: dentro de cada marcha sube el tono, al pasar de marcha baja un poco
+    const cortes=[0,11,20,28,36,99]; let m=0; while(a>cortes[m+1]) m++; const fr=Math.min(1, (a-cortes[m])/(cortes[m+1]-cortes[m]||1));
+    if(m>MOTOR.marcha && SND.on && !callar) noise(.06,.05,0,900,'bandpass'); MOTOR.marcha=m;
+    const rpm=.62+fr*.55+m*.07+(turbo?.18:0)+(fuera&&a>5?.04:0), on=SND.on && !callar, mezcla=Math.min(1, a/30);
+    MOTOR.lo.s.playbackRate.setTargetAtTime(rpm, t, .07); MOTOR.hi.s.playbackRate.setTargetAtTime(rpm*.92, t, .07);
+    MOTOR.lo.gg.gain.setTargetAtTime(on?(1-mezcla*.75)*.5:0, t, .1); MOTOR.hi.gg.gain.setTargetAtTime(on?(.15+mezcla*.6)*.5:0, t, .1);
+    MOTOR.g.gain.setTargetAtTime(on?.16+Math.min(.1, a*.004):0, t, .08); MOTOR.f.frequency.setTargetAtTime(900+a*70+(turbo?1200:0), t, .1);
+    const dg = on ? (drift ? .09 : fuera && a>5 ? .045 : 0) : 0;
+    MOTOR.ng.gain.setTargetAtTime(dg, t, .05); MOTOR.lg.gain.setTargetAtTime(drift&&on?.035:0, t, .05);
+    MOTOR.nf.frequency.setTargetAtTime(drift?1900+a*20:fuera?600:1200, t, .1); MOTOR.nf.Q.setTargetAtTime(drift?6:1.2, t, .1);
+    return;
+  }
   const fr=52+a*3.3+(turbo?26:0);
   MOTOR.o1.frequency.setTargetAtTime(fr, t, .06); MOTOR.o2.frequency.setTargetAtTime(fr*1.005, t, .06); MOTOR.f.frequency.setTargetAtTime(500+a*30, t, .1);
   MOTOR.g.gain.setTargetAtTime(SND.on && !callar ? .028+Math.min(.03, a*.0012) : 0, t, .08);
   MOTOR.ng.gain.setTargetAtTime(SND.on && !callar ? (drift ? .05 : fuera && a>5 ? .03 : turbo ? .025 : 0) : 0, t, .06); MOTOR.nf.frequency.setTargetAtTime(drift?2600:fuera?700:1200, t, .1);
 }
-function motorOff(){ if(!MOTOR.g) return; for(const k of ['o1','o2','n']) try{ MOTOR[k].stop(); }catch(e){} try{ MOTOR.g.disconnect(); MOTOR.ng.disconnect(); }catch(e){} MOTOR.g=null; }
+function motorOff(){ if(!MOTOR.g) return; for(const k of ['o1','o2','n','lfo']) try{ MOTOR[k] && MOTOR[k].stop(); }catch(e){} try{ MOTOR.g.disconnect(); MOTOR.ng.disconnect(); }catch(e){} MOTOR.g=null; MOTOR.grab=false; }
 
 /* ---------- música: una polca paraguaya de arpa, tocada en el momento (sin archivos) ---------- */
 const MUSIC_CREDIT = 'Música propia del juego: una polca de arpa que se toca en el momento.';
