@@ -1,6 +1,6 @@
 // Service worker mínimo: permite instalar Tiro Guasu como app.
-const CACHE = 'tiro-v54';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './peerjs.min.js', './three.min.js', './GLTFLoader.js?v=128', './SkeletonUtils.js?v=128', './mundo.js?v=54', './campana.js?v=54', './sala.js?v=54', './efecto_cegadora.js?v=54', './lanzar_granada.js?v=54', './juego.js?v=54'];
+const CACHE = 'tiro-v55';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './peerjs.min.js', './three.min.js', './GLTFLoader.js?v=128', './SkeletonUtils.js?v=128', './mundo.js?v=55', './campana.js?v=55', './sala.js?v=55', './efecto_cegadora.js?v=55', './lanzar_granada.js?v=55', './casquillo.js?v=55', './juego.js?v=55'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

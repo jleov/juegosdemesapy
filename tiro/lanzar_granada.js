@@ -32,9 +32,10 @@ function crearLanzador(op) {
   };
   return L;
 }
-/* Primera persona. brazosGranada(THREE, escena del personaje YA escalada, clips, granada) -> { der, izq, pose(L) }.
+/* Primera persona. brazosGranada(THREE, escena del personaje YA escalada, clips, granada, AJUSTE_GRANADA[personaje]) -> { der, izq, pose(L) }.
    Poner der e izq en la escena de la cámara de armas (mira a -Z). */
-function brazosGranada(T, m, clips, granada) {
+const AJUSTE_GRANADA = { bombero: { x: -.02, y: .035, z: .015, giro: .8 } };   // guantes gruesos: granada más afuera y mano girada
+function brazosGranada(T, m, clips, granada, aj) {
   const mix = new T.AnimationMixer(m), RX = { R: /^R_(Hand|Forearm|Elbow|Thumb|Index|Mid|Ring|Pinky)/, L: /^L_(Hand|Forearm|Elbow|Thumb|Index|Mid|Ring|Pinky)/ };
   const en = n => new T.Vector3().setFromMatrixPosition(m.getObjectByName(n).matrixWorld), gira = new T.Matrix4().makeRotationY(Math.PI);
   function hornea(l, clip, t, ancla) {
@@ -62,7 +63,7 @@ function brazosGranada(T, m, clips, granada) {
     return { out, inv };
   }
   const R = hornea('R', 'Idle_Shoot_Grenade', 0.3, 'Grenade'), g = granada.clone(true), nodo = new T.Group();
-  nodo.applyMatrix4(R.inv.clone().multiply(m.getObjectByName('Grenade').matrixWorld)); nodo.add(g); R.out.add(nodo); R.out.updateMatrixWorld(true);
+  nodo.applyMatrix4(R.inv.clone().multiply(m.getObjectByName('Grenade').matrixWorld)); if (aj) nodo.position.add(new T.Vector3(aj.x, aj.y, aj.z)); nodo.add(g); R.out.add(nodo); R.out.updateMatrixWorld(true);
   const an = []; g.traverse(o => { if (/_anilla$/.test(o.name)) an.push(o); });
   const ca = new T.Box3().setFromObject(an[0]).getCenter(new T.Vector3());
   const I = hornea('L', 'Throw_Grenade', 0.22, 'L_Index3').out, suelta = new T.Group(), a2 = an[0].clone(); suelta.applyMatrix4(nodo.matrixWorld); a2.position.set(0, 0, 0); a2.quaternion.identity(); a2.scale.set(1, 1, 1);
@@ -74,7 +75,7 @@ function brazosGranada(T, m, clips, granada) {
   const toma = new T.Vector3();
   function pose(L) {
     const t = L.t, r = punto(KR, t), s = 1 - L.saca, resp = L.estado === 'sostenida' ? Math.sin(L.resp * 2.4) * .004 : 0;
-    R.out.position.set(r[1], r[2] - .45 * s * s + resp, r[3]); R.out.rotation.set(r[4] - .5 * s, r[5], r[6]); R.out.updateMatrixWorld(true);
+    R.out.position.set(r[1], r[2] - .45 * s * s + resp, r[3]); R.out.rotation.set(r[4] - .5 * s, r[5] + (aj ? aj.giro * (1 - .7 * Math.max(0, Math.min(1, (t - .62) / .14))) : 0), r[6]); R.out.updateMatrixWorld(true);
     // la mano izquierda va hasta la anilla y tira de ella
     toma.copy(ca).applyMatrix4(R.out.matrixWorld); const l = punto(KL, t), cerca = t < .18 ? Math.pow(t / .18, 2) * (3 - 2 * t / .18) : t < .27 ? 1 : t < .4 ? 1 - Math.pow((t - .27) / .13, 1) : 0;
     const f = t < .18 ? KL[0] : t < .27 ? l : punto(KL.slice(3), t); I.position.set(f[1] + (toma.x - f[1]) * cerca, f[2] + (toma.y - f[2]) * cerca, f[3] + (toma.z - f[3]) * cerca); I.rotation.set(0, 0, t < .27 ? 0 : f[6] * (1 - cerca));
@@ -123,4 +124,4 @@ function cuerpoGranada(T, m) {
     }
   };
 }
-if (typeof module !== 'undefined') module.exports = { crearLanzador, brazosGranada, cuerpoGranada };
+if (typeof module !== 'undefined') module.exports = { AJUSTE_GRANADA, crearLanzador, brazosGranada, cuerpoGranada };
