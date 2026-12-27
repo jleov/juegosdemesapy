@@ -456,6 +456,54 @@ ESP.push(
     futuro:['Se viene el Gemido: alguien te va a hacer gritar "¡la concha de la lora!" de puro placer.']}},
 );
 
+/* ---------- otra tanda de arcanos picantes ---------- */
+ESP.push(
+  {art:'la', n:'Tanga', e:'🩲', k:13, t:{
+    pasado:['La Tanga recuerda aquella vez que se te asomó por arriba del pantalón y medio colectivo se quedó mirando.'],
+    presente:['La Tanga dice que hoy tenés el culo tan lindo que da pena taparlo con tanta tela.'],
+    futuro:['La Tanga anuncia que alguien te la va a sacar con los dientes. Elegí una que no tenga elástico duro, {N}.']}},
+  {art:'el', n:'Chupón', e:'💋', k:11, t:{
+    pasado:['El Chupón recuerda aquel que te dejaron en el cuello y que tuviste que explicar en la mesa familiar como "un golpe".'],
+    presente:['El Chupón dice que hoy tenés el cuello pidiendo a gritos que alguien lo muerda.'],
+    futuro:['Se viene el Chupón: te van a dejar uno tan grande que vas a usar polera en pleno enero.']}},
+  {art:'la', n:'Previa', e:'🍻', k:10, t:{
+    pasado:['La Previa recuerda la noche en que empezaste con "una cervecita" y terminaste sin ropa en la pileta del vecino.'],
+    presente:['La Previa dice que hoy, después de dos tragos, te va a agarrar tanto cariño que vas a abrazar hasta el ventilador.'],
+    futuro:['La Previa anuncia una juntada que va a terminar con menos ropa de la que empezó. Llevá la tanga linda, {N}.']}},
+  {art:'el', n:'Auto', e:'🚗', k:12, t:{
+    pasado:['El Auto guarda tu secreto: los vidrios empañados de aquella noche no eran por la lluvia.'],
+    presente:['El Auto dice que el asiento de atrás te está llamando. Revisá que no haya nadie mirando.'],
+    futuro:['El Auto anuncia una noche estacionados en un lugar oscuro… y la policía tocando el vidrio en el peor momento.']}},
+  {art:'la', n:'Carpa', e:'⛺', k:10, t:{
+    pasado:['La Carpa recuerda un campamento en el que nadie vio las estrellas, pero la carpa se movía como si hubiera viento.'],
+    presente:['La Carpa dice que hoy tenés ganas de aventura: suelo duro, mosquitos y mucha pasión.'],
+    futuro:['La Carpa anuncia un fin de semana de camping: van a terminar con el culo lleno de picaduras y una sonrisa enorme.']}},
+  {art:'la', n:'Foto Atrevida', e:'📸', k:12, t:{
+    pasado:['La Foto Atrevida recuerda aquella vez que la mandaste al grupo equivocado. Todavía te tiemblan las piernas.'],
+    presente:['La Foto Atrevida dice que hoy tenés el ángulo perfecto. Pensalo dos veces antes de apretar "enviar", {N}.'],
+    futuro:['La Foto Atrevida anuncia que te va a llegar una que te va a hacer apagar la pantalla en plena reunión.']}},
+  {art:'el', n:'Baile del Caño', e:'🪩', k:13, t:{
+    pasado:['El Baile del Caño recuerda la noche que te colgaste del poste de la luz para hacer un show. Las cartas todavía aplauden.'],
+    presente:['El Baile del Caño dice que hoy estás para mover el culo hasta el piso, aunque después te duela la rodilla.'],
+    futuro:['El Baile del Caño anuncia un show privado: luces bajas, música lenta y alguien con la boca abierta mirándote.']}},
+  {art:'el', n:'Masaje', e:'💆', k:12, t:{
+    pasado:['El Masaje recuerda aquel que empezó en la espalda y terminó muy lejos de la espalda.'],
+    presente:['El Masaje dice que hoy tenés el cuerpo tenso y que unas manos con aceite te harían olvidar hasta tu nombre.'],
+    futuro:['Se viene el Masaje: aceite tibio, manos lentas y un "date vuelta" que lo va a cambiar todo.']}},
+  {art:'el', n:'Sillón', e:'🛋️', k:9, t:{
+    pasado:['El Sillón recuerda una película que nadie terminó de ver porque a los diez minutos ya no había ropa.'],
+    presente:['El Sillón dice que hoy la cama queda muy lejos: cualquier mueble sirve.'],
+    futuro:['El Sillón anuncia una noche de "vemos una peli" en la que la peli va a ser lo de menos. Prepará una frazada, {N}.']}},
+  {art:'la', n:'Pileta', e:'🏊', k:11, t:{
+    pasado:['La Pileta recuerda la vez que te bañaste sin malla a medianoche. El cloro todavía se acuerda de tu culo.'],
+    presente:['La Pileta dice que hoy hace tanto calor que la ropa sobra. Toda.'],
+    futuro:['La Pileta anuncia una noche de verano con chapuzones sin malla y besos bajo el agua. Cuidado con los vecinos del segundo piso.']}},
+  {art:'la', n:'Hamaca Paraguaya', e:'🌴', k:10, t:{
+    pasado:['La Hamaca Paraguaya recuerda el día que intentaron hacerlo ahí y terminaron los dos de culo en el piso.'],
+    presente:['La Hamaca Paraguaya dice que hoy estás para una siesta… pero no de las que se duerme.'],
+    futuro:['La Hamaca Paraguaya anuncia una tarde de mucho vaivén. Revisá que los ganchos aguanten, {N}.']}},
+);
+
 const INTRO = {
   pasado: ['En tu pasado salió {carta}.', 'Mirando para atrás, aparece {carta}.', 'Tu pasado esconde {carta}.'],
   presente: ['Hoy te acompaña {carta}.', 'En tu presente está {carta}.', 'Ahora mismo te toca {carta}.'],
@@ -550,7 +598,7 @@ function svgFrente(num, palo){
 }
 function svgEspecial(s){
   const titulo = (s.art + ' ' + s.n).toUpperCase();
-  const fs = titulo.length > 12 ? 7 : 8.5;
+  const fs = titulo.length > 16 ? 5.8 : titulo.length > 12 ? 7 : 8.5;
   const dibujo = s.n === 'Esposas' ? ESPOSAS : `<text x="50" y="${s.e.length > 2 ? 100 : 104}" text-anchor="middle" font-size="${s.e.length > 2 ? 30 : 46}">${s.e}</text>`;
   return `<svg viewBox="0 0 100 170" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="eg${s.n.length}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0ea"/><stop offset="1" stop-color="#ffb3c9"/></linearGradient></defs>

@@ -1,5 +1,5 @@
 // Service worker mínimo: permite instalar el Tarot Picante como app y abrirlo sin conexión.
-const CACHE = 'tpicante-v5';
+const CACHE = 'tpicante-v6';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './juego.js'];
 
 self.addEventListener('install', e => {
