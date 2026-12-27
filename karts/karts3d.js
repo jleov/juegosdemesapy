@@ -124,15 +124,27 @@ function normalizar(o, c, H, L){
   const b=new THREE.Box3().setFromObject(w), s=b.getSize(new THREE.Vector3()), e=Math.min((c.H||H)/s.y, (c.L||L)/Math.max(s.x,s.z));
   w.scale.setScalar(e); const z=new THREE.Group(); z.add(w); w.position.set(-(b.min.x+s.x/2)*e, -b.min.y*e, -(b.min.z+s.z/2)*e); return z;
 }
+/* pilotos hechos con Tripo: el animal con su vehículo en una sola pieza (karts/tripo/<id>.glb).
+   Solo se piden los que están en esta lista; reemplazan al animal y al vehículo de arriba. Si no cargan, queda lo de antes.
+   L = largo, H = alto, ry = para dónde mira, y = altura. Las piezas que se llamen rueda/wheel giran con el kart. */
+const TRIPO = {};   // p. ej. jagua:{L:2.6}
+const VTRI = 1;     // subir si se cambian los .glb de Tripo
+const esRueda = n => /rueda|wheel|tire|tyre|llanta/i.test(n||'');
 function cargarModelos(){
-  if(K3.cargando || !THREE.GLTFLoader) return; K3.cargando=true; const L=new THREE.GLTFLoader();
-  const listo=()=>{ K3.esperan=K3.esperan.filter(v=>{ if(v.tirado) return false; ponerModelo(v); return !(v.modelo && v.vehM); }); };
+  if(K3.cargando || !THREE.GLTFLoader) return; K3.cargando=true; const L=new THREE.GLTFLoader(); K3.tri=K3.tri||{};
+  const listo=()=>{ K3.esperan=K3.esperan.filter(v=>{ if(v.tirado) return false; ponerModelo(v); return !(v.tri || (v.modelo && v.vehM)); }); };
+  for(const id in TRIPO) L.load('tripo/'+id+'.glb?v='+VTRI, g=>{ K3.tri[id]=normalizar(g.scene, TRIPO[id], 2.4, 2.6); listo(); }, undefined, ()=>{ delete TRIPO[id]; listo(); });
   for(const id in MODELOS) L.load('modelos/'+id+'.glb?v='+VMOD, g=>{ K3.mod[id]=normalizar(g.scene, MODELOS[id], 1.4, 2.2); listo(); }, undefined, ()=>{});
   for(const id in VEHICULOS) L.load('vehiculos/'+id+'.glb?v='+VMOD, g=>{ K3.veh[id]=normalizar(g.scene, VEHICULOS[id], 2.2, 2.7); listo(); }, undefined, ()=>{});
 }
 function copiar(t, mats){ const m=t.clone(true); m.traverse(x=>{ if(x.isMesh){ x.material=Array.isArray(x.material)?x.material.map(y=>y.clone()):x.material.clone(); [].concat(x.material).forEach(y=>mats.push(y)); } }); return m; }
 function ponerModelo(v){
   const id=piloto(v.ch).id;
+  if(TRIPO[id]){ if(v.tri || !K3.tri[id]) return; const c=TRIPO[id], m=copiar(K3.tri[id], v.mMod);
+    if(v.modelo){ v.pil.remove(v.modelo); v.modelo=null; } if(v.vehM){ v.cuerpo.remove(v.vehM); v.vehM=null; }
+    m.position.y=c.y||0; v.pil.add(m); v.tri=m; v.malla.visible=false; v.pilMallas.forEach(x=>x.visible=false); v.ruedas.forEach(r=>{ if(r) r.visible=false; });
+    v.ruedasTri=[]; m.traverse(x=>{ if(esRueda(x.name)) v.ruedasTri.push(x); }); v.conSombra=false;
+    if(v.op<1) v.fantasma(v.op); return; }
   if(!v.modelo && K3.mod[id]){ const c=MODELOS[id], m=copiar(K3.mod[id], v.mMod);
     m.position.set(0, c.y||.5, c.z||-.15); m.rotation.set(c.rx||0, 0, 0); v.pil.add(m); v.modelo=m; v.pilMallas.forEach(x=>x.visible=false); }
   if(!v.vehM && K3.veh[id]){ const c=VEHICULOS[id], ant=v.mMod.length, m=copiar(K3.veh[id], v.mMod);
@@ -329,7 +341,7 @@ const M3 = (() => {
       v.giro = k.spin>0 ? v.giro+dt*15 : 0;
       v.cuerpo.rotation.y=k.h-des*.18+v.giro;
       // suspensión: cabecea al acelerar o frenar, se inclina en las curvas y rebota al caer (resortes)
-      if(!v.conSombra && luzSol && luzSol.castShadow){ v.g.traverse(m=>{ if(m.isMesh && m!==v.sombra && !(m.material && m.material.transparent)) m.castShadow=true; }); v.conSombra=!!(v.modelo||v.vehM)||(v.sinModeloT=(v.sinModeloT||0)+dt)>4; }
+      if(!v.conSombra && luzSol && luzSol.castShadow){ v.g.traverse(m=>{ if(m.isMesh && m!==v.sombra && !(m.material && m.material.transparent)) m.castShadow=true; }); v.conSombra=!!(v.tri||v.modelo||v.vehM)||(v.sinModeloT=(v.sinModeloT||0)+dt)>4; }
       const acc=dt>0 && v.pv!=null ? (k.v-v.pv)/dt : 0; v.pv=k.v;
       const pObj=Math.max(-.11, Math.min(.11, -acc*.0045)), rObj=Math.max(-.13, Math.min(.13, -(k.steerVis||0)*Math.min(1, Math.abs(k.v)/18)*.09))+des*.06;
       v.sP=(v.sP||0)+((pObj-(v.p||0))*140-(v.sP||0)*11)*dt; v.p=(v.p||0)+v.sP*dt;
@@ -343,6 +355,7 @@ const M3 = (() => {
       v.sombra.position.y=(k.ySuelo!=null?k.ySuelo:k.y)-k.y+.16; const al=Math.max(0, k.y-(k.ySuelo!=null?k.ySuelo:k.y)); v.sombra.scale.setScalar(Math.max(.5, 1-al*.08));
       const giroR=k.rodado||0;
       v.ruedas.forEach((r,i)=>{ if(!r) return; r.rotation.x=giroR; r.rotation.y=i<2?-(k.steerVis||0)*.45:0; });
+      if(v.ruedasTri) for(const r of v.ruedasTri) r.rotation.x=giroR;
       const turbo=k.boost>0||k.viento>0||k.sol>0;
       v.llamas.forEach((l,i)=>{ l.visible=turbo; if(turbo){ const s=.8+Math.random()*.7; l.scale.set(1,1,s*(k.viento>0?1.5:1)); } });
       const dn=k.drift?k.dNivel:0;
