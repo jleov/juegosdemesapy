@@ -844,58 +844,17 @@ const sonido = (function(){
     master.connect(ctx.destination); master.connect(del);
     return true;
   }
-  // acordes lentos y graves (La menor 9, Re menor 9, Fa maj7, Mi 7) a 72 pulsos por minuto
-  const ACORDES = [[110, 130.81, 164.81, 246.94], [73.42, 174.61, 220, 261.63], [87.31, 164.81, 220, 261.63], [82.41, 146.83, 207.65, 246.94]];
-  const BAJO = [55, 73.42, 43.65, 41.2];
-  const PULSO = 60 / 72;
+  // la música es un MP3 (musica.mp3, hecho con fuente/musica.mjs) que se repite sin cortes
+  let cargando = null;
   function arrancarMusica(){
-    if(musica || !ctx) return;
-    const out = ctx.createGain(); out.gain.value = 0; out.connect(master);
-    out.gain.setTargetAtTime(1, ctx.currentTime, 2.5);
-    // colchón cálido con filtro que "respira"
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 1.2; lp.connect(out);
-    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = .09; lg.gain.value = 280; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-    const pad = ctx.createGain(); pad.gain.value = .045; pad.connect(lp);
-    const osc = ACORDES[0].map((fq, i) => { const o = ctx.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = fq; o.detune.value = (i - 1.5) * 7; o.connect(pad); o.start(); return o; });
-    let ac = 0, paso = 0;
-    // el bajo marca el ritmo lento; cada 8 pulsos cambia el acorde
-    const tic = () => {
-      if(!musica) return;
-      if(paso % 8 === 0){ ac = paso ? (ac + 1) % ACORDES.length : 0; osc.forEach((o, i) => o.frequency.setTargetAtTime(ACORDES[ac][i], ctx.currentTime, .6)); }
-      const t = ctx.currentTime;
-      if(paso % 4 === 0 || paso % 4 === 2 || (paso % 8 === 7)) bajo(BAJO[ac] * (paso % 8 === 7 ? 1.5 : 1), t);
-      if(paso % 2 === 1) plato(t);
-      if(paso % 8 === 3 && Math.random() < .7) suspiro(t);
-      paso++;
-    };
-    const cada = setInterval(tic, PULSO * 1000);
-    musica = {out, osc, lfo, cada};
-    tic();
-  }
-  function bajo(fq, t){
-    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-    o.type = 'triangle'; o.frequency.value = fq; f.type = 'lowpass'; f.frequency.value = 380;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + PULSO * 1.6);
-    o.connect(f); f.connect(g); g.connect(musica.out); o.start(t); o.stop(t + PULSO * 1.7);
-  }
-  function plato(t){   // un platillo muy suave, como escobilla
-    const n = Math.floor(ctx.sampleRate * .12), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-    for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
-    const s = ctx.createBufferSource(); s.buffer = buf; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6500;
-    const g = ctx.createGain(); g.gain.value = .025; s.connect(f); f.connect(g); g.connect(musica.out); s.start(t);
-  }
-  function suspiro(t){   // una frase corta tipo saxo suave, con vibrato
-    const NOTAS = [440, 523.25, 587.33, 659.25, 783.99];
-    let k = Math.floor(Math.random() * 3);
-    for(let j = 0; j < 3; j++){
-      const ti = t + j * PULSO * .75, dur = PULSO * (j === 2 ? 2.2 : .8);
-      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), vib = ctx.createOscillator(), vg = ctx.createGain();
-      o.type = 'sawtooth'; o.frequency.value = NOTAS[k] / 2; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 2;
-      vib.frequency.value = 5; vg.gain.value = 4; vib.connect(vg); vg.connect(o.frequency);
-      g.gain.setValueAtTime(0, ti); g.gain.linearRampToValueAtTime(.028, ti + .12); g.gain.setTargetAtTime(0, ti + dur * .7, .25);
-      o.connect(f); f.connect(g); g.connect(musica.out); o.start(ti); vib.start(ti); o.stop(ti + dur + 1); vib.stop(ti + dur + 1);
-      k = Math.max(0, Math.min(NOTAS.length - 1, k + (Math.random() < .5 ? 1 : -1)));
-    }
+    if(musica || cargando || !ctx) return;
+    cargando = fetch('musica.mp3?v=1').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => {
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const g = ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.38, ctx.currentTime, 1.2);
+      src.connect(g); g.connect(ctx.destination); src.start();
+      musica = {src, g};
+      if(!on) g.gain.value = 0;
+    }).catch(() => { cargando = null; });
   }
   function campanita(fq, vol, dur, cuando = 0){
     if(!ctx) return;
@@ -916,7 +875,7 @@ const sonido = (function(){
     activar(){ if(!crear()) return; if(ctx.state === 'suspended') ctx.resume(); if(on) arrancarMusica(); },
     alternar(){
       on = !on; try{ localStorage.setItem('tpic_musica', on ? '1' : '0'); }catch(e){}
-      if(crear()){ if(ctx.state === 'suspended') ctx.resume(); master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .15); if(on) arrancarMusica(); }
+      if(crear()){ if(ctx.state === 'suspended') ctx.resume(); master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, .15); if(musica) musica.g.gain.setTargetAtTime(on ? .38 : 0, ctx.currentTime, .15); if(on) arrancarMusica(); }
       pintar();
     },
     toque(){ if(ctx && on){ campanita(659.25, .04, 1.2); campanita(987.77, .025, 1.4, .08); } },
