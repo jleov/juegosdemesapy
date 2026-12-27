@@ -15,7 +15,7 @@
   const CAMIS = ['#d52b1e', '#0038a8', '#f1c40f', '#27ae60', '#8e44ad', '#e67e22', '#16a085', '#ff6fb1', '#ecf0f1', '#34495e'];
   const TEAM = { r: '#d52b1e', a: '#1d4fd8' };
   const CAMIS_TXT = ['#ff7a6e', '#7fa8ff', '#f1c40f', '#4cd47f', '#c18be0', '#ffa24d', '#3fd1b4', '#ff8fc4', '#ffffff', '#a9b8c9'];
-  const CIELO = { mercado: ['#9fd3ff', '#8d8a84', 'baldosa'], puerto: ['#b9d3e8', '#5b5e63', 'asfalto'], chaco: ['#cfe2ef', '#b87444', 'tierra'], laberinto: ['#cfe6d2', '#6f9a52', 'cesped'], estadio: ['#bcd4ea', '#ffffff', 'estadio'], ruinas: ['#cfe2ef', '#8c9f56', 'cesped'] };
+  const CIELO = { mercado: ['#9fd3ff', '#8d8a84', 'baldosa'], puerto: ['#b9d3e8', '#5b5e63', 'asfalto'], chaco: ['#cfe2ef', '#b87444', 'tierra'], laberinto: ['#cfe6d2', '#6f9a52', 'cesped'], estadio: ['#bcd4ea', '#ffffff', 'estadio'], ruinas: ['#cfe2ef', '#8c9f56', 'cesped'], playa: ['#b9a68e', '#8f8b84', 'ruido'] };
   const J = window.Juego = {};
   const luz = {};   // luces de la escena (de día o de noche)
   let noche = false, linternaOn = true;
@@ -219,36 +219,48 @@
     }
   }
 
-  // ================= Ruinas Jesuíticas (solo computadora) =================
+  // ================= mapas de alta calidad: Ruinas Jesuíticas y Playa de Contenedores (solo computadora) =================
   // Se baja solo al elegir el mapa. En calidad alta va en una escena aparte; de noche (zombis) usa la normal, con la linterna.
   J.esCelu = (() => { const n = navigator, u = n.userAgent || ''; return !!(n.userAgentData && n.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(u) || (/Macintosh/.test(u) && n.maxTouchPoints > 1); })();
   let RU = null, ruBaja = null, ruTurno = 0, ruCal = store.get('tg_ruinas', 'alta');
+  const bajaJs = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
+  const bajaBin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
+  let plBaja = null;
+  function playaBajar() {
+    if (plBaja) return plBaja;
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=61'), bajaJs('playa_dibujo.js?v=61'), bajaJs('playa_escena.js?v=61')]).then(a => ({ piezas: a[0] }));
+    plBaja.catch(() => { plBaja = null; });
+    return plBaja;
+  }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
-    const js = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
-    const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=60'), js('ruinas_lujo.js?v=60'), js('ruinas_escena.js?v=60')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    const js = bajaJs, bin = bajaBin;
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=61'), js('ruinas_lujo.js?v=61'), js('ruinas_escena.js?v=61')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
-  J.bajarMapa = S => { if (S.settings.map === 'ruinas' && S.settings.mode !== 'campana' && !J.esCelu) ruinasBajar().catch(() => { }); };
+  J.bajarMapa = S => { const m = S.settings.map; if ((m === 'ruinas' || m === 'playa') && S.settings.mode !== 'campana' && !J.esCelu) (m === 'playa' ? playaBajar : ruinasBajar)().catch(() => { }); };
   function ruinasSoltar() { ruTurno++; $('#cargaMapa').classList.add('hidden'); if (!RU) return; if (RU.grupo && mapGroup) mapGroup.remove(RU.grupo); RU.soltar(); RU = null; if (luz.sol) luz.sol.position.set(30, 60, 18); }
   function ruinasLuz() {   // con la calidad alta el cielo y la niebla son de la otra escena; los personajes toman el mismo sol
     if (!RU || !RU.hd) return;
-    scene.background = null; scene.fog = null;
+    if (RU.oscuro) RU.oscuro(noche);
+    scene.background = null; if (noche) return;   // de noche queda la niebla negra del juego
+    scene.fog = null;
+    if (RU.id === 'playa') { luz.sol.position.copy(RU.DIR).multiplyScalar(80); luz.sol.color.set('#ffe2bd'); luz.sol.intensity = 0.85; luz.cielo.color.set('#d5dde8'); luz.cielo.groundColor.set('#8d8274'); luz.cielo.intensity = 0.72; return; }
     luz.sol.position.copy(RU.DIR).multiplyScalar(80); luz.sol.color.set('#ffe0b0'); luz.sol.intensity = 0.95;
     luz.cielo.color.set('#cfdcf2'); luz.cielo.groundColor.set('#b98f6a'); luz.cielo.intensity = 0.72;
   }
   function ruinasVer() {
-    if (mapaId !== 'ruinas' || J.esCelu) return;
-    const hd = !noche && ruCal === 'alta' && ren.capabilities.isWebGL2;
+    const pl = mapaId === 'playa'; if ((mapaId !== 'ruinas' && !pl) || J.esCelu) return;
+    if (pl && !ren.capabilities.isWebGL2) return;   // queda el dibujo simple de cajas
+    const hd = pl || (!noche && ruCal === 'alta' && ren.capabilities.isWebGL2);
     if (RU && RU.hd === hd) { ruinasLuz(); return; }
-    ruinasSoltar(); const t = ruTurno, el = $('#cargaMapa'); el.classList.remove('hidden');
-    ruinasBajar().then(datos => new Promise(si => setTimeout(() => si(datos), 80))).then(datos => t === ruTurno && RuinasEscena.armar({ T, ren, M: W.mapa('ruinas'), datos, hd })).then(r => {
+    ruinasSoltar(); const t = ruTurno, el = $('#cargaMapa'); el.classList.remove('hidden'); el.querySelector('span').textContent = pl ? '🏗️' : '🏛️'; el.querySelector('b').textContent = pl ? 'Preparando la Playa de Contenedores…' : 'Preparando las Ruinas Jesuíticas…';
+    (pl ? playaBajar : ruinasBajar)().then(datos => new Promise(si => setTimeout(() => si(datos), 80))).then(datos => t === ruTurno && (pl ? PlayaEscena.armar({ T, ren, datos, luz, niebla: () => scene.fog, cam, noche }) : RuinasEscena.armar({ T, ren, M: W.mapa('ruinas'), datos, hd }))).then(r => {
       if (!r) return; if (t !== ruTurno) { r.soltar(); return; }
       mapGroup.children.slice().forEach(o => { mapGroup.remove(o); o.traverse(q => q.geometry && q.geometry.dispose()); });   // afuera las cajas provisorias
       RU = r; if (r.grupo) mapGroup.add(r.grupo); ruinasLuz(); fogVisto = 0; el.classList.add('hidden');
-    }).catch(e => { console.warn('ruinas', e); if (t === ruTurno) { el.classList.add('hidden'); aviso('⚠️ No se pudo cargar el dibujo de las ruinas', 'Revisá la conexión y volvé a entrar'); } });
+    }).catch(e => { console.warn('mapa', e); if (t === ruTurno) { el.classList.add('hidden'); aviso('⚠️ No se pudo cargar el dibujo del mapa', 'Revisá la conexión y volvé a entrar'); } });
   }
   const sombras = []; let sombraM = null;
   function sombrasPies() {   // sombra suave debajo de cada uno
@@ -495,7 +507,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=60', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=61', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -519,7 +531,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=60'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=61'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -1411,7 +1423,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=60').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=61').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });

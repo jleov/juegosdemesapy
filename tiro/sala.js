@@ -228,7 +228,7 @@
     // ---------- partida ----------
     start(pid) {
       if (pid !== this.hostId || this.phase === 'play') return;
-      if (this.noEntraCelu() && this.hayCelu()) { this.settings.map = 'mercado'; this.sys('🖥️ Las Ruinas se juegan solo en computadora: cambié el mapa a Mercado 4.'); }
+      if (this.noEntraCelu() && this.hayCelu()) { this.sys('🖥️ ' + this.M.n + ' se juega solo en computadora: cambié el mapa a Mercado 4.'); this.settings.map = 'mercado'; }
       if (this.settings.mode === 'campana') {
         // la campaña es de a 4: si faltan, se completa con bots compañeros
         while (this.players.size < 4) { const n = this.players.size; this.addBot(pid); if (this.players.size === n) break; }
@@ -268,14 +268,19 @@
       if (this.settings.mode === 'zombis') return [...this.zombis.values()].filter(z => z.alive);
       return [...this.players.values()].filter(q => q !== p && q.alive && (this.settings.mode !== 'equipos' || q.team !== p.team));
     }
+    // ¿alguno de estos ve a una persona parada en ese punto?
+    seVeDesde(c, L) { return L.some(q => W.seVe(this.M, [q.x, q.y + 1.5, q.z], [c[0], c[1] + 1.2, c[2]])); }
     respawn(p, sinAviso) {
       const M = this.M, en = [...this.players.values()].filter(q => q !== p && q.alive);
       let best = null, bd = -1;
       if (this.camp) { best = this.campPunto(p); bd = 1e9; }
-      for (let i = 0; i < 18 && !this.camp; i++) {
+      const eq = this.settings.mode === 'equipos';
+      for (let i = 0; i < (M.S <= 20 ? 40 : 18) && !this.camp; i++) {
         const c = W.puntoLibre(M);
         let d = 1e9;
         for (const q of en) { const v = Math.hypot(q.x - c[0], q.z - c[2]) * ((this.settings.mode === 'equipos' && q.team === p.team) ? 3 : 1); if (v < d) d = v; }
+        // en un mapa chico, primero un lugar que ningún enemigo esté viendo
+        if (M.S <= 20 && this.seVeDesde(c, eq ? en.filter(q => q.team !== p.team) : en)) d *= 0.2;
         if (d > bd) { bd = d; best = c; }
       }
       [p.x, p.y, p.z] = best; p.rx = 0; p.crouch = false; p.apunta = false; p.gra = 0; p.rec = 0;
@@ -497,6 +502,7 @@
       for (let i = 0; i < 14; i++) {
         const c = W.puntoLibre(M); let d = 1e9;
         for (const p of vivos) d = Math.min(d, Math.hypot(p.x - c[0], p.z - c[2]));
+        if (M.S <= 20 && this.seVeDesde(c, vivos)) d *= 0.4;
         if (d > bd) { bd = d; best = c; }
         if (d > 22) break;
       }
