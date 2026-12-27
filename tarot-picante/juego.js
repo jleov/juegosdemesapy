@@ -257,6 +257,91 @@ const F = {
              'El Rey de Bastos, el rey del aguante: se viene alguien que no se cansa nunca. Llevá agua y una toalla.'],
   },
 };
+/* ---------- los textos más subidos de tono (se suman a los de arriba) ---------- */
+const MAS = {
+  copas: {
+    futuro: [
+      'En {n} {días} alguien te va a lamer el cuello tan despacito que se te van a olvidar hasta tus apellidos.',
+      'Las copas anuncian que en {n} {días} te van a besar desde la boca hasta el ombligo… y las cartas no dicen dónde termina el viaje.',
+      'En {n} {días} te van a morder la cola, {N}. Suavecito, pero con ganas. Andá pensando una excusa para las marcas.',
+      'Se viene una noche en la que te van a lamer el pecho como si fuera helado en enero.',
+    ],
+    presente: [
+      'Ahora mismo alguien se muere por sacarte la ropa interior con los dientes.',
+      'Hoy tenés la piel tan sensible que un soplido en la nuca te desarma. Que nadie se entere, {N}.',
+      'Estás en modo "tocame que me gusta": con {n} {caricias} te derretís.',
+      'En este momento alguien está imaginando cómo sería besarte toda la espalda, de arriba abajo, sin apuro.',
+    ],
+    pasado: [
+      'Hace {n} {días} te dejaron un chupón que tuviste que tapar con bufanda. En pleno verano paraguayo.',
+      'En tu pasado hubo alguien que te mordía los labios tan rico que todavía te acordás cada vez que comés frutilla.',
+      'Alguna vez te lamieron la oreja en un boliche y casi te desmayás. Pasó {n} {veces}.',
+    ],
+  },
+  bastos: {
+    futuro: [
+      'En {n} {días} vas a terminar en cuatro… patas de cama rotas, digo. Las cartas se pusieron nerviosas.',
+      'Se viene alguien que te va a agarrar de la cintura, te va a dar vuelta y te va a morder la nuca. Hidratate, {N}.',
+      'En {n} {días} te van a dar {n} {nalgada|nalgadas} y vas a pedir otra. Las cartas no juzgan.',
+      'Los bastos anuncian una noche tan salvaje que vas a amanecer con marcas de dientes en lugares que solo ve tu médico.',
+    ],
+    presente: [
+      'Ahora mismo tenés tantas ganas que si alguien te besa el cuello, se te cae la ropa sola.',
+      'Hoy estás para que te muerdan la cola y te digan cosas sucias al oído. Las cartas lo leen en tu cara.',
+      'Tu cuerpo pide que lo recorran con la lengua de pies a cabeza. {n} de 10 en ganas, y subiendo.',
+    ],
+    pasado: [
+      'Hace {n} {días} te agarraron del pelo en el momento justo, y desde entonces te acordás cada vez que te peinás.',
+      'En tu pasado hubo una noche de {n} {nalgada|nalgadas} que todavía te hace sonreír al sentarte.',
+      'Alguna vez terminaste con la espalda llena de rasguños… y no fue el gato.',
+    ],
+  },
+  oros: {
+    futuro: [
+      'En {n} {días} alguien te va a pagar la cena para después comerte a vos de postre.',
+      'Se viene una noche de lujo: te van a untar con chocolate y te lo van a sacar a lengüetazos. Invertí en sábanas, {N}.',
+      'Te van a regalar ropa interior comestible. Las cartas calculan que te va a durar puesta {n} {minutos}.',
+    ],
+    presente: [
+      'Ahora mismo tu cuerpo cotiza tan alto que alguien pagaría por lamerte el ombligo.',
+      'Hoy tu cola vale oro: {n} {personas} {quiere|quieren} morderla y vos sin cobrar entrada.',
+    ],
+    pasado: [
+      'Hace {n} {años} pagaste un motel solo para que te besaran entero bajo la ducha. Plata bien gastada.',
+      'Alguna vez te lamieron crema del pecho. Las cartas confirman que fue la mejor merienda de tu vida.',
+    ],
+  },
+  espadas: {
+    futuro: [
+      'Durante {n} {días} nadie te va a morder la cola. Ni el perro. Sequía total, {N}.',
+      'En {n} {días} vas a estar a punto de que te laman el pecho… y va a sonar la alarma del auto del vecino.',
+      'Las espadas dicen que la próxima vez que estés sin ropa con alguien les va a dar un ataque de risa. A los dos.',
+    ],
+    presente: [
+      'Ahora mismo lo más cerca que estás de que te muerdan la cola es sentarte en una silla con astillas.',
+      'Hace tanto que nadie te besa el cuello que tu bufanda ya se cree tu pareja.',
+    ],
+    pasado: [
+      'Alguna vez intentaste desabrochar un corpiño con una sola mano y tardaste {n} {minutos}. Las cartas todavía lloran de risa.',
+      'Hace {n} {meses} quisiste hacer un baile sensual y terminaste con tortícolis.',
+    ],
+  },
+};
+F[10].copas.push('La Sota de Copas trae a alguien que te va a lamer los dedos uno por uno. Sí, los diez.');
+F[10].bastos.push('La Sota de Bastos dice que alguien quiere morderte la cola desde hace meses y por fin se va a animar.');
+F[11].copas.push('El Caballo de Copas quiere besarte desde la nuca hasta los tobillos, despacito, sin saltarse nada.');
+F[11].bastos.push('El Caballo de Bastos te va a agarrar de las caderas y no te va a soltar hasta el amanecer.');
+F[12].oros.push('El Rey de Oros te va a cubrir de besos en lugares donde nunca te dio el sol.');
+F[12].copas.push('El Rey de Copas te va a desnudar con los dientes. Va a tardar un poco, pero es un rey: tiene tiempo.');
+F[12].bastos.push('El Rey de Bastos anuncia nalgadas reales: firmes, sonoras y con aplausos del vecino.');
+const espMas = (n, pos, t) => ESP.find(x => x.n === n).t[pos].push(t);
+espMas('Cama', 'futuro', 'La Cama anuncia que te van a atar suavecito a la cabecera y te van a besar entero. Avisá si tenés cosquillas.');
+espMas('Ducha', 'presente', 'La Ducha dice que alguien quiere enjabonarte la espalda… y seguir bajando.');
+espMas('Motel', 'futuro', 'El Motel trae la pieza del espejo: te vas a ver mientras te muerden la cola. Saludá, {N}.');
+espMas('Comodín', 'futuro', 'El Comodín dice: esta semana te van a lamer, morder y besar en partes que todavía no tienen nombre en guaraní.');
+espMas('Esposas', 'presente', 'Las Esposas dicen que hoy querés que te aten y te muerdan el cuello. Las cartas toman nota.');
+PL.caricias = ['caricia', 'caricias'];
+
 const INTRO = {
   pasado: ['En tu pasado salió {carta}.', 'Mirando para atrás, aparece {carta}.', 'Tu pasado esconde {carta}.'],
   presente: ['Hoy te acompaña {carta}.', 'En tu presente está {carta}.', 'Ahora mismo te toca {carta}.'],
@@ -300,7 +385,7 @@ function rellenar(t, num, palo, d){
   }).replace(/^./, c => c.toUpperCase());
 }
 function significado(c, pos, d){
-  const t = c.palo === 'esp' ? azar(ESP[c.num - 1].t[pos]) : c.num >= 10 ? azar(F[c.num][c.palo]) : azar(T[c.palo][pos]);
+  const t = c.palo === 'esp' ? azar(ESP[c.num - 1].t[pos]) : c.num >= 10 ? azar(F[c.num][c.palo]) : (rnd() < .5 ? azar(MAS[c.palo][pos]) : azar(T[c.palo][pos]));   // la mitad de las veces, uno de los más subidos
   return rellenar(t, c.num, c.palo, d);
 }
 
