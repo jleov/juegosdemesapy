@@ -705,6 +705,7 @@
       const T = MT[m.tipo], M = this.M, c = this.camp;
       const ojo = [m.x, m.y + (m.tipo === 'torreta' ? 0.75 : m.crouch ? 0.95 : 1.5), m.z];
       if (now < c.gracia) return;
+      if (now < (m.ciego || 0)) { m.tgt = null; m.vista = 0; m.apuntaT = 0; m.rafaga = 0; m.estado = 0; m.ry += Math.sin(now / 260) * dt * 1.5; return; }   // mareado por la cegadora
       // elegir a quién tirarle: jugadores, zombis cerca (pelean entre ellos) o el camión
       m.lookT -= dt;
       if (m.lookT <= 0) {
@@ -937,7 +938,7 @@
     // normal: balas contadas (hasta 3 cargadores de cada arma), granadas y molotov hasta 3, botiquines hasta 2;
     //         la vida no se cura sola: hay que encontrar botiquines
     // difícil: igual, pero con muy pocas cosas en el suelo; sin balas queda el cuchillo
-    const KIT = { normal: { prim: 1, pis: 1, gr: 1, mo: 0, bq: 1 }, dificil: { prim: 0, pis: 0, gr: 0, mo: 0, bq: 0 } };
+    const KIT = { normal: { prim: 1, pis: 1, gr: 1, mo: 0, bq: 1, hu: 1, ce: 1 }, dificil: { prim: 0, pis: 0, gr: 0, mo: 0, bq: 0, hu: 0, ce: 0 } };
     const CANT = { normal: { balas: 13, botiquin: 5, granada: 4, molotov: 3, bazuca: 0 }, dificil: { balas: 6, botiquin: 2, granada: 1, molotov: 1, bazuca: 0 } };
     const TIPOS_I = ['balas', 'botiquin', 'granada', 'molotov', 'bazuca'];
     P.difCamp = function () { return this.camp && this.settings.dif && this.settings.dif !== 'facil' ? this.settings.dif : null; };
@@ -945,7 +946,7 @@
       const d = this.difCamp(); if (!d || p.bot) { p.res = null; p.botiq = 0; return; }
       const k = KIT[d];
       p.res = { [p.prim]: A[p.prim].mag * k.prim, pistola: A.pistola.mag * k.pis };
-      p.granadas = k.gr; p.molotov = k.mo; p.botiq = k.bq;
+      p.granadas = k.gr; p.humos = k.hu; p.cegadoras = k.ce; p.molotov = k.mo; p.botiq = k.bq;
     };
     P.campItems = function () {
       const c = this.camp, d = this.difCamp(), M = this.M; c.items = new Map(); c.vuelven = []; c.iVer = (c.iVer || 0) + 1;

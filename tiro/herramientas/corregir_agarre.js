@@ -63,7 +63,7 @@ const nuevo = []; let pesoN = G.bin.length;
 const agregar = (arr, tipo) => { const b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength); J.bufferViews.push({ buffer: 0, byteOffset: pesoN, byteLength: b.length }); nuevo.push(b); pesoN += b.length; J.accessors.push({ bufferView: J.bufferViews.length - 1, componentType: 5126, count: arr.length / NC[tipo], type: tipo, ...(tipo === 'SCALAR' ? { min: [arr[0]], max: [arr[arr.length - 1]] } : {}) }); return J.accessors.length - 1; };
 const HUESOS = ['R_Upperarm', 'R_Forearm', 'R_Hand', 'L_Upperarm', 'L_Forearm', 'L_Hand'];
 for (const a of J.animations) {
-  if (a.name === 'Death' || /_(Pistol|Knife)$/.test(a.name)) continue;   // la pistola y el cuchillo no tienen culata
+  if (a.name === 'Death' || /_(Pistol|Knife|Grenade)$/.test(a.name)) continue;   // la pistola, el cuchillo y las granadas no tienen culata
   const n = (a.name.match(/_(Rifle|SMG|Shotgun|Sniper)$/) || [0, 'AK'])[1], soc = B(n), dur = Math.max(...a.channels.map(c => { const x = leerPista(a, c).x; return x[x.length - 1]; }));
   const cuadros = []; for (let k = 0; k < 6; k++) { posar(a, dur * k / 6); cuadros.push({ g: cuerpo(), p: arma[n].map(v => v.clone().applyMatrix4(soc.matrixWorld)), s: wp(B('R_Upperarm')), w: wp(B('R_Hand')), L: wp(B('R_Upperarm')).distanceTo(wp(B('R_Forearm'))) + wp(B('R_Forearm')).distanceTo(wp(B('R_Hand'))) }); }
   const llega = o => cuadros.every(c => { const D = Math.hypot(c.w.x + o.x - c.s.x, c.w.y + o.y - c.s.y, c.w.z + o.z - c.s.z); return D <= Math.max(c.L * 0.985, Math.min(c.s.distanceTo(c.w), c.L * 0.9995)); });

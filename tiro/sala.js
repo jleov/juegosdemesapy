@@ -30,7 +30,8 @@
   const TIPOS_Z = ['zombi', 'gordo', 'brazo', 'medio', 'explosivo', 'teju'];
   const MAX_Z = 16;
   const PG = 18;   // gravedad de lo que se tira (granadas, molotov, ácido)
-  const PROY = ['granada', 'molotov', 'acido', 'ruido', 'humo', 'cohete'];
+  const PROY = ['granada', 'molotov', 'acido', 'ruido', 'humo', 'cohete', 'cegadora'];
+  const CUENTA = { granada: 'granadas', humo: 'humos', cegadora: 'cegadoras', molotov: 'molotov', ruido: 'ruidos', cohete: 'cohetes' };   // cuántas lleva cada jugador
   // punto adentro de una caja del mapa
   function dentro(M, x, y, z) {
     const B = M.boxes;
@@ -64,7 +65,7 @@
       const now = Date.now();
       return {
         t: 'state', me: id, code: this.code, phase: this.phase, hostId: this.hostId, settings: this.settings,
-        players: this.list().map(p => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot, team: p.team, col: p.col, k: p.k, d: p.d, connected: !!p.bot || p.connected, voice: !!p.voice, prim: p.prim, skin: p.skin, gr: p.granadas | 0, mo: p.molotov | 0, co: p.cohetes | 0, ru: p.ruidos | 0, bq: p.botiq | 0, lim: !!p.res })),
+        players: this.list().map(p => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot, team: p.team, col: p.col, k: p.k, d: p.d, connected: !!p.bot || p.connected, voice: !!p.voice, prim: p.prim, skin: p.skin, gr: p.granadas | 0, hu: p.humos | 0, ce: p.cegadoras | 0, mo: p.molotov | 0, co: p.cohetes | 0, ru: p.ruidos | 0, bq: p.botiq | 0, lim: !!p.res })),
         remaining: this.phase === 'play' ? Math.max(0, this.endAt - now) : 0, ola: this.ola ? { n: this.ola.n, quedan: this.ola.quedan + this.zVivos() } : null, score: this.score, ranking: this.ranking, winner: this.winner,
         maps: W.MAPA_IDS.map(k => [k, W.mapa(k).n]),
         camp: this.camp ? { n: this.camp.nivel, ab: (this.M.abiertas || []).slice() } : null,
@@ -279,7 +280,8 @@
       }
       p.caido = null; p.sangro = false;
       p.hp = 100; p.alive = true; p.prot = Date.now() + 1800; p.lastHurt = 0; p.w = p.prim;
-      p.granadas = 2; p.molotov = 1;   // para la supervivencia zombi
+      const pvp = !this.ola && !this.camp && this.settings.mode !== 'zombis';
+      p.granadas = pvp ? 1 : 2; p.molotov = pvp ? 0 : 1; p.humos = this.settings.mode === 'zombis' ? 0 : 1; p.cegadoras = 1;
       p.ruidos = this.camp && this.camp.nivel >= 4 ? 2 : 0; p.usando = false;
       if (this.camp) this.campKit(p); else { p.res = null; p.botiq = 0; }
       if (p.bot) { p.bot.s = { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, ground: true, crouch: false, slideT: 0 }; p.bot.ammo = A[p.w].mag; p.bot.relT = 0; p.bot.tgt = null; p.bot.goal = null; }
@@ -432,6 +434,7 @@
       }
       if (this.ola) { this.olaTick(dt, now); for (const z of this.zombis.values()) this.zombiTick(z, dt, now); this.proyTick(dt, now); this.areasTick(dt, now); if (this.phase !== 'play') return; }
       if (this.camp) { this.campTick(dt, now); if (this.phase !== 'play') return; }
+      if (!this.ola && !this.camp) { this.proyTick(dt, now); this.areasTick(dt, now); if (this.phase !== 'play') return; }
       if (now >= this.endAt) { this.finish('time'); return; }
       this.snapAcc += dt;
       if (this.snapAcc >= 0.05) {
@@ -443,6 +446,7 @@
           m.G = this.proy.map(p => [p.id, PROY.indexOf(p.tipo), r2(p.x), r2(p.y), r2(p.z)]);
           m.ol = [this.ola.n, this.ola.quedan + this.zVivos(), this.ola.pausaHasta ? 1 : 0];
         }
+        if (!this.ola && !this.camp && this.proy.length) m.G = this.proy.map(p => [p.id, PROY.indexOf(p.tipo), r2(p.x), r2(p.y), r2(p.z)]);
         if (this.camp) {
           m.Z = [...this.zombis.values()].map(z => [z.id, TIPOS_Z.indexOf(z.tipo), r2(z.x), r2(z.y), r2(z.z), r2(z.ry), z.alive ? z.estado : 2, r2(z.vel)]);
           m.G = this.proy.map(p => [p.id, PROY.indexOf(p.tipo), r2(p.x), r2(p.y), r2(p.z)]);
@@ -459,7 +463,7 @@
       if (o.pausaHasta) {
         if (now < o.pausaHasta) return;
         o.pausaHasta = 0; o.n++; o.quedan = this.cuantos(o.n); o.spawnT = 0;
-        for (const p of this.players.values()) { if (!p.alive) this.respawn(p); else { p.granadas = Math.min(3, (p.granadas | 0) + 1); p.molotov = Math.min(2, (p.molotov | 0) + 1); } }
+        for (const p of this.players.values()) { if (!p.alive) this.respawn(p); else { p.granadas = Math.min(3, (p.granadas | 0) + 1); p.molotov = Math.min(2, (p.molotov | 0) + 1); p.cegadoras = Math.min(2, (p.cegadoras | 0) + 1); } }
         this.all({ t: 'ola', n: o.n });
         this.sys(`🧟 ¡Oleada ${o.n}! Vienen ${o.quedan} zombis.`);
         this.broadcastState();
@@ -505,6 +509,7 @@
       if (!z.alive) return;
       if (z.tipo === 'teju') return this.tejuTick(z, dt, now);
       const M = this.M;
+      if (now < (z.ciego || 0)) { z.estado = 4; z.escupiendo = 0; W.mover(M, z.s, { mx: 0, mz: 0, jump: false, crouch: false, aim: false }, dt); z.x = z.s.x; z.y = z.s.y; z.z = z.s.z; return; }
       let t = null, bd = 1e9;
       if (this.camp) t = this.campZObj(z);
       else for (const p of this.players.values()) if (p.alive) { const d = Math.hypot(p.x - z.x, p.z - z.z) + Math.abs(p.y - z.y) * 2; if (d < bd) { bd = d; t = p; } }
@@ -569,17 +574,18 @@
       this.proy.push({ id: 'p' + (++this.pc), tipo, x: o[0], y: o[1], z: o[2], vx: v[0], vy: v[1], vz: v[2], t: 0, dueno });
     }
     tirar(p, m) {   // un jugador tira una granada o un molotov
-      if (!(this.ola || this.camp) || !p.alive || (m.tipo !== 'granada' && m.tipo !== 'molotov' && m.tipo !== 'ruido' && m.tipo !== 'cohete')) return;
-      const k = m.tipo === 'granada' ? 'granadas' : m.tipo === 'ruido' ? 'ruidos' : m.tipo === 'cohete' ? 'cohetes' : 'molotov';
-      if ((p[k] | 0) <= 0) return;
+      if (!p.alive || this.phase !== 'play' || !Object.prototype.hasOwnProperty.call(CUENTA, m.tipo)) return;
+      if (!(this.ola || this.camp) && m.tipo !== 'granada' && m.tipo !== 'humo' && m.tipo !== 'cegadora') return;
+      const k = CUENTA[m.tipo], ya = Date.now();
+      if ((p[k] | 0) <= 0 || ya - (p.tiroG || 0) < 600) return;
       let d = Array.isArray(m.d) ? m.d.slice(0, 3).map(Number) : W.dir(p.ry, p.rx);
       const L = Math.hypot(d[0], d[1], d[2]); if (!(L > 0)) return; d = d.map(v => v / L);
-      p[k]--;
+      p[k]--; p.tiroG = ya; p.prot = 0;
       if (m.tipo === 'cohete') {
         this.lanzar('cohete', [p.x + d[0] * 0.6, p.y + 1.45 + d[1] * 0.6, p.z + d[2] * 0.6], [d[0] * 34, d[1] * 34, d[2] * 34], p);
         this.all({ t: 'tira', id: p.id, tipo: 'cohete' }); this.broadcastState(); return;
       }
-      const vel = m.tipo === 'granada' ? 15 : 14;
+      const vel = m.tipo === 'granada' || m.tipo === 'cegadora' ? 15 : 14;
       this.lanzar(m.tipo, [p.x + d[0] * 0.4, p.y + 1.45, p.z + d[2] * 0.4], [d[0] * vel, d[1] * vel + 2.5, d[2] * vel], p);
       this.all({ t: 'tira', id: p.id, tipo: m.tipo });
       this.broadcastState();
@@ -600,6 +606,7 @@
         // el ácido que le pega directo a alguien
         if (p.tipo === 'acido') for (const q of this.players.values()) if (q.alive && Math.hypot(q.x - p.x, q.z - p.z) < 0.6 && p.y > q.y && p.y < q.y + 1.9) { pego = true; this.danarJugador(q, 15, p.dueno, 'acido', now, p); }
         if (p.tipo === 'granada') { if (p.t >= 2.2) { this.explotar(p); this.proy.splice(i, 1); } }
+        else if (p.tipo === 'cegadora') { if (p.t >= 1.6) { this.cegar(p, now); this.proy.splice(i, 1); } }
         else if (pego || p.t > 6) { if (p.tipo !== 'humo' || p.t > 1.2 || p.vy * p.vy < 4) { this.area(p.tipo === 'molotov' ? 'fuego' : p.tipo, p, now); this.proy.splice(i, 1); } }
       }
     }
@@ -623,6 +630,21 @@
       }
       if (this.mercs) for (const m of this.mercs.values()) { if (!m.alive) continue; const d = Math.hypot(m.x - p.x, m.y + 0.9 - p.y, m.z - p.z); if (d < 5.5) this.hurt(m, 100 + 320 * (1 - d / 5.5), p.dueno, false, 'cohete'); }
     }
+    // granada cegadora: cada jugador calcula su propio mareo; acá se marea a los bots, mercenarios y zombis
+    cegar(p, now) {
+      this.all({ t: 'flash', x: r2(p.x), y: r2(p.y), z: r2(p.z), a: p.dueno ? p.dueno.id : null });
+      const o = [p.x, p.y + 0.15, p.z], coop = !!(this.ola || this.camp);
+      const fuerza = (q, alto) => {
+        const d = Math.hypot(q.x - p.x, q.y + alto - p.y, q.z - p.z); if (d >= 14 || !W.seVe(this.M, o, [q.x, q.y + alto, q.z])) return 0;
+        const f = W.dir(q.ry || 0, 0), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, cos = (f[0] * (p.x - q.x) + f[2] * (p.z - q.z)) / L;
+        let k = Math.max(0, Math.min(1, (cos + 0.35) / 1.1)); k = k * k * (3 - 2 * k);
+        return Math.pow(1 - d / 14, 0.6) * (0.25 + 0.75 * k);
+      };
+      const marea = (q, alto, x) => { const v = fuerza(q, alto); if (v > 0.06) q.ciego = Math.max(q.ciego || 0, now + (1.5 + 5 * v) * 1000 * x); };
+      for (const q of this.players.values()) if (q.bot && q.alive && (this.settings.fa || (!coop && !(p.dueno && this.settings.mode === 'equipos' && q.team === p.dueno.team)))) marea(q, 1.5, 1);
+      if (this.mercs) for (const m of this.mercs.values()) if (m.alive && m.tipo !== 'torreta') marea(m, 1.5, m.tipo === 'comandante' ? 0.5 : 1);
+      for (const z of this.zombis.values()) if (z.alive && z.tipo !== 'teju') marea(z, 1.2, 0.7);
+    }
     explotar(p) {
       this.all({ t: 'boom', x: r2(p.x), y: r2(p.y), z: r2(p.z) });
       for (const z of this.zombis.values()) {
@@ -632,8 +654,10 @@
       }
       if (this.mercs) for (const m of this.mercs.values()) { if (!m.alive) continue; const d = Math.hypot(m.x - p.x, m.y + 0.9 - p.y, m.z - p.z); if (d < 6.5) this.hurt(m, 30 + 200 * (1 - d / 6.5), p.dueno, false, 'granada'); }
       if (p.dueno && p.dueno.merc) for (const q of this.players.values()) { if (!q.alive) continue; const d = Math.hypot(q.x - p.x, q.y + 0.9 - p.y, q.z - p.z); if (d < 6 && W.seVe(this.M, [p.x, p.y + 0.2, p.z], [q.x, q.y + 1, q.z])) this.hurt(q, 20 + 90 * (1 - d / 6), p.dueno, false, 'granada'); }
-      if (this.settings.fa && p.dueno && !p.dueno.zombi) for (const q of this.players.values()) {
-        if (!q.alive) continue;
+      const pvp = !this.ola && !this.camp;   // en los duelos lastima a los rivales y al que la tiró; a los compañeros, solo con fuego amigo
+      if ((this.settings.fa || pvp) && p.dueno && !p.dueno.zombi) for (const q of this.players.values()) {
+        if (this.phase !== 'play') return;
+        if (!q.alive || (!this.settings.fa && q !== p.dueno && this.companero(p.dueno, q))) continue;
         const d = Math.hypot(q.x - p.x, q.y + 0.9 - p.y, q.z - p.z);
         if (d < 6.5 && W.seVe(this.M, [p.x, p.y + 0.2, p.z], [q.x, q.y + 1, q.z])) this.hurt(q, 25 + 150 * (1 - d / 6.5), p.dueno, false, 'granada');
       }
@@ -712,12 +736,13 @@
       const ojo = [p.x, p.y + (p.crouch ? 0.95 : 1.55), p.z];
       b.lookT -= dt;
       if (b.tgt && (!b.tgt.alive || !(this.players.has(b.tgt.id) || this.zombis.has(b.tgt.id) || (this.mercs && this.mercs.has(b.tgt.id))))) b.tgt = null;
+      const ciego = now < (p.ciego || 0); if (ciego) { b.tgt = null; b.seen = 0; b.lookT = 0.2; }
       if (b.lookT <= 0) {
         b.lookT = 0.2 + Math.random() * 0.1;
         let best = null, bd = sk.sense;
         for (const q of this.enemigos(p)) {
           const d = Math.hypot(q.x - p.x, q.z - p.z); if (d >= bd) continue;
-          if (W.seVe(M, ojo, [q.x, q.y + (q.crouch ? 0.8 : 1.25), q.z])) { best = q; bd = d; }
+          if (W.seVe(M, ojo, [q.x, q.y + (q.crouch ? 0.8 : 1.25), q.z]) && (q.zombi || d < 2.5 || !this.humoEntre || !this.humoEntre(ojo, [q.x, q.y, q.z]))) { best = q; bd = d; }
         }
         if (best !== b.tgt) { b.seen = best && b.tgt ? b.seen * 0.5 : 0; b.tgt = best; }
         if (!best && b.tgt) b.tgt = null;
@@ -767,6 +792,7 @@
           else { mx = 0; mz = 0; b.levanta = cai.id; if (!b.tgt) { quiereRy = Math.atan2(-(cai.x - p.x), -(cai.z - p.z)); quiereRx = -0.7; } }
         }
       }
+      if (ciego) { mx *= 0.35; mz *= 0.35; quiereRy = p.ry + Math.sin(now / 260) * 0.6; b.levanta = null; }   // mareado por la cegadora
       // girar de a poco
       let dRy = quiereRy - p.ry; while (dRy > Math.PI) dRy -= 2 * Math.PI; while (dRy < -Math.PI) dRy += 2 * Math.PI;
       const t = sk.turn * dt * (b.tgt ? 1 : 0.8);
