@@ -22,17 +22,67 @@ function pj(n) {
 function figura(lk, o) {
   const p = pj(lk.id); if (!p) return false;
   const h = HOJAS[lk.id], an = h.an, b = o.arms || 'n', hay = k => an[k] ? k : null; let k, i = 0;
-  if (o.air && o.vy == null) k = hay('senta');
+  if (o.air && o.vy == null) k = hay('senta') || hay('senta_n');
   else if (o.air) k = o.vy < 60 ? hay('aire') : hay('cae') || hay('aire');
-  else if (o.crouch) k = hay('agacha');
+  else if (o.crouch) k = hay('agacha_' + b) || hay('agacha') || hay('agacha_up');
   else if (o.moving) {
-    k = (o.corre && (hay('r_' + b) || hay('r_n'))) || hay('c_' + b) || hay('c_n');
+    k = (o.corre && (hay('r_' + b) || hay('r_n'))) || hay('c_' + b) || hay('c_n') || hay('c_fwd');
     if (k) { const c = o.dist != null ? o.dist / (k[0] === 'r' ? 112 : 64) : (o.ph || 0) / (Math.PI * 2); i = Math.floor((c - Math.floor(c)) * an[k][1]); if (i >= an[k][1]) i = 0; }
   }
-  if (!k) { k = hay('q_' + b) || hay('q_n'); i = Math.floor(((G ? G.t : 0) * 1.6) % an[k][1]); }
+  if (!k) { k = hay('q_' + b) || hay('q_n') || hay('q_fwd'); i = Math.floor(((G ? G.t : 0) * 1.6) % an[k][1]); }
   const q = an[k][0] + i;
   ctx.drawImage(p.img, (q % h.cols) * PJ_CW, Math.floor(q / h.cols) * PJ_CH, PJ_CW, PJ_CH, -PJ_CW / 2 / PJ_U, -PJ_PIE / PJ_U, PJ_CW / PJ_U, PJ_CH / PJ_U);
   return true;
+}
+
+/* ---------- escenarios 3D ya iluminados (escenas/*.webp) ---------- */
+const ESCENAS = {}, _es = {};                        // lo llena escenas/fichas.js: nombre: [x0, abajo, ancho, alto, tiene luces]
+function escena(n) {                                 // pide la imagen; devuelve algo solo cuando está lista
+  const f = ESCENAS[n]; if (!f) return null; let e = _es[n];
+  if (!e) {
+    e = _es[n] = { ok: false, img: new Image(), luz: f[4] ? new Image() : null }; let faltan = f[4] ? 2 : 1;
+    for (const [im, q] of [[e.img, ''], [e.luz, '_n']]) if (im) { im.onload = () => { const l = () => { if (!--faltan) e.ok = true; }; im.decode ? im.decode().then(l, l) : l(); }; im.src = 'escenas/' + n + q + '.webp?v=' + ESCENAS.v; }
+  }
+  return e.ok ? e : null;
+}
+// Dibuja una pieza con su base en el punto 0,0 del ctx. o: noche 0-1, bruma, cBruma, s (escala)
+function pone(n, x, y, o = {}) {
+  const e = escena(n); if (!e) return false; const f = ESCENAS[n], s = o.s || 1, w = o.w || f[2] * s, h = (o.sy || s) * f[3], X = x + f[0] * (o.w ? o.w / f[2] : s), Y = y - (f[1] + f[3]) * (o.sy || s), nq = o.noche || 0;
+  if (!nq && !o.bruma && (KS > 2.2 || f[2] < 60)) { ctx.drawImage(e.img, X, Y, w, h); return true; }
+  const k = 'z' + n + '|' + nq + '|' + (o.bruma || 0) + (o.cBruma || '') + KS.toFixed(2); let c = ARTE.cache.get(k); if (c) { ARTE.cache.delete(k); ARTE.cache.set(k, c); }
+  else {
+    const z = Math.min(1, KS / PJ_U); c = lienzo(e.img.width * z, e.img.height * z); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(e.img, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-atop';
+    if (o.bruma) { q.globalAlpha = o.bruma; q.fillStyle = o.cBruma; q.fillRect(0, 0, c.width, c.height); }
+    if (nq) { q.globalAlpha = nq * .62; q.fillStyle = '#0d1236'; q.fillRect(0, 0, c.width, c.height); if (e.luz) { q.globalCompositeOperation = 'lighter'; q.globalAlpha = Math.min(1, nq * 1.3); q.drawImage(e.luz, 0, 0, c.width, c.height); } }
+    ARTE.cache.set(k, c); if (ARTE.cache.size > 80) ARTE.cache.delete(ARTE.cache.keys().next().value);
+  }
+  ctx.drawImage(c, X, Y, w, h); return true;
+}
+const MID3 = { ciudad: ['ciudad', 5], casas: ['casa', 5], monte: ['monte', 3], colonial: ['colonial', 3], neon: ['neon', 4], campo: ['campo', 3], costa: ['costa', 2], frontera: ['frontera', 4] };
+function nombreMid(L, c) {
+  const [b, n] = MID3[L.C.mid] || []; if (!b) return null; const j = c + 40 + L.idx;
+  if (!/monte|campo|costa/.test(b) && j % 3 === 0) return 'plaza' + (j / 3) % 3;    // cada tanto una plaza, para que se vea el fondo
+  if (b === 'casa' && L.C.blue && j % 3 === 1) return 'casa' + (5 + (j % 2)); return b + (j * (n === 5 ? 2 : 1)) % n;
+}
+const VAR3 = { edificio: 3, casa: 3, galeria: 4, precios: 2, frontera: 2 };
+const nombreLand = (cl, k, idx) => 'l_' + cl + (VAR3[cl] ? (k + idx) % VAR3[cl] : '');
+const nombrePiso = L => { const id = L.C.g || L.C.id; return 'g_' + (L.C.inund ? 'inund' : L.C.dirt ? 'camino' : /^(cap|vil|pil|aty)$/.test(id) ? 'pasto' : /^(enc|sbe)$/.test(id) ? 'arena' : /^(pjc|con)$/.test(id) ? 'roja' : id === 'cde' ? 'gris' : 'ciudad'); };
+const nombreLejos = L => /ciudad|neon/.test(L.C.mid) ? 'f_ciudad' : 'f_cerros';
+function pedirEscenas(L) {   // pide lo del nivel y suelta lo de los otros, para no llenar la memoria del teléfono
+  const q = new Set([nombrePiso(L), nombreLejos(L), 'g_hoyo', 'g_rio', 'g_estero', 'g_charco']);
+  for (let c = -1; c < 16; c++) { const n = nombreMid(L, c); if (n) q.add(n); }
+  L.C.land.forEach((cl, k) => { for (let v = 0; v < (VAR3[cl] || 1); v++) q.add(nombreLand(cl, k + v, L.idx)); });
+  for (const n in ESCENAS) if (/^(h_|p_|o_mon|o_chi|yuy|canoa|meta)/.test(n)) q.add(n);
+  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); }
+  for (const n in _es) if (!q.has(n)) delete _es[n];
+  ARTE.cache.clear(); q.forEach(escena);
+}
+function lejos3(L, cam, nq, col) { const n = nombreLejos(L), sp = 440, off = cam * .12; for (let k = Math.floor(off / sp) - 1; k * sp - off < W; k++) pone(n, k * sp - off, GY - 14, { noche: nq, bruma: .5, cBruma: col }); }
+function piso3(L, cam, nq) {
+  const n = nombrePiso(L); if (!escena(n)) return false;
+  for (let x = Math.floor(cam / 256) * 256; x < cam + W; x += 256) pone(n, x, GY, { w: 256.4, noche: nq * .5 });
+  let g = ctx.createLinearGradient(0, GY - 10, 0, GY + 6); g.addColorStop(0, 'rgba(20,12,40,.4)'); g.addColorStop(1, 'rgba(20,12,40,0)'); ctx.fillStyle = g; ctx.fillRect(cam, GY - 10, W, 16);
+  g = ctx.createLinearGradient(0, GY + 20, 0, H); g.addColorStop(0, 'rgba(14,8,34,0)'); g.addColorStop(1, 'rgba(14,8,34,.42)'); ctx.fillStyle = g; ctx.fillRect(cam, GY + 20, W, H - GY - 20); return true;
 }
 
 /* ---------- manchas de luz y sombra ya preparadas ---------- */
@@ -120,7 +170,7 @@ function cieloLuz(L, cam, n) {
   ctx.globalAlpha = 1;
 }
 function brumaSuelo(col) {   // aire claro entre el fondo y las casas
-  const g = ctx.createLinearGradient(0, GY - 120, 0, GY); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, col); ctx.globalAlpha = .55; ctx.fillStyle = g; ctx.fillRect(0, GY - 120, W, 120); ctx.globalAlpha = 1;
+  const g = ctx.createLinearGradient(0, GY - 120, 0, GY); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, col); ctx.globalAlpha = .34; ctx.fillStyle = g; ctx.fillRect(0, GY - 120, W, 120); ctx.globalAlpha = 1;
 }
 
 /* ---------- piso ---------- */
