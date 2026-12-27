@@ -84,7 +84,7 @@ function pedirEscenas(L) {   // pide lo del nivel y suelta lo de los otros, para
   for (let c = -1; c < 16; c++) { const n = nombreMid(L, c); if (n) q.add(n); }
   L.C.land.forEach((cl, k) => { for (let v = 0; v < (VAR3[cl] || 1); v++) q.add(nombreLand(cl, k + v, L.idx)); });
   for (const n in ESCENAS) if (/^(h_|p_|o_mon|o_chi|yuy|canoa|meta)/.test(n)) q.add(n);
-  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); }
+  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); } pedirPeligros(L, q); pedirAnimales(L);
   for (const n in _es) if (!q.has(n)) delete _es[n];
   ARTE.cache.clear(); q.forEach(escena);
 }
