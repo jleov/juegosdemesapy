@@ -7,7 +7,15 @@
 (function(){
 'use strict';
 const $ = s => document.querySelector(s);
-const azar = a => a[Math.floor(Math.random() * a.length)];
+// La tirada sale de una "semilla": con el mismo nombre, la misma ropa interior y la misma edad,
+// el mismo día (hora de Paraguay) las cartas dicen lo mismo. Al día siguiente cambian.
+let rnd = Math.random;
+const azar = a => a[Math.floor(rnd() * a.length)];
+const azarVisual = a => a[Math.floor(Math.random() * a.length)];
+const diaPY = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+const normal = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+function semilla(t){ let h = 2166136261; for(let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function generador(a){ return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- la baraja ---------- */
@@ -328,11 +336,14 @@ $('#btnTirar').onclick = () => {
 function barajar(){
   const m = [];
   for(const palo of Object.keys(PALOS)) for(let n = 1; n <= 12; n++) m.push({num:n, palo});
-  for(let i = m.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
+  for(let i = m.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
   return m.slice(0, 3);
 }
 function nuevaTirada(){
-  tirada = barajar().map((c, i) => ({...c, txt:significado(c, POS[i], datos)}));
+  const color = datos.color === 'otro' ? 'otro:' + normal(datos.colorTxt) : datos.color;
+  rnd = generador(semilla([normal(datos.nombre), color, datos.edad, diaPY()].join('|')));
+  tirada = barajar().map((c, i) => ({...c, intro:rellenar(azar(INTRO[POS[i]]), c.num, c.palo, datos), txt:significado(c, POS[i], datos)}));
+  rnd = Math.random;
   vueltas = 0;
   $('#cab').innerHTML = `<h2>🌶️ ${esc(datos.nombre)} 🌶️</h2><p>${datos.edad} años · ropa interior: ${esc(datos.colorTxt.toLowerCase())}</p>`;
   $('#msg').textContent = 'Tocá cada carta para darla vuelta';
@@ -362,7 +373,7 @@ function darVuelta(s){
   chispas(s);
   const caja = mostrarLectura();
   const p = document.createElement('p'); p.className = 'c';
-  p.innerHTML = `<span class="pos">${POS_N[POS[i]]}</span><span class="cn">${esc(rellenar(azar(INTRO[POS[i]]), c.num, c.palo, datos))}</span> ${esc(c.txt)}`;
+  p.innerHTML = `<span class="pos">${POS_N[POS[i]]}</span><span class="cn">${esc(c.intro)}</span> ${esc(c.txt)}`;
   // en orden: pasado, presente, futuro
   const otros = [...caja.querySelectorAll('p.c')];
   const desp = otros.find(o => +o.dataset.i > i);
@@ -408,7 +419,8 @@ function final(){
   fin.innerHTML = `
     <p class="extra">👙 ${esc(rellenar(col.t, 1, 'copas', datos))}</p>
     <p class="extra">🎂 ${esc(textoEdad(datos.edad))}</p>
-    <div class="termo"><div class="t">Termómetro de calentura de ${esc(datos.nombre)}</div><div class="bar"><i></i></div><div class="v">${v}%</div><div class="d">${textoTermo(v)}</div></div>`;
+    <div class="termo"><div class="t">Termómetro de calentura de ${esc(datos.nombre)}</div><div class="bar"><i></i></div><div class="v">${v}%</div><div class="d">${textoTermo(v)}</div></div>
+    <p class="extra">🗓️ Las cartas de hoy ya hablaron, ${esc(datos.nombre)}: con los mismos datos te van a decir lo mismo hasta mañana.</p>`;
   requestAnimationFrame(() => setTimeout(() => { const i = fin.querySelector('.bar i'); if(i) i.style.width = v + '%'; }, 60));
   $('#btnTodas').classList.add('oculto');
   $('#finBtns').classList.remove('oculto');
@@ -432,7 +444,7 @@ medir(); addEventListener('resize', medir);
 function chispas(el){
   const r = el.querySelector('.carta').getBoundingClientRect();
   const ems = ['❤️','🔥','🌶️','💋','✨'];
-  for(let k = 0; k < 18; k++) parts.push({x:r.left + r.width / 2, y:r.top + r.height / 2, vx:(Math.random() - .5) * 7, vy:-Math.random() * 7 - 2, t:0, e:azar(ems), s:14 + Math.random() * 12});
+  for(let k = 0; k < 18; k++) parts.push({x:r.left + r.width / 2, y:r.top + r.height / 2, vx:(Math.random() - .5) * 7, vy:-Math.random() * 7 - 2, t:0, e:azarVisual(ems), s:14 + Math.random() * 12});
   if(!anim) anim = requestAnimationFrame(paso);
 }
 function paso(){
