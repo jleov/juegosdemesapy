@@ -38,21 +38,31 @@ function crearRecargas(T) {
     // ---- manos ----
     // matriz (en el arma) del nudillo de la mano para una clave de la pista
     function clave(c, l, k) {
-      const m = new M4(), q = (k.pose === 'puno' ? c.puno[l] : c.apoyo[l]).clone(); if (k.r) q.premultiply(eul(k.r)); m.compose(tv.fromArray(k.p || D[l].p), q, UNO);
+      const m = new M4(), q = k.pose === 'abraza' ? abraza(c, l, k) : (k.pose === 'puno' ? c.puno[l] : c.apoyo[l]).clone(); if (k.r) q.premultiply(eul(k.r)); m.compose(tv.fromArray(k.p || D[l].p), q, UNO);
       if (k.con && pz[k.con]) m.premultiply(pz[k.con].d); return m;
     }
-    function dedos(c, l, f) { for (const d of c.dedos[l]) d.o.quaternion.slerpQuaternions ? d.o.quaternion.slerpQuaternions(d.a, d.b, f) : d.o.quaternion.copy(d.a).slerp(d.b, f); }
+    // agarre de costado: a = hacia dónde apunta la mano (muñeca a nudillos), n = hacia dónde mira la palma, en ejes del arma (x izquierda, y arriba, z adelante)
+    const base3 = (a, n) => { a = a.clone().normalize(); n = n.clone().addScaledVector(a, -n.dot(a)).normalize(); return new Q().setFromRotationMatrix(new M4().makeBasis(a, n, new V().crossVectors(a, n))); };
+    function abraza(c, l, k) { return base3(new V().fromArray(k.a), new V().fromArray(k.n)).multiply(c.marco[l]); }
+    function dedos(c, l, f, g) { for (const d of c.dedos[l]) if (d.pul) d.o.quaternion.copy(d.a).slerp(d.b, g); else d.o.quaternion.slerpQuaternions ? d.o.quaternion.slerpQuaternions(d.a, d.b, f) : d.o.quaternion.copy(d.a).slerp(d.b, f); }
     function mano(c, l, A, t) {
       const P = A && A[l], base = D[l] || { p: c.nudP[l], pose: 'puno' }; let a, b, f; if (P) [a, b, f] = tramo(P, t); else { a = b = [0, base]; f = 0; }
       const ka = a[1] === 0 ? base : a[1], kb = b[1] === 0 ? base : b[1], ma = clave(c, l, ka);
       const p = new V(), q = new Q(); ma.decompose(p, q, ts); if (f > 0) { const p2 = new V(), q2 = new Q(); clave(c, l, kb).decompose(p2, q2, ts); p.lerp(p2, f); q.slerp(q2, f); }
-      const df = k => k.d === undefined ? (k.pose === 'puno' ? 1 : (D.cierra || 0)) : k.d; dedos(c, l, df(ka) + (df(kb) - df(ka)) * f);
+      const df = k => k.d === undefined ? (k.pose === 'puno' ? 1 : (D.cierra || 0)) : k.d; const dp = k => k.pul === undefined ? df(k) : k.pul; dedos(c, l, df(ka) + (df(kb) - df(ka)) * f, dp(ka) + (dp(kb) - dp(ka)) * f);
       // de nudillo a muñeca
       const W = c.mundo, qw = c.qArma.clone().multiply(q), pm = p.applyMatrix4(W).addScaledVector(tv.copy(c.nud[l]).applyQuaternion(qw), -c.esc);
+      const ab = k => k.pose === 'abraza' || k === base ? 1 : 0, fijo = ab(ka) + (ab(kb) - ab(ka)) * f; recta = RECTA + (1 - fijo) * 20 * rad;   // al recargar puede flexionar más
       ik(c, l, pm, qw);
+      if (!c.propio && l === 'L') { // desde afuera el hombro no se puede mover: si la muñeca queda muy quebrada, gira la mano hacia el antebrazo sin soltar el arma
+        const h = c.h[l], f = mundoP(h.m, new V()).sub(mundoP(h.e, new V())).normalize(), z = new V().copy(c.nud[l]).applyQuaternion(qw).normalize(), an = z.angleTo(f), ej = new V().crossVectors(z, f);
+        if (an > DOBLA && ej.lengthSq() > 1e-8) { const nq = new Q().setFromAxisAngle(ej.normalize(), (an - DOBLA) * .8 * fijo).multiply(qw), nu = pm.addScaledVector(tv.copy(c.nud[l]).applyQuaternion(qw), c.esc); nu.addScaledVector(tv.copy(c.nud[l]).applyQuaternion(nq), -c.esc); h.s.position.copy(h.s0); h.s.updateMatrixWorld(true); ik(c, l, nu, nq); }
+      }
     }
     // brazo de dos huesos: hombro fijo, codo hacia abajo y afuera
     const HOMBRO = D.hombro || { L: [-.20, -.36, .10], R: [.30, -.34, .12] };
+    const GIRO = D.giro === undefined ? .7 : D.giro;
+    const RECTA = 8 * rad, DOBLA = 18 * rad; let recta = RECTA;   // cuánto puede quebrarse la muñeca: en primera persona y desde afuera
     const S = new V(), E = new V(), H = new V(), dir = new V(), polo = new V(), q1 = new Q(), qp = new Q(), n1 = new V(), n2 = new V();
     const mundoP = (o, v) => v.setFromMatrixPosition(o.matrixWorld);
     function giraM(o, dq) { o.getWorldQuaternion(q1); q1.premultiply(dq); o.parent.getWorldQuaternion(qp); o.quaternion.copy(qp.invert().multiply(q1)); o.updateMatrixWorld(true); }
@@ -69,13 +79,21 @@ function crearRecargas(T) {
       const nE = n2.copy(S).addScaledVector(dir, x).addScaledVector(polo, y).clone();
       giraM(h.s, new Q().setFromUnitVectors(E.sub(S).normalize(), n1.copy(nE).sub(S).normalize())); mundoP(h.e, E); mundoP(h.m, H);
       giraM(h.e, new Q().setFromUnitVectors(H.sub(E).normalize(), n1.copy(S).addScaledVector(dir, d).sub(E).normalize()));
+      if (c.propio) { // muñeca recta: el antebrazo sale en línea con la mano y el hombro (fuera de cámara) se corre lo necesario
+        mundoP(h.e, E); mundoP(h.m, H); const f = H.clone().sub(E).normalize(), z = tv.copy(c.nud[l]).applyQuaternion(qMano).normalize(), an = f.angleTo(z), ej = new V().crossVectors(f, z);
+        if (an > recta && ej.lengthSq() > 1e-8) { giraM(h.e, new Q().setFromAxisAngle(ej.normalize(), an - recta)); mundoP(h.m, H); mundoP(h.s, S); h.s.position.copy(h.s.parent.worldToLocal(S.add(meta).sub(H))); h.s.updateMatrixWorld(true); }
+      }
+      if (GIRO && (l === 'L' || c.propio)) { // el giro de la muñeca se reparte por el antebrazo, como en un brazo de verdad
+        mundoP(h.e, E); mundoP(h.m, H); const eje = n1.copy(H).sub(E).normalize(), sinG = h.e.getWorldQuaternion(new Q()).multiply(c.repG[l]), dq = qMano.clone().multiply(sinG.invert()); let an = 2 * Math.atan2(dq.x * eje.x + dq.y * eje.y + dq.z * eje.z, dq.w); if (an > Math.PI) an -= 2 * Math.PI; if (an < -Math.PI) an += 2 * Math.PI;
+        giraM(h.e, new Q().setFromAxisAngle(eje, GIRO * (Math.abs(an) > 1.75 ? Math.sign(an) * (Math.PI - Math.abs(an)) * 1.75 / (Math.PI - 1.75) : an)));
+      }
       h.m.parent.getWorldQuaternion(qp); h.m.quaternion.copy(qp.invert().multiply(qMano)); h.m.updateMatrixWorld(true);
     }
     // prepara un personaje: guarda cómo agarra en la pose de disparo y arma el puño de cada mano copiando (o espejando) el de la derecha
     const FIN = ['Thumb', 'Index', 'Mid', 'Ring', 'Pinky'];
     function prepara(m, clips, ref, fija) {
       const H = n => m.getObjectByName(n), mix = new T.AnimationMixer(m), ac = mix.clipAction(clips.find(a => a.name === 'Idle_Shoot_' + D.clip)); ac.play(); mix.update(.3); m.updateMatrixWorld(true);
-      const c = { m, h: {}, apoyo: {}, puno: {}, nud: {}, nudP: {}, dedos: { L: [], R: [] }, mundo: new M4(), qArma: new Q(), esc: 1, ref };
+      const c = { m, h: {}, apoyo: {}, puno: {}, nud: {}, nudP: {}, marco: {}, giro0: {}, repG: {}, dedos: { L: [], R: [] }, mundo: new M4(), qArma: new Q(), esc: 1, ref };
       const qa = ref.getWorldQuaternion(new Q()), inv = qa.clone().invert(), wq = o => o.getWorldQuaternion(new Q());
       const e0 = ref.getWorldScale(new V()).x;
       // orientación de los huesos en reposo
@@ -85,10 +103,13 @@ function crearRecargas(T) {
       for (const l of ['L', 'R']) {
         const mn = H(l + '_Hand'), md = H(l + '_Mid1'), s = H(l + '_Upperarm'); c.h[l] = { s, e: H(l + '_Forearm'), m: mn, c: H(l + '_Clavicle'), s0: s.position.clone() };
         c.apoyo[l] = inv.clone().multiply(wq(mn)); c.nudP[l] = md.getWorldPosition(new V()).applyMatrix4(new M4().copy(ref.matrixWorld).invert()).toArray(); c.nud[l] = md.getWorldPosition(new V()).sub(mn.getWorldPosition(new V())).applyQuaternion(wq(mn).invert());
+        { // ejes de la mano: hacia los nudillos y hacia la palma
+          const loc = n => H(l + '_' + n).getWorldPosition(new V()).sub(mn.getWorldPosition(new V())).applyQuaternion(wq(mn).invert()), a = loc('Mid1'), ra = loc('Index1').sub(loc('Pinky1') || a);
+          c.marco[l] = base3(a, l === 'L' ? new V().crossVectors(a, ra) : new V().crossVectors(ra, a)).invert(); c.giro0[l] = wq(c.h[l].e).invert().multiply(wq(mn)); c.repG[l] = rep[l + '_Forearm'].clone().invert().multiply(rep[l + '_Hand']); }
         // el puño: el de la derecha sobre la empuñadura; el de la izquierda es su espejo
         const dR = n => inv.clone().multiply(wq(H('R_' + n))).multiply(rep['R_' + n].clone().invert()), mun = n => l === 'R' ? dR(n).multiply(rep['R_' + n]) : esp(dR(n)).multiply(rep['L_' + n]);
         c.puno[l] = mun('Hand');
-        for (const f of FIN) { let pad = c.puno[l]; for (const i of [1, 2, 3]) { const o = H(l + '_' + f + i); if (!o) continue; const fu = f === 'Index' ? 'Mid' : f, g = l === 'R' ? dR(fu + i).multiply(rep['R_' + f + i]) : esp(dR(fu + i)).multiply(rep['L_' + f + i]); c.dedos[l].push({ o, a: o.quaternion.clone(), b: pad.clone().invert().multiply(g) }); pad = g; } }
+        for (const f of FIN) { let pad = c.puno[l]; for (const i of [1, 2, 3]) { const o = H(l + '_' + f + i); if (!o) continue; const fu = f === 'Index' ? 'Mid' : f, g = l === 'R' ? dR(fu + i).multiply(rep['R_' + f + i]) : esp(dR(fu + i)).multiply(rep['L_' + f + i]); c.dedos[l].push({ o, pul: f === 'Thumb', a: o.quaternion.clone(), b: pad.clone().invert().multiply(g) }); pad = g; } }
       }
       const s = c.h.R.m.getWorldScale(new V()).x; c.nudEsc = s; const pose = []; if (fija) m.traverse(o => { if (o.isBone) pose.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); ac.stop(); mix.uncacheRoot(m); for (const x of pose) { x[0].position.copy(x[1]); x[0].quaternion.copy(x[2]); x[0].scale.copy(x[3]); } m.updateMatrixWorld(true); return c;
     }

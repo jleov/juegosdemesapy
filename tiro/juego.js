@@ -229,14 +229,14 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=62'), bajaJs('playa_dibujo.js?v=62'), bajaJs('playa_escena.js?v=62')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=64'), bajaJs('playa_dibujo.js?v=64'), bajaJs('playa_escena.js?v=64')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=62'), js('ruinas_lujo.js?v=62'), js('ruinas_escena.js?v=62')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=64'), js('ruinas_lujo.js?v=64'), js('ruinas_escena.js?v=64')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -508,7 +508,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=62', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=64', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -532,8 +532,9 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=62'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=64'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
+      if (window.crearSalto) try { crearSalto.pelo(T, g, k); } catch (e) { console.warn('pelo de ' + k, e); }   // antes de copiarlo
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g; subirTex(g);
       if (activo && C && C.S()) J.estado(C.S());
@@ -645,11 +646,17 @@
     if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
     const nom = cartel(p.name, modo === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : '#ffffff'); nom.position.y = 2.1; g.add(nom);
     const haz = hazDeLuz(); g.add(haz);
-    g.userData = { modelo: true, propio: EXTRA.includes(per.base), mods: {}, cuerpoM: m, clips: gl.animations, paso: PASO[per.base] || 5.5, mixer, acc, armas, gran, cuerpo, mats: [...mats.values()], nom, actual: null, armaVis: null, haz, torso: EXTRA.includes(per.base) ? ['Spine01', 'Spine02'].map(n => m.getObjectByName(n)).filter(Boolean).map(o => ({ o, q: o.quaternion.clone() })) : null };
+    g.userData = { modelo: true, propio: EXTRA.includes(per.base), mods: {}, cuerpoM: m, salto: EXTRA.includes(per.base) && window.crearSalto ? crearSalto(T, m) : null, conPelo: !!m.getObjectByName('Pelo1'), clips: gl.animations, paso: PASO[per.base] || 5.5, mixer, acc, armas, gran, cuerpo, mats: [...mats.values()], nom, actual: null, armaVis: null, haz, torso: EXTRA.includes(per.base) ? ['Spine01', 'Spine02'].map(n => m.getObjectByName(n)).filter(Boolean).map(o => ({ o, q: o.quaternion.clone() })) : null };
     scene.add(g);
     return g;
   }
   // elige la animación según lo que hace y muestra el arma que tiene en la mano
+  // a qué altura del piso va otro jugador. Se mide en cada foto que llega y no en el medio, así subir o bajar un escalón no parece un salto
+  function altoDe(r, a, c, k) {
+    const M = W.mapa(mapaId), al = f => f.al != null ? f.al : (f.al = Math.max(0, f.y - W.piso(M, f.x, f.z, f.y + 0.02))), h = al(a) + (al(c) - al(a)) * k;
+    if (h < 0.03) r.salta = false; else if (h > 0.6 || (al(a) > 0.02 && c.y > a.y + 0.02)) r.salta = true;   // subir desde el piso puede ser un escalón
+    return r.salta ? h : 0;
+  }
   function animar(r, vel, dt) {
     const u = r.g.userData;
     const conG = u.cuerpo ? granadaAntes(r, u, dt) : (r.lanza = null);
@@ -677,14 +684,17 @@
     if (q === 'agacha' && an && an.time >= 0.6) { an.time = 0.6; an.paused = true; }
     if (q === 'corre' && an) an.timeScale = Math.max(0.6, Math.min(u.paso < 5 ? 2.2 : 1.5, vel / u.paso));
     if (u.torso) for (const h of u.torso) h.o.quaternion.copy(h.q);   // sin la inclinación del cuadro anterior
+    if (u.salto) u.salto.antes();
     if (u.cuerpo) u.cuerpo.antes();
     if (mo) mo.antes();
     u.mixer.update(dt);
     if (u.cuerpo) granadaDespues(r, u, q, dt);
+    if (u.salto && r.alto != null && r.cur) u.salto.paso(dt, { y: r.cur.y, piso: r.cur.y - r.alto, vel, vivo: r.alive });   // las piernas al saltar y al caer
     if (mo) mo.paso(dt);
     if (u.cor) u.cor.paso(dt);
     if (u.torso) inclinar(r, u, q, dt);
     if (mo && r.alive && !conG && !(r.gT > 0) && u.cercaR && r.g.visible) { r.g.updateMatrixWorld(true); mo.agarrar(); }   // al final, con el torso ya inclinado
+    if (u.conPelo && r.alive && r.g.visible) { r.g.updateMatrixWorld(true); u.salto.pelo(dt); }
   }
   // granada en la mano de los demás: la llevan, le sacan el seguro y la sostienen arriba, y la tiran (lanzar_granada.js)
   const TIPO_G = ['granada', 'humo', 'cegadora'];
@@ -783,7 +793,7 @@
   }
   let BAZ = null;
   // mi arma en primera persona: dónde queda la boca (el fogonazo) y el módulo que mueve las piezas y mis manos
-  const modsV = {}, BOCA = {};
+  const modsV = {}, BOCA = {}, vistaS = window.crearSalto ? crearSalto.vista() : null;
   function modVM(w) {
     const g = VM[w], suf = BR_SUF[w], b = g.getObjectByName(suf + '_boca'); delete modsV[w];
     if (b) { g.updateMatrixWorld(true); BOCA[w] = g.worldToLocal(new T.Vector3().setFromMatrixPosition(b.matrixWorld)); }
@@ -797,6 +807,8 @@
     const S = C && C.S(), p = S && S.players.find(x => x.id === C.me()); if (!p || !VM[w] || !BR_SUF[w]) return;
     const listo = EXTRA.includes(p.skin) && GLB[p.skin] && modelosListos, clave = listo ? p.skin + (S.settings.mode === 'equipos' ? p.team : '') : '';
     const b = brazos[w]; if (b && b.clave === clave && (!b.g || b.g.parent)) return;
+    // los brazos comparten los vértices con el personaje: se sueltan sin borrarlos, porque si no otra arma podía quedar con la manga rota
+    if (b && b.g) b.g.traverse(o => { if (o.isSkinnedMesh) { o.geometry.attributes = {}; o.skeleton.dispose(); } });
     if (b && b.g) { if (b.mod) b.mod.quitarBrazos(); if (b.g.parent) b.g.parent.remove(b.g); b.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     brazos[w] = { clave, g: null }; if (!clave) return;
     const mo = modsV[w];
@@ -1429,7 +1441,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=62').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=64').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -2062,7 +2074,7 @@
       const vel = vel0 > 15 ? 0 : vel0;   // un salto grande es que reapareció: no es caminar
       const enPiso = !r.cur || Math.abs(cur.y - r.cur.y) < 0.03;
       r.velS = (r.velS || 0) * 0.85 + vel * 0.15;
-      r.cur = cur;
+      r.cur = cur; r.alto = altoDe(r, a, c, k);
       // pasos: se escuchan si camina o corre parado (agachado no hace ruido)
       const st = Math.floor(r.paso * 3 / Math.PI);
       if (st !== r.st) { r.st = st; if (r.velS > 2.2 && !r.crouch && enPiso) pasoDe(cur, r.velS); }
@@ -2184,12 +2196,12 @@
     if (mp !== yo.mp) { yo.mp = mp; if (v > 2.2 && s.ground && !s.crouch) pasoSnd(0.16 * Math.min(1, v / 6), 0); }
     for (const k in VM) VM[k].visible = k === yo.w && !yo.curando && !yo.gra;
     brazosVM(yo.w);
-    const bx = Math.sin(yo.bob) * 0.012 * (1 - yo.aimK), by = Math.abs(Math.cos(yo.bob)) * 0.012 * (1 - yo.aimK);
+    const bx = Math.sin(yo.bob) * 0.012 * (1 - yo.aimK), vs = vistaS ? (vistaS.paso(dt, { vy: s.vy, suelo: s.ground }), vistaS) : VI0, vk = 1 - 0.6 * yo.aimK, by = Math.abs(Math.cos(yo.bob)) * 0.012 * (1 - yo.aimK) + vs.y * vk;   // vs: el arma se mueve al saltar y al caer
     const hip = [0.16, -0.16, -0.4], ads = [0, yo.w === 'pistola' ? -0.115 : -0.105, -0.34];
     const mo = modsV[yo.w]; if (yo.modV !== mo) { if (yo.modV) yo.modV.cancelar(); yo.modV = mo; } if (mo) mo.paso(dt);
     const vi = mo ? mo.vista : VI0, r = !mo && yo.reloadT > 0 ? Math.sin(Math.min(1, 1 - yo.reloadT / yo.reloadOf) * Math.PI) : 0, cb = Math.max(0, yo.cambioT || 0) / 0.28;
     vmGrupo.position.set(hip[0] + (ads[0] - hip[0]) * yo.aimK + bx + vi.x, hip[1] + (ads[1] - hip[1]) * yo.aimK + by - r * 0.12 - cb * 0.25 + vi.y, hip[2] + (ads[2] - hip[2]) * yo.aimK + yo.kick * 0.25 + vi.z);
-    vmGrupo.rotation.set(yo.kick * 0.9 + r * 0.6 + vi.rx, vi.ry, r * 0.4 + vi.rz, yo.w === 'cuchillo' ? 'XYZ' : 'YXZ');
+    vmGrupo.rotation.set(yo.kick * 0.9 + r * 0.6 + vi.rx + (vs.rx || 0) * vk, vi.ry, r * 0.4 + vi.rz, yo.w === 'cuchillo' ? 'XYZ' : 'YXZ');
     // la granada en la mano
     const bg = yo.gra ? brazosGra(yo.gra) : null;
     for (const k in brGra) if (brGra[k]) brGra[k].caja.visible = brGra[k] === bg && !yo.curando;
