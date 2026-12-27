@@ -1634,6 +1634,7 @@ function drawQuad(x, y) {
   drawPerson(x + 2, y - 22, LOOKS.turista, { face: -1, air: true, arms: 'fwd', scale: .9 });
 }
 function drawCarreta(x, y, ph) {
+  if (carreta3(x, y)) return;
   // caballo adelante (mirando a la izquierda) y la carreta atrás
   const lg = Math.sin(ph * 2) * 5;
   ctx.fillStyle = '#6d4c41'; ctx.beginPath(); ctx.ellipse(x - 32, y - 32, 20, 10, 0, 0, 7); ctx.fill();

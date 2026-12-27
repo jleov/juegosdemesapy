@@ -178,7 +178,7 @@ function jefe3(k, x, y, t) {
 }
 
 /* ---------- animales 3D (personajes/a_*.webp, medidas en ANIMALES de hojas.js) ---------- */
-const _an3 = {}, ANIMAL_DE = { perro: 'perro', vaca: 'vaca', nandu: 'nandu', carpincho: 'carpincho', camello: 'camello', yacare: 'yacare', camellos: 'camello' };
+const _an3 = {}, ANIMAL_DE = { perro: 'perro', vaca: 'vaca', nandu: 'nandu', carpincho: 'carpincho', camello: 'camello', yacare: 'yacare', camellos: 'camello', carreta: 'caballo' };
 function animal3(n) {
   const f = typeof ANIMALES !== 'undefined' && ANIMALES[n]; if (!f) return null; let a = _an3[n];
   if (!a) { a = _an3[n] = { ok: false, img: new Image() }; traer(a.img, 'personajes/a_' + n + '.webp?v=' + ANIMALES.v, () => { a.ok = true; }, () => _an3[n] === a); } return a.ok ? a : null;
@@ -196,11 +196,20 @@ function entAnimal(e) {
     case 'nandu': sombra(e.x, e.y + 1, 50); dibAnimal('nandu', e.x, e.y, mv ? Math.sign(e.vx) : c, mv ? 'correr' : 'quieto', G.t); if (mv) estela(e.x + 12, e.y - 2, 44, -14, 4, 14, '#d9b98a', 6, 2.4, .7); break;
     case 'carpincho': sombra(e.x, e.y + 1, 56); dibAnimal('carpincho', e.x, e.y, c, Math.abs(e.vx) > 9 ? 'caminar' : 'quieto', G.t); txt('zzz', e.x + 24, e.y - 42 - Math.sin(G.t * 2) * 2, 8, '#fff', 'center', true, '#000'); break;
     case 'camello': sombra(e.x, e.y + 1, 96); dibAnimal('camello', e.x, e.y, -1, 'quieto', G.t); break;
+    case 'caballo': drawCarreta(e.x, e.y, e.ph); break;
     default: ctx.restore(); return false;
   }
   ctx.restore(); return true;
 }
+function carreta3(x, y) {   // caballo al galope, varas enganchadas a la pechera, riendas hasta la cabeza
+  const a = animal3('caballo'); if (!a || !escena('v_carreta')) return false; const f = ANIMALES.caballo, c = f.an.correr, t = G.t * .8, i = c[0] + Math.floor(t / c[2] * c[1]) % c[1], q = f.tiro.slice(i * 6, i * 6 + 6), hx = x - 34, cx = x + 12, m = Math.sin(t * 13.6) * .8;
+  const vara = (x1, y1, x2, y2, g, col) => { ctx.strokeStyle = '#3b2415'; ctx.lineWidth = g + 1; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = g; ctx.stroke(); };
+  sombra(x, y + 1, 128); ctx.lineCap = 'round'; vara(cx - 8, y - 32 + m, hx - q[2], y - q[3], 1.8, '#7d5433'); dibAnimal('caballo', hx, y, -1, 'correr', t);
+  pone('v_carreta', cx, y + m); drawPerson(cx + 8, y + m - (pj('carretero') ? 36 : 42), LOOKS.carretero, { face: -1, air: true, scale: .8 }); vara(cx - 8, y - 28 + m, hx - q[0], y - q[1], 2.4, '#a06f45');
+  ctx.strokeStyle = '#3a2416'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 1, y - 52 + m); ctx.quadraticCurveTo((cx + hx - q[4]) / 2, y - 47 + m * 2, hx - q[4], y - q[5]); ctx.stroke(); estela(x + 34, y - 2, 46, -14, 4, 15, '#d9b98a', 6, 1.9, .6); return true;
+}
 function jefeAnimal(k, x, y, t) {
+  if (k === 'carreta') return false;   // la dibuja drawCarreta con carreta3
   const n = ANIMAL_DE[k]; if (!n || !animal3(n)) return false;
   if (k === 'perro') { sombra(x - 46, y + 2, 110); dibAnimal('perro', x - 48, y, 1, 'correr', t, 2.1); estela(x - 86, y - 4, -70, -26, 7, 24, '#d9c4a4', 8, 1.8, .7); txt('¡GUAU GUAU!', x - 40, y - 88, 11, '#fff', 'center', true, '#000'); }
   else if (k === 'yacare') { sombra(x - 80, y + 2, 170); dibAnimal('yacare', x - 74, y, 1, 'correr', t * 1.25); estela(x - 110, y - 3, -80, -18, 6, 20, '#cdb592', 8, 1.6, .65); }
