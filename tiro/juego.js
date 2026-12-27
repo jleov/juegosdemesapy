@@ -451,7 +451,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=52', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=53', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -475,7 +475,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=52'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=53'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -916,6 +916,8 @@
       vistos.add(id);
       let p = proys.get(id);
       if (!p) { p = { g: proyNuevo(PROY[ti] || 'granada'), tipo: PROY[ti], obj: [x, y, z] }; p.g.position.set(x, y, z); proys.set(id, p); }
+      // el «tic» de la granada al picar en el piso
+      if (NODO_G[p.tipo]) { const vy = y - p.obj[1]; if (p.vy < -0.12 && vy > p.vy * 0.5) { const v = aDistancia({ x, z }) * Math.min(1, -p.vy * 2.5); if (v > 0.03) { metal(0, 0.05, 2600, 2100, 0.5 * v, 9); golpe(0, 0.12 * v); } } p.vy = vy; }
       p.obj = [x, y, z];
     }
     for (const [id, p] of proys) if (!vistos.has(id)) { scene.remove(p.g); proys.delete(id); }
@@ -997,12 +999,16 @@
       humos.push({ o: h, t: 0, max: 1.6 + Math.random(), s0: 4, s1: 10, op: 0.7, sube: 1.2 });
     }
     if (d < 9) { yo.temblor = Math.max(yo.temblor || 0, (9 - d) / 9 * 0.35); }
-    boomSnd(1 / (1 + d / 12));
+    boomSnd(1 / (1 + d / 12), d, ladoDe(m));
   }
   // sonidos
-  function boomSnd(vol) {
+  // de qué lado viene un sonido (-1 izquierda, 1 derecha)
+  function ladoDe(m) { if (!cam) return 0; const an = Math.atan2(m.x - cam.position.x, m.z - cam.position.z) - cam.rotation.y - Math.PI; return Math.max(-0.8, Math.min(0.8, -Math.sin(an))); }
+  // de cerca se escucha entera; de lejos, apagada y grave
+  function boomSnd(vol, d, pan) {
     if (!soundOn || !actx) return;
     try {
+      if (sonar('explosion', Math.min(1.1, vol * 1.25), pan || 0, d > 10 ? Math.max(350, 9000 / (1 + (d - 10) / 7)) : d == null ? 1200 : 0, 0.97)) return;
       const t = actx.currentTime, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
       src.buffer = ruido(); f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.1);
       g.gain.setValueAtTime(0.9 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
@@ -1038,7 +1044,7 @@
     const b = new T.Sprite(new T.SpriteMaterial({ map: brillo('#eaf4ff'), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 1 }));
     b.position.set(m.x, m.y + 0.4, m.z); scene.add(b); humos.push({ o: b, t: 0, max: 0.35, s0: 2, s1: 7, op: 1, sube: 0 });
     for (let i = 0; i < 4; i++) { const h = new T.Mesh(polvoGeo, new T.MeshBasicMaterial({ color: '#c8ccd0', transparent: true })); h.position.set(m.x + (Math.random() - 0.5), m.y + 0.2 + Math.random() * 0.5, m.z + (Math.random() - 0.5)); scene.add(h); humos.push({ o: h, t: 0, max: 1.2, s0: 2, s1: 5, op: 0.5, sube: 0.8 }); }
-    boomSnd(v * 0.7); metal(0, 0.25, 6500, 2500, 0.9 * v, 1);
+    if (soundOn && actx && !sonar('cegadora', v, ladoDe(m), d > 10 ? Math.max(700, 14000 / (1 + (d - 10) / 8)) : 0)) { boomSnd(v * 0.7); metal(0, 0.25, 6500, 2500, 0.9 * v, 1); }
     const S = C.S(), me = S && S.players.find(p => p.id === C.me()), a = S && S.players.find(p => p.id === m.a);
     if (!me || C.obs() || !yo.alive || !yo.s) return;
     // a los compañeros no los marea, salvo con fuego amigo; al que la tiró, siempre
@@ -1201,11 +1207,11 @@
   // ---------- sonidos grabados ----------
   // disparos: Free Firearm Sound Library (CC0); pisadas: "Footsteps on different surfaces" (CC-BY 3.0, en los créditos).
   // Se bajan una vez al empezar; si alguno no cargó, suena el fabricado de siempre.
-  const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5 };
+  const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5, explosion: 3, cegadora: 2 };
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=52').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=53').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
