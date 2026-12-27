@@ -342,6 +342,120 @@ espMas('Comodín', 'futuro', 'El Comodín dice: esta semana te van a lamer, mord
 espMas('Esposas', 'presente', 'Las Esposas dicen que hoy querés que te aten y te muerdan el cuello. Las cartas toman nota.');
 PL.caricias = ['caricia', 'caricias'];
 
+/* ---------- todavía más fuertes (se suman a los "más subidos") ---------- */
+const MAS2 = {
+  copas: {
+    futuro: [
+      'En {n} {días} alguien te va a besar las tetas con tanta devoción que vas a pensar en casamiento.',
+      'Las copas dicen que en {n} {días} te van a agarrar el culo en plena cena romántica. Y vos vas a dejar.',
+      'En {n} {días} vas a decir "¡la concha de la lora, qué bien la pasé!". Palabras textuales de las cartas.',
+    ],
+    presente: [
+      'Ahora mismo alguien está pensando en tus tetas. En el trabajo, despierto y sin disimular.',
+      'Hoy tu culo está para foto. No se la mandes a cualquiera, {N}.',
+      'Estás tan caliente que hasta la frazada te parece una invitación.',
+    ],
+    pasado: [
+      'Hace {n} {días} alguien te tocó el culo bailando y vos hiciste como que no te diste cuenta. Las cartas sí se dieron cuenta.',
+      'En tu pasado hubo {n} {noches} en que terminaste sin ropa antes del postre.',
+    ],
+  },
+  bastos: {
+    futuro: [
+      'En {n} {días} te van a dar vuelta como panqueque y te van a apretar el culo con las dos manos.',
+      'Se viene una noche en la que vas a terminar con las piernas temblando como gelatina. No agendes nada para el otro día.',
+      'Los bastos anuncian que te van a morder las tetas y vas a pedir que sigan. Siempre con un "sí" bien clarito.',
+    ],
+    presente: [
+      'Ahora mismo tenés el fuego tan prendido que podrías calentar el agua del mate con el culo.',
+      'Hoy cualquier persona que te apriete fuerte contra la pared se gana el premio mayor.',
+    ],
+    pasado: [
+      'Hace {n} {años} tuviste la mejor noche de tu vida y al otro día no te podías sentar. Valió cada minuto.',
+      'Alguna vez gritaste tanto que los vecinos pensaron que estaban carneando un chancho.',
+    ],
+  },
+  oros: {
+    futuro: [
+      'En {n} {días} alguien te va a pagar un hotel solo para verte el culo en el jacuzzi.',
+      'Se viene alguien con plata que te va a llenar las tetas de billetes… y después los va a sacar con la boca.',
+      'Tu culo va a cotizar en bolsa: en {n} {días} alguien te va a ofrecer el oro y el moro por una noche.',
+    ],
+    presente: [
+      'Hoy tus tetas valen más que el dólar. Y eso que el dólar está carísimo.',
+      'Ahora mismo tenés un cuerpo de lujo y una billetera de oferta. Usá lo primero, {N}.',
+    ],
+    pasado: [
+      'Hace {n} {años} pagaste un taxi a las cuatro de la mañana para ir a "una última copa". Las cartas saben que no hubo copa.',
+      'Alguna vez te regalaron una tanga con brillitos. Las cartas preguntan si la usaste o la tenés de adorno.',
+    ],
+  },
+  espadas: {
+    futuro: [
+      'Durante {n} {días} nadie te va a tocar ni las tetas ni el culo. Solo tu abuela, para pellizcarte los cachetes.',
+      'En {n} {días} vas a estar en lo mejor y te va a dar un calambre en el culo. Sí, ahí. Las espadas son crueles.',
+      'Las espadas dicen: {n} {días} de sequía. Vas a gritar "¡la concha de la lora!", pero de bronca.',
+    ],
+    presente: [
+      'Ahora mismo tus tetas y tu culo están de vacaciones forzadas: nadie los visita hace rato.',
+      'Hoy lo más caliente que vas a tocar es la pava del mate.',
+    ],
+    pasado: [
+      'Hace {n} {meses} te agarró un ataque de hipo en pleno momento romántico. Nadie pudo terminar.',
+      'Alguna vez te enredaste con el pantalón al sacártelo y caíste de culo. Las cartas lo vieron en cámara lenta.',
+    ],
+  },
+};
+for(const p in MAS2) for(const pos in MAS2[p]) MAS[p][pos].push(...MAS2[p][pos]);
+
+/* ---------- más arcanos picantes ---------- */
+ESP.push(
+  {art:'el', n:'Espejo', e:'🪞', k:12, t:{
+    pasado:['El Espejo te vio en tu mejor ángulo: aquella noche en cuatro que todavía recordás cada vez que te peinás frente a él.'],
+    presente:['El Espejo dice que hoy te ves tan bien que hasta vos te darías una oportunidad, {N}.'],
+    futuro:['El Espejo anuncia que pronto vas a ver tu culo rebotando en el espejo del motel. Saludate.']}},
+  {art:'la', n:'Lencería', e:'👙', k:13, t:{
+    pasado:['La Lencería te recuerda aquella vez que te pusiste algo tan chiquito que se perdió entre las sábanas. Todavía no apareció.'],
+    presente:['La Lencería dice que lo que tenés puesto ahora no tapa casi nada. Y eso está perfecto.'],
+    futuro:['La Lencería anuncia un regalo con muy poca tela: te va a durar puesto menos que un semáforo en verde.']}},
+  {art:'la', n:'Pluma', e:'🪶', k:9, t:{
+    pasado:['La Pluma recuerda cuando te hicieron cosquillas en las tetas y terminaste a las carcajadas y sin ropa.'],
+    presente:['La Pluma dice que hoy tenés la piel tan sensible que un roce en el culo te hace saltar.'],
+    futuro:['La Pluma anuncia que alguien te va a recorrer todo el cuerpo… las cartas no dicen con qué, pero no es una pluma.']}},
+  {art:'el', n:'Jacuzzi', e:'🛁', k:12, t:{
+    pasado:['El Jacuzzi guarda tu secreto: aquella noche las burbujas no eran del motor.'],
+    presente:['El Jacuzzi te espera: agua caliente, espuma y alguien que te enjabone las tetas sin que se lo pidas.'],
+    futuro:['El Jacuzzi anuncia una noche de burbujas: vas a salir con los dedos como pasa de uva, pero feliz.']}},
+  {art:'la', n:'Crema', e:'🍦', k:13, t:{
+    pasado:['La Crema recuerda aquella vez que el postre terminó en tus tetas y nadie usó cuchara.'],
+    presente:['La Crema dice que hoy tenés gusto a dulce de leche. Alguien quiere comprobarlo con la lengua.'],
+    futuro:['La Crema anuncia que te van a poner crema en el culo y te la van a sacar a lengüetazos. Comprá dos potes, {N}.']}},
+  {art:'el', n:'Juguete', e:'🎁', k:11, t:{
+    pasado:['El Juguete recuerda la vez que se le acabaron las pilas en el mejor momento. Fue el peor apagón de tu vida.'],
+    presente:['El Juguete dice que en tu cajón hay algo que vibra y no es el celular.'],
+    futuro:['El Juguete anuncia una compra secreta: va a llegar en una caja sin nombre y la vas a abrir con las persianas bajas.']}},
+  {art:'el', n:'Culo', e:'🍑', k:15, t:{
+    pasado:['El Culo recuerda la nalgada más sonora de tu vida: el eco todavía anda por el barrio.'],
+    presente:['El Culo dice que hoy tu cola está en su mejor momento: hay más de una persona mirándotela cuando caminás.'],
+    futuro:['Se viene el Culo: alguien te lo va a morder, apretar y adorar como si fuera patrimonio nacional.']}},
+  {art:'las', n:'Tetas', e:'🍈🍈', k:15, t:{
+    pasado:['Las Tetas recuerdan aquel verano en que alguien se quedó mirándotelas tanto que se chocó contra un poste.'],
+    presente:['Las Tetas dicen que hoy cualquier abrazo apretado te calienta más de la cuenta.'],
+    futuro:['Las Tetas anuncian que te las van a besar, lamer y morder suavecito toda una noche. Grandes, chicas o de varón: las cartas no discriminan, {N}.']}},
+  {art:'la', n:'Mañanera', e:'☀️', k:12, t:{
+    pasado:['La Mañanera recuerda el día que llegaste tarde al trabajo y dijiste que había tráfico. El tráfico tenía nombre.'],
+    presente:['La Mañanera dice que mañana te vas a despertar con ganas. Poné la alarma media hora antes.'],
+    futuro:['Se viene la Mañanera: sexo antes del café, con aliento a almohada y todo. Las cartas dicen que vale igual.']}},
+  {art:'el', n:'Rapidito', e:'⏱️', k:-4, t:{
+    pasado:['El Rapidito recuerda aquella vez en el baño de una fiesta. Duró menos que la canción que sonaba.'],
+    presente:['El Rapidito dice que hoy no hay tiempo para mucho: cinco minutos y a seguir con el día.'],
+    futuro:['El Rapidito anuncia algo veloz: en un ascensor, entre dos pisos. Rezá para que no se trabe… o sí.']}},
+  {art:'el', n:'Gemido', e:'🔊', k:14, t:{
+    pasado:['El Gemido recuerda una noche en que gritaste tan fuerte que el perro del vecino se puso a aullar.'],
+    presente:['El Gemido dice que hoy estás para hacer ruido. Avisá a los vecinos o poné la música fuerte.'],
+    futuro:['Se viene el Gemido: alguien te va a hacer gritar "¡la concha de la lora!" de puro placer.']}},
+);
+
 const INTRO = {
   pasado: ['En tu pasado salió {carta}.', 'Mirando para atrás, aparece {carta}.', 'Tu pasado esconde {carta}.'],
   presente: ['Hoy te acompaña {carta}.', 'En tu presente está {carta}.', 'Ahora mismo te toca {carta}.'],
@@ -383,10 +497,6 @@ function rellenar(t, num, palo, d){
     if(k.includes('|')) return k.split('|')[num === 1 ? 0 : 1];   // {singular|plural}
     return m;
   }).replace(/^./, c => c.toUpperCase());
-}
-function significado(c, pos, d){
-  const t = c.palo === 'esp' ? azar(ESP[c.num - 1].t[pos]) : c.num >= 10 ? azar(F[c.num][c.palo]) : (rnd() < .5 ? azar(MAS[c.palo][pos]) : azar(T[c.palo][pos]));   // la mitad de las veces, uno de los más subidos
-  return rellenar(t, c.num, c.palo, d);
 }
 
 /* ---------- dibujos de las cartas (SVG), versión picante ----------
@@ -540,18 +650,58 @@ $('#btnTirar').onclick = () => {
 };
 
 /* ---------- la tirada ---------- */
-function barajar(){
+// Opciones de texto para una carta en una posición. f = de los fuertes (salen más seguido).
+function opciones(c, pos){
+  if(c.palo === 'esp') return ESP[c.num - 1].t[pos].map(t => ({t, f:true}));
+  if(c.num >= 10) return F[c.num][c.palo].map(t => ({t, f:true}));
+  return [...MAS[c.palo][pos].map(t => ({t, f:true})), ...T[c.palo][pos].map(t => ({t, f:false}))];
+}
+const idTexto = t => semilla(t).toString(36);
+// Saca 3 cartas cuyos textos todavía no salieron hoy en este aparato.
+function armarTirada(usados){
   const m = [];
   for(const palo of Object.keys(PALOS)) for(let n = 1; n <= 12; n++) m.push({num:n, palo});
   ESP.forEach((x, i) => m.push({num:i + 1, palo:'esp'}));   // los arcanos picantes
   for(let i = m.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
-  return m.slice(0, 3);
+  const out = [];
+  for(const pos of POS){
+    let elegida = null;
+    for(const c of m){
+      if(out.some(o => o.num === c.num && o.palo === c.palo)) continue;
+      const libres = opciones(c, pos).filter(o => !usados.has(idTexto(o.t)));
+      if(!libres.length) continue;
+      const fuertes = libres.filter(o => o.f);
+      const o = fuertes.length && rnd() < .6 ? azar(fuertes) : azar(libres);
+      elegida = {num:c.num, palo:c.palo, id:idTexto(o.t), tpl:o.t, itpl:azar(INTRO[pos])};
+      break;
+    }
+    if(!elegida) return null;
+    out.push(elegida); usados.add(elegida.id);
+  }
+  return out;
+}
+// Lo de hoy en este aparato: textos que ya salieron y la lectura de cada combinación de datos.
+function leerHoy(){
+  let h = null; try{ h = JSON.parse(localStorage.getItem('tpic_hoy') || 'null'); }catch(e){}
+  if(!h || h.dia !== diaPY() || !Array.isArray(h.usados)) h = {dia:diaPY(), usados:[], lecturas:{}};
+  return h;
 }
 function nuevaTirada(){
   const color = datos.color === 'otro' ? 'otro:' + normal(datos.colorTxt) : datos.color;
-  rnd = generador(semilla([normal(datos.nombre), color, datos.edad, diaPY()].join('|')));
-  tirada = barajar().map((c, i) => ({...c, intro:rellenar(azar(INTRO[POS[i]]), c.num, c.palo, datos), txt:significado(c, POS[i], datos)}));
-  rnd = Math.random;
+  const clave = [normal(datos.nombre), color, datos.edad].join('|');
+  const h = leerHoy();
+  let base = h.lecturas[clave];   // misma persona, mismos datos, mismo día: la misma lectura
+  if(!base){
+    rnd = generador(semilla(clave + '|' + diaPY()));
+    const usados = new Set(h.usados);
+    base = armarTirada(usados);
+    if(!base){ h.usados = []; base = armarTirada(new Set()); }   // ya salieron todos los textos: se empieza de nuevo
+    rnd = Math.random;
+    h.usados.push(...base.map(c => c.id));
+    h.lecturas[clave] = base;
+    try{ localStorage.setItem('tpic_hoy', JSON.stringify(h)); }catch(e){}
+  }
+  tirada = base.map(c => ({...c, intro:rellenar(c.itpl, c.num, c.palo, datos), txt:rellenar(c.tpl, c.num, c.palo, datos)}));
   vueltas = 0;
   $('#cab').innerHTML = `<h2>🌶️ ${esc(datos.nombre)} 🌶️</h2><p>${datos.edad} años · ropa interior: ${esc(datos.colorTxt.toLowerCase())}</p>`;
   $('#msg').textContent = 'Tocá cada carta para darla vuelta';
