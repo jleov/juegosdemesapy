@@ -227,7 +227,7 @@
     if (ruBaja) return ruBaja;
     const js = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
     const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=58'), js('ruinas_lujo.js?v=58'), js('ruinas_escena.js?v=58')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=59'), js('ruinas_lujo.js?v=59'), js('ruinas_escena.js?v=59')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -493,7 +493,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=58', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=59', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -517,7 +517,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=58'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=59'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -882,7 +882,7 @@
       const [id, ti, x, y, zz, ry, estado, vel] = e; vistos.add(id);
       let z = zombis.get(id);
       if (!z) { const tipo = TIPOS_Z[ti] || 'zombi'; z = { id, tipo, g: zombiNuevo(tipo, visionNoche), buf: [], estado: 0, vel: 0, velS: 0, cur: null, gruT: 2 + Math.random() * 5, muerto: 0 }; zombis.set(id, z); }
-      if (estado === 2 && z.estado !== 2) z.muerto = 0.001;
+      if (estado === 2 && z.estado !== 2) { z.muerto = 0.001; vozZ('zmuere', { x, z: zz }, tipo2(ti), 0.8); }
       z.estado = estado; z.vel = vel;
       z.buf.push({ t: now, x, y, z: zz, ry, rx: 0 }); if (z.buf.length > 30) z.buf.shift();
     }
@@ -911,8 +911,20 @@
       if (z.estado !== 2 && (z.gruT -= dt) <= 0) { z.gruT = 3 + Math.random() * 6; gruDe(z.cur, z.tipo); }
     }
   }
-  function gruDe(p, tipo) {
+  const tipo2 = ti => TIPOS_Z[ti] || 'zombi';
+  // la voz de un zombi (que: zgru, zataca, zduele o zmuere); el gordo suena más grave y el medio cuerpo más agudo
+  const VOZ_Z = { gordo: 0.74, brazo: 0.94, medio: 1.22, explosivo: 1.08, teju: 0.55 };
+  const zVozT = {};
+  function vozZ(que, p, tipo, vol) {
+    if (!soundOn || !actx || !cam || !p) return true;
+    const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); if (d > 32) return true;
+    const t = performance.now(); if (t - (zVozT[que] || 0) < (que === 'zmuere' ? 40 : 90)) return true;   // que una horda no suene toda junta
+    if (!sonar(que, vol * Math.pow(1 - d / 32, 1.5), ladoDe(p), d > 6 ? Math.max(800, 12000 / (1 + (d - 6) / 6)) : 0, VOZ_Z[tipo] || 1)) return false;
+    zVozT[que] = t; return true;
+  }
+  function gruDe(p, tipo, ataca) {
     if (!soundOn || !actx || !cam) return;
+    if (vozZ(ataca ? 'zataca' : 'zgru', p, tipo, ataca ? 0.8 : 0.6)) return;
     const dx = p.x - cam.position.x, dz = p.z - cam.position.z, d = Math.hypot(dx, dz);
     if (d > 26) return;
     const vol = Math.pow(1 - d / 26, 1.5) * 0.5, rel = Math.atan2(-dx, -dz) - cam.rotation.y;
@@ -1026,7 +1038,7 @@
         } else if (c.material) c.material.opacity = (a.tipo === 'fuego' ? 0.35 : 0.55) * fin;
       });
       if (a.tipo === 'ruido' && ((a.beepT = (a.beepT || 0) - dt) <= 0)) { a.beepT = 0.45; tono(1600, 0, 0.08, 'square', 0.06 * aDistancia(a) + 0.01); }
-      if (a.tipo === 'fuego') { const d = cam ? Math.hypot(a.x - cam.position.x, a.z - cam.position.z) : 0; if (d < fd) { fd = d; fuegoCerca = a; } if ((a.crepT -= dt) <= 0) { a.crepT = 0.12 + Math.random() * 0.25; crepita(a); } }
+      if (a.tipo === 'fuego') { const d = cam ? Math.hypot(a.x - cam.position.x, a.z - cam.position.z) : 0; if (d < fd) { fd = d; fuegoCerca = a; } if ((a.crepT -= dt) <= 0) a.crepT = arde(a) ? 2.2 : (crepita(a), 0.12 + Math.random() * 0.25); }
     }
     if (luz.fuego) {
       if (fuegoCerca) { luz.fuego.position.set(fuegoCerca.x, fuegoCerca.y + 1, fuegoCerca.z); luz.fuego.intensity = (noche ? 2.2 : 1) * (0.8 + Math.random() * 0.4); }
@@ -1099,11 +1111,18 @@
   }
   function aDistancia(p) { if (!cam) return 0; const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); return Math.max(0, 1 - d / 28); }
   function fuegoSnd(m) { const v = aDistancia(m); metal(0, 0.5, 600, 200, 0.5 * v, 1); golpe(0, 0.4 * v); raspa(0.02, 0.35, 3000, 900, 0.3 * v); }
+  // el fuego ardiendo: la grabación se repite mientras dura y se corta cuando se apaga
+  function arde(a) {
+    const q = a.dur - a.t; if (!soundOn || !actx || q < 0.3 || !(grab.fuego && grab.fuego.length)) return false;
+    const v = aDistancia(a); if (v > 0.02) { const s = sonar('fuego', 0.9 * v, ladoDe(a)); if (s && q < 2.8) s.stop(actx.currentTime + q); }
+    return true;
+  }
   function crepita(a) { const v = aDistancia(a) * 0.5; if (v > 0.02) clic(0, 1500 + Math.random() * 2500, 0.15 * v); }
   function chisporrotea(m) { const v = aDistancia(m); if (v <= 0) return; metal(0, 0.9, 5000, 2500, 0.35 * v, 1.5); }
   function escupeSnd(z) {
     if (!z || !z.cur) return; const v = aDistancia(z.cur); if (v <= 0.02 || !soundOn || !actx) return;
     try {
+      if (vozZ('zataca', z.cur, z.tipo, 0.8)) { metal(0.45, 0.25, 1200, 400, 0.35 * v, 2); return; }
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.5);
       f.type = 'lowpass'; f.frequency.value = 900; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35 * v, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
@@ -1337,11 +1356,12 @@
   // Se bajan una vez al empezar; si alguno no cargó, suena el fabricado de siempre.
   const GRAB = { tiro_fusil: 3, tiro_ak: 3, tiro_subfusil: 3, tiro_escopeta: 2, tiro_franco: 2, tiro_pistola: 2, paso_cemento: 5, paso_tierra: 5, paso_pasto: 5, paso_metal: 5, explosion: 3, cegadora: 2,
     rec_saca: 2, rec_mete: 3, rec_cerrojo: 1, rec_corredera: 2, rec_cartucho: 3, rec_bombeo: 2, rec_franco_arriba: 1, rec_franco_atras: 1, rec_franco_adelante: 1, rec_franco_abajo: 1, muere_el: 4, muere_ella: 4, cuerpo: 2,
-    duele_el: 4, duele_ella: 4, impacto: 3, cabeza: 2, rebote: 3, vacio: 2, cambio: 3, seguro: 1, piedras: 3 };
+    duele_el: 4, duele_ella: 4, impacto: 3, cabeza: 2, rebote: 3, vacio: 2, cambio: 3, seguro: 1, piedras: 3,
+    zgru: 6, zataca: 4, zmuere: 4, zduele: 3, rugido: 2, tajo: 2, fuego: 1 };
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=58').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=59').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1370,7 +1390,7 @@
       const ap = lejos ? 1 / (1 + lejos / 12) : 1, sal = pan && actx.createStereoPanner ? actx.createStereoPanner() : null;
       const dest = sal ? (sal.pan.value = pan, sal.connect(actx.destination), sal) : actx.destination;
       src.buffer = ruido();
-      if (w === 'cuchillo') { raspa(0, 0.12, 4000, 1500, 0.18 * vol); return; }
+      if (w === 'cuchillo') { if (sonar('tajo', 0.55 * vol, pan)) return; raspa(0, 0.12, 4000, 1500, 0.18 * vol); return; }
       const cfg = { fusil: [1400, 0.12], escopeta: [700, 0.28], franco: [900, 0.45], pistola: [2000, 0.1], subfusil: [2400, 0.07] }[w] || [1200, 0.15];
       f.type = 'lowpass'; f.frequency.setValueAtTime(Math.max(200, cfg[0] * 2 * ap), t); f.frequency.exponentialRampToValueAtTime(Math.max(120, cfg[0] / 3 * ap), t + cfg[1]);
       g.gain.setValueAtTime(0.5 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + cfg[1]);
@@ -1450,7 +1470,9 @@
     const z = zombis.get(m.id), r = remotos.get(m.id) || mercs.get(m.id), p = (z || r || {}).cur; if (!p || !cam) return;
     const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z), lej = Math.max(0.12, 1 / (1 + d / 14)), corte = d > 6 ? Math.max(1200, 14000 / (1 + (d - 6) / 10)) : 0, pan = ladoDe(p);
     if (r && r.g && r.g.userData.torreta) { toca('rebote', 0.5 * lej, null, pan, corte); return; }
-    const t = performance.now(); if (t - pegueT > 40 || m.head) { pegueT = t; toca('impacto', 0.7 * lej, null, pan, corte); } if (m.head) toca('cabeza', 0.7 * lej, null, pan, corte);
+    const t = performance.now();
+    if (z && z.tipo !== 'teju' && !m.kill && t > (z.quejaT || 0)) { z.quejaT = t + 700 + Math.random() * 600; vozZ('zduele', p, z.tipo, 0.6); }
+    if (t - pegueT > 40 || m.head) { pegueT = t; toca('impacto', 0.7 * lej, null, pan, corte); } if (m.head) toca('cabeza', 0.7 * lej, null, pan, corte);
     if (z || m.kill || t < (r.quejaT || 0)) return;
     r.quejaT = t + 900 + Math.random() * 700; toca('duele_' + (ELLAS[skinDe(m.id)] ? 'ella' : 'el'), 0.75 * lej, null, pan, corte);
   }
@@ -1652,7 +1674,7 @@
       case 'area': area(m); break;
       case 'escupe': escupeSnd(zombis.get(m.id)); break;
       case 'tira': { if (m.id !== C.me()) { const r = remotos.get(m.id); if (r && r.cur) raspa(0, 0.2, 400, 1600, 0.25 * aDistancia(r.cur)); if (r && r.alive && NODO_G[m.tipo]) r.lanza = { tipo: m.tipo }; } break; }
-      case 'muerde': { const z = zombis.get(m.id); if (z && z.cur) gruDe(z.cur, 'brazo'); break; }
+      case 'muerde': { const z = zombis.get(m.id); if (z && z.cur) gruDe(z.cur, z.tipo, true); break; }
       case 'hurt': {
         yo.hp = m.hp; dueleSnd(m);
         const v = $('#dano'); v.style.opacity = Math.min(0.85, 0.35 + (100 - m.hp) / 200); clearTimeout(v._t); v._t = setTimeout(() => v.style.opacity = 0, 350);
@@ -2558,6 +2580,7 @@
   function rugido(vol) {
     if (!soundOn || !actx) return;
     try {
+      if (sonar('rugido', 0.95 * vol, 0, 0, 0.85)) return;
       const t = actx.currentTime, o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(38, t + 1.6);
       const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 18; lg.gain.value = 14; lfo.connect(lg); lg.connect(o.frequency);
