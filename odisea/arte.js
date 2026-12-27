@@ -64,7 +64,7 @@ function pone(n, x, y, o = {}) {
   else {
     const z = Math.min(1, KS / PJ_U); c = lienzo(e.img.width * z, e.img.height * z); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(e.img, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-atop';
     if (o.bruma) { q.globalAlpha = o.bruma; q.fillStyle = o.cBruma; q.fillRect(0, 0, c.width, c.height); }
-    if (nq) { q.globalAlpha = nq * .62; q.fillStyle = '#0d1236'; q.fillRect(0, 0, c.width, c.height); if (e.luz) { q.globalCompositeOperation = 'lighter'; q.globalAlpha = Math.min(1, nq * 1.3); q.drawImage(e.luz, 0, 0, c.width, c.height); } }
+    if (nq) { q.globalAlpha = nq * .62; q.fillStyle = '#0d1236'; q.fillRect(0, 0, c.width, c.height); if (e.luz && (!sinLuz() || /^(v_|yuy|o_cand)/.test(n))) { q.globalCompositeOperation = 'lighter'; q.globalAlpha = Math.min(1, nq * 1.3); q.drawImage(e.luz, 0, 0, c.width, c.height); } }
     ARTE.cache.set(k, c); if (ARTE.cache.size > 80) ARTE.cache.delete(ARTE.cache.keys().next().value);
   }
   ctx.drawImage(c, X, Y, w, h); return true;
@@ -84,7 +84,7 @@ function pedirEscenas(L) {   // pide lo del nivel y suelta lo de los otros, para
   for (let c = -1; c < 16; c++) { const n = nombreMid(L, c); if (n) q.add(n); }
   L.C.land.forEach((cl, k) => { for (let v = 0; v < (VAR3[cl] || 1); v++) q.add(nombreLand(cl, k + v, L.idx)); });
   for (const n in ESCENAS) if (/^(h_|p_|o_mon|o_chi|yuy|canoa|meta)/.test(n)) q.add(n);
-  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); } pedirPeligros(L, q); pedirAnimales(L);
+  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); } pedirPeligros(L, q); pedirAnimales(L); pedir6(L, q);
   for (const n in _es) if (!q.has(n)) delete _es[n];
   ARTE.cache.clear(); q.forEach(escena);
 }
@@ -169,7 +169,7 @@ function rayos() {
 }
 function cieloLuz(L, cam, n) {
   const t = G ? G.t : 0, sx = W - 90, sy = 58, gris = L.C.lluvia ? .5 : 0;
-  if (n > .3) {
+  if (L.C.apagon) { /* cielo tapado */ } else if (n > .3) {
     ctx.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { ctx.globalAlpha = Math.min(1, n * 1.3) * (.35 + .5 * Math.abs(Math.sin(t * (.6 + hash(i)) + i))); const q = hash(i + 7) < .15 ? 2 : 1.1; ctx.fillRect(hash(i * 3) * W, hash(i * 5 + 1) * 170, q, q); } ctx.globalAlpha = 1;
     brillo(sx, 60, 110, '150,175,255', .5);
   } else {
@@ -203,7 +203,7 @@ function pisoLuz(cam, n) {   // ctx ya corrido por la cámara
 const FAROL = 250;
 function faroles(cam, n) {
   if (n < .05) return; ctx.globalAlpha = Math.min(1, n * 2.5);
-  for (let x = Math.floor(cam / FAROL) * FAROL + 40; x < cam + W + 60; x += FAROL) { ctx.fillStyle = '#20242f'; ctx.fillRect(x - 2, GY - 158, 4, 158); ctx.fillRect(x - 5, GY - 8, 10, 8); ctx.fillRect(x - 2, GY - 158, 26, 3.5); ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.ellipse(x + 24, GY - 152, 7, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(150,170,255,.5)'; ctx.fillRect(x + 1, GY - 156, 1, 150); }
+  for (let x = Math.floor(cam / FAROL) * FAROL + 40; x < cam + W + 60; x += FAROL) { ctx.fillStyle = '#20242f'; ctx.fillRect(x - 2, GY - 158, 4, 158); ctx.fillRect(x - 5, GY - 8, 10, 8); ctx.fillRect(x - 2, GY - 158, 26, 3.5); ctx.fillStyle = sinLuz() ? '#3d4250' : '#ffe9b0'; ctx.beginPath(); ctx.ellipse(x + 24, GY - 152, 7, 4, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(150,170,255,.5)'; ctx.fillRect(x + 1, GY - 156, 1, 150); }
   ctx.globalAlpha = 1;
 }
 let _cono = null;
