@@ -278,7 +278,7 @@
         for (const q of en) { const v = Math.hypot(q.x - c[0], q.z - c[2]) * ((this.settings.mode === 'equipos' && q.team === p.team) ? 3 : 1); if (v < d) d = v; }
         if (d > bd) { bd = d; best = c; }
       }
-      [p.x, p.y, p.z] = best; p.rx = 0; p.crouch = false; p.apunta = false; p.gra = 0;
+      [p.x, p.y, p.z] = best; p.rx = 0; p.crouch = false; p.apunta = false; p.gra = 0; p.rec = 0;
       // mirar hacia donde hay más lugar libre (no aparecer con la cara contra una pared)
       let lejos = -1;
       for (let a = 0; a < 16; a++) {
@@ -446,7 +446,7 @@
       this.snapAcc += dt;
       if (this.snapAcc >= 0.05) {
         this.snapAcc = 0;
-        const P = this.list().map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.ry), r2(p.rx), Math.ceil(p.hp), p.alive ? 1 : 0, W.ARMA_IDS.indexOf(p.w), p.crouch ? 1 : 0, now < p.prot ? 1 : 0, p.caido ? Math.max(1, Math.ceil((p.caido.hasta - now) / 1000)) : 0, p.caido ? r2(Math.min(1, p.caido.prog / LEVANTA_S)) : 0, p.alive && (p.bot ? p.bot.tgt : p.apunta) ? 1 : 0, p.alive ? p.gra | 0 : 0]);
+        const P = this.list().map(p => [p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.ry), r2(p.rx), Math.ceil(p.hp), p.alive ? 1 : 0, W.ARMA_IDS.indexOf(p.w), p.crouch ? 1 : 0, now < p.prot ? 1 : 0, p.caido ? Math.max(1, Math.ceil((p.caido.hasta - now) / 1000)) : 0, p.caido ? r2(Math.min(1, p.caido.prog / LEVANTA_S)) : 0, p.alive && (p.bot ? p.bot.tgt : p.apunta) ? 1 : 0, p.alive ? p.gra | 0 : 0, !p.alive ? 0 : p.bot ? (p.bot.relT > 0 ? Math.min(6, A[p.w].mag) : 0) : p.rec | 0]);
         const m = { t: 'snap', P, tl: Math.max(0, this.endAt - now) };
         if (this.ola) {
           m.Z = [...this.zombis.values()].map(z => [z.id, TIPOS_Z.indexOf(z.tipo), r2(z.x), r2(z.y), r2(z.z), r2(z.ry), z.alive ? z.estado : 2, r2(z.vel)]);
@@ -734,7 +734,7 @@
       }
       p.x = Math.max(-S, Math.min(S, x)); p.y = Math.max(0, Math.min(20, y)); p.z = Math.max(-S, Math.min(S, z));
       p.ry = +m.ry || 0; p.rx = Math.max(-1.55, Math.min(1.55, +m.rx || 0));
-      p.crouch = !!m.c; p.apunta = !!m.a; { const g = m.g | 0; p.gra = g > 0 && g < 7 && (p[['granadas', 'humos', 'cegadoras'][(g - 1) % 3]] | 0) > 0 ? g : 0; } if (A[m.w] && (m.w === p.prim || m.w === 'pistola' || (m.w === 'cuchillo' && this.camp))) p.w = m.w;
+      p.crouch = !!m.c; p.apunta = !!m.a; p.rec = Math.max(0, Math.min(6, m.r | 0)); { const g = m.g | 0; p.gra = g > 0 && g < 7 && (p[['granadas', 'humos', 'cegadoras'][(g - 1) % 3]] | 0) > 0 ? g : 0; } if (A[m.w] && (m.w === p.prim || m.w === 'pistola' || (m.w === 'cuchillo' && this.camp))) p.w = m.w;
     }
 
     // ---------- bots ----------

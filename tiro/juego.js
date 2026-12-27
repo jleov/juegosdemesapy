@@ -227,7 +227,7 @@
     if (ruBaja) return ruBaja;
     const js = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = u; s.onload = si; s.onerror = () => no(new Error(u)); document.head.appendChild(s); });
     const bin = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); });
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=59'), js('ruinas_lujo.js?v=59'), js('ruinas_escena.js?v=59')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=60'), js('ruinas_lujo.js?v=60'), js('ruinas_escena.js?v=60')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -474,7 +474,9 @@
   // Modelos "Toon Shooter Game Kit" de Quaternius (licencia CC0, uso libre): modelos/*.glb.
   // Cada personaje trae todas las armas en la mano derecha; se muestra solo la que usa.
   // Si no cargan (sin internet para el cargador), quedan los muñecos de cajas.
-  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', armas: 'modelos/armas.glb', cortas: 'modelos/armas_cortas.glb', granadas: 'modelos/granadas.glb' };   // soldado: pistola, cuchillo y bazuca; enemigo: mercenarios
+  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', armas: 'modelos/armas.glb', cortas: 'modelos/armas_cortas.glb', granadas: 'modelos/granadas.glb',
+    armasN: matchMedia('(pointer:coarse)').matches ? 'modelos/armas_nuevas_movil.glb' : 'modelos/armas_nuevas.glb' };   // armasN: las de los jugadores, con cargador y piezas que se mueven; armas: las de los mercenarios
+    // soldado: pistola, cuchillo y bazuca; enemigo: mercenarios
   // personajes propios (no son de Quaternius): se bajan solo cuando alguien los usa en la sala
   const EXTRA = ['tiradora', 'ninja', 'callejera', 'comando', 'bombero'];
   const PERSONAJES = {
@@ -493,7 +495,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=59', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=60', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -509,7 +511,7 @@
     g.scene.traverse(o => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
-      for (const m of [].concat(o.material)) { if (vistos.has(m)) continue; vistos.add(m); if (m.color) m.color.convertLinearToSRGB(); if (m.map) { m.map.encoding = T.LinearEncoding; m.needsUpdate = true; } m.metalness = 0; m.roughness = /^Eagle_(Acero|Oscuro)/.test(m.name) ? 0.42 : 0.8; }
+      for (const m of [].concat(o.material)) { if (vistos.has(m)) continue; vistos.add(m); if (m.color) m.color.convertLinearToSRGB(); if (m.map) { m.map.encoding = T.LinearEncoding; m.needsUpdate = true; } m.metalness = 0; m.roughness = /^Eagle_(Acero|Oscuro)/.test(m.name) ? 0.42 : /^Arma_/.test(m.name) ? 0.5 : 0.8; }
     });
   }
   // baja un personaje propio (y sus armas, una sola vez); mientras tanto se ve al soldado
@@ -517,18 +519,46 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=59'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=60'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
-      try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
+      try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
       if (activo && C && C.S()) J.estado(C.S());
     });
   }
   J.precargar = L => { for (const p of L) if (EXTRA.includes(p.skin) && !GLB[p.skin]) cargarExtra(p.skin); };
-  // un arma del paquete nuevo, con el caño hacia `dir` (1: +z, -1: -z), de `largo` metros y centrada
-  function armaNueva(nodo, largo, dir) {
-    const o = GLB.armas.scene.getObjectByName('arma_' + nodo) || (GLB.cortas && GLB.cortas.scene.getObjectByName('arma_' + nodo)); if (!o) return null;
+  // copia de un arma lista para colgar; la bala, el peine y el cargador de la pistola se ven solo al recargar
+  function mallaArma(nodo, ar) {
+    const o = (ar && ar.scene.getObjectByName('arma_' + nodo)) || (GLB.cortas && GLB.cortas.scene.getObjectByName('arma_' + nodo)); if (!o) return null;
     const m = o.clone(); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1);
+    const cg = nodo === 'Pistol' && GLB.armasN && window.crearRecargas && GLB.armasN.scene.getObjectByName('Pistol_cargador');
+    if (cg) { const k = cg.clone(), P = window.crearRecargas.DATOS.pistola.cargador; k.position.fromArray(P.p); k.rotation.set(P.r[0] * Math.PI / 180, 0, 0); m.add(k); }
+    for (const n of ['Sniper_peine', 'Shotgun_cartucho', 'Pistol_cargador']) { const x = m.getObjectByName(n); if (x) x.visible = false; }
+    return m;
+  }
+  // ---- recargas (recarga_armas.js): las piezas del arma se mueven, el cargador cae y las manos lo siguen ----
+  let RG = null, cargP = null, cargV = null;
+  const recG = () => RG || (RG = window.crearRecargas && GLB.armasN ? window.crearRecargas(T) : null);
+  const MODW = { AK: 'fusil', SMG: 'subfusil', Shotgun: 'escopeta', Sniper: 'franco', Pistol: 'pistola' }, MALLA_N = { AK: 'Rifle' };
+  function sueltaP(o, e) { if (!cargP) cargP = recG().cargadores(scene, { max: 10, suelo: (x, z, y) => W.piso(W.mapa(mapaId), x, z, y + 0.1) }); cargP.soltar(o, e); }
+  function sueltaV(o, e) { if (!cargV) cargV = recG().cargadores(vmScene, { max: 4, suelo: () => -1.4, vida: 1.2 }); cargV.soltar(o, e); }
+  // el módulo del arma que tiene en la mano otro personaje: se arma la primera vez que la saca
+  function modDe(u, nodo) {
+    if (!u.propio || !MODW[nodo] || !recG()) return null;
+    if (nodo in u.mods) return u.mods[nodo];
+    let mo = null; const lleva = u.armas[nodo], malla = lleva && lleva.getObjectByName('arma_' + (MALLA_N[nodo] || nodo));
+    if (malla) try { mo = RG.arma(MODW[nodo], malla); mo.manos(u.cuerpoM, u.clips, lleva); mo.alSoltar = (o, e) => { if (u.cercaR) sueltaP(o, e); }; } catch (e) { console.warn('recarga de ' + nodo, e); mo = null; }
+    return u.mods[nodo] = mo;
+  }
+  // recarga avisada por la sala: 0 = no recarga, si no cuántas balas mete (importa en la escopeta)
+  function recargaDe(r, u, mo) {
+    const n = r.alive ? r.rec | 0 : 0;
+    if (n && !r.recV) { r.recV = n; r.recM = mo; if (mo) mo.recargar(n); }
+    else if (!n && r.recV) { if (r.recM && r.recM.activa && r.recM.t < r.recM.act.dur * 0.85) r.recM.cancelar(); r.recV = 0; r.recM = null; }   // la cortó
+  }
+  // un arma del paquete nuevo, con el caño hacia `dir` (1: +z, -1: -z), de `largo` metros y centrada
+  function armaNueva(nodo, largo, dir, ar) {
+    const m = mallaArma(nodo, ar || GLB.armas); if (!m) return null;
     const h = new T.Group(); h.add(m); h.updateMatrixWorld(true);
     const b = new T.Box3().setFromObject(h), c = b.getCenter(new T.Vector3()); m.position.copy(c).negate();
     const g = new T.Group(); g.add(h); h.scale.setScalar(largo / (b.max.z - b.min.z)); if (dir < 0) h.rotation.y = Math.PI;
@@ -548,15 +578,12 @@
   // cuelga las armas en los lugares que trae el personaje; la pistola y el cuchillo se copian de la mano del soldado
   function armasExtra(g, ar) {
     for (const a of ['Rifle', 'SMG', 'Shotgun', 'Sniper']) {
-      const nodo = g.scene.getObjectByName(a), malla = ar && ar.scene.getObjectByName('arma_' + a);
-      if (nodo && malla) nodo.add(malla.clone());
+      const nodo = g.scene.getObjectByName(a), malla = ar && mallaArma(a, ar);
+      if (nodo && malla) nodo.add(malla);
     }
     // el fusil de los jugadores es el rifle de asalto (el AK queda para los mercenarios)
     const ak = g.scene.getObjectByName('AK'), rf = g.scene.getObjectByName('Rifle'); if (ak && rf) { ak.parent.remove(ak); rf.name = 'AK'; }
-    for (const [nodo, malla] of [['Pistol', 'arma_Pistol'], ['Knife_1', 'arma_Knife']]) {
-      const n = g.scene.getObjectByName(nodo), m = GLB.cortas && GLB.cortas.scene.getObjectByName(malla);
-      if (n && m) { const c = m.clone(); c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); n.add(c); }
-    }
+    for (const [nodo, malla] of [['Pistol', 'Pistol'], ['Knife_1', 'Knife']]) { const n = g.scene.getObjectByName(nodo), m = GLB.cortas && mallaArma(malla); if (n && m) n.add(m); }
     const gr = g.scene.getObjectByName('Grenade');
     if (gr) for (const t in NODO_G) { const m = granadaNueva(t, true); if (m) { m.name = 'mano_' + t; m.visible = false; gr.add(m); } }
   }
@@ -600,7 +627,7 @@
     if (acc.muere) { acc.muere.setLoop(T.LoopOnce, 1); acc.muere.clampWhenFinished = true; }
     const nom = cartel(p.name, modo === 'equipos' ? (p.team === 'r' ? '#ff8a80' : '#8ab4ff') : '#ffffff'); nom.position.y = 2.1; g.add(nom);
     const haz = hazDeLuz(); g.add(haz);
-    g.userData = { modelo: true, paso: PASO[per.base] || 5.5, mixer, acc, armas, gran, cuerpo, mats: [...mats.values()], nom, actual: null, armaVis: null, haz, torso: EXTRA.includes(per.base) ? ['Spine01', 'Spine02'].map(n => m.getObjectByName(n)).filter(Boolean).map(o => ({ o, q: o.quaternion.clone() })) : null };
+    g.userData = { modelo: true, propio: EXTRA.includes(per.base), mods: {}, cuerpoM: m, clips: gl.animations, paso: PASO[per.base] || 5.5, mixer, acc, armas, gran, cuerpo, mats: [...mats.values()], nom, actual: null, armaVis: null, haz, torso: EXTRA.includes(per.base) ? ['Spine01', 'Spine02'].map(n => m.getObjectByName(n)).filter(Boolean).map(o => ({ o, q: o.quaternion.clone() })) : null };
     scene.add(g);
     return g;
   }
@@ -612,6 +639,10 @@
     if (u.armaVis !== nodo) { if (u.armas[u.armaVis]) u.armas[u.armaVis].visible = false; if (u.armas[nodo]) u.armas[nodo].visible = true; u.armaVis = nodo; }
     if (r.tiroT > 0) r.tiroT -= dt;
     if (r.tajoT > 0) r.tajoT -= dt;
+    const mo = modDe(u, nodo); if (u.mod !== mo) { if (u.mod) { u.mod.antes(); u.mod.cancelar(); } u.mod = mo; }
+    recargaDe(r, u, mo);
+    if (mo && (conG || !r.alive) && mo.activa) mo.cancelar();
+    const dc = mo && cam ? Math.hypot(r.g.position.x - cam.position.x, r.g.position.z - cam.position.z) * cam.fov / 80 : 99; u.cercaR = dc < (tactil() ? 14 : 45);
     if (conG) nodo = 'Grenade';
     const q = !r.alive ? 'muere' : r.tajoT > 0 && u.acc.tajo_Knife_1 && nodo === 'Knife_1' ? 'tajo' : r.crouch ? 'agacha' : vel > 0.8 ? 'corre' : r.tiroT > 0 || r.apunta ? 'tira' : 'quieto', qa = u.acc[q + '_' + nodo] ? q + '_' + nodo : q;
     if (qa !== u.actual) {
@@ -629,10 +660,13 @@
     if (q === 'corre' && an) an.timeScale = Math.max(0.6, Math.min(u.paso < 5 ? 2.2 : 1.5, vel / u.paso));
     if (u.torso) for (const h of u.torso) h.o.quaternion.copy(h.q);   // sin la inclinación del cuadro anterior
     if (u.cuerpo) u.cuerpo.antes();
+    if (mo) mo.antes();
     u.mixer.update(dt);
     if (u.cuerpo) granadaDespues(r, u, q, dt);
+    if (mo) mo.paso(dt);
     if (u.cor) u.cor.paso(dt);
     if (u.torso) inclinar(r, u, q, dt);
+    if (mo && r.alive && !conG && !(r.gT > 0) && u.cercaR && r.g.visible) { r.g.updateMatrixWorld(true); mo.agarrar(); }   // al final, con el torso ya inclinado
   }
   // granada en la mano de los demás: la llevan, le sacan el seguro y la sostienen arriba, y la tiran (lanzar_granada.js)
   const TIPO_G = ['granada', 'humo', 'cegadora'];
@@ -677,7 +711,7 @@
     }
   }
   // armas 3D en primera persona: se sacan del soldado en pose de disparo para que apunten hacia adelante
-  const LARGO = { fusil: 0.78, subfusil: 0.5, escopeta: 0.85, franco: 1.0, pistola: 0.3, cuchillo: 0.34 };
+  const LARGO = { fusil: 0.78, subfusil: 0.6, escopeta: 0.85, franco: 1.0, pistola: 0.3, cuchillo: 0.34 };
   function armasVM() {
     const gl = GLB.soldado, m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m);
     const c = gl.animations.find(a => /(^|\|)Idle_Shoot$/.test(a.name));
@@ -702,14 +736,15 @@
       PUNTA[w] = 0.12 - LARGO[w];
     }
     // las armas nuevas en la mano propia
-    if (GLB.armas) for (const w of ['fusil', 'subfusil', 'escopeta', 'franco']) {
-      const n = armaNueva(w === 'fusil' ? 'Rifle' : ARMA_NODO[w], LARGO[w], -1); if (!n || !VM[w]) continue;
+    const arN = GLB.armasN || GLB.armas;
+    if (arN) for (const w of ['fusil', 'subfusil', 'escopeta', 'franco']) {
+      const n = armaNueva(w === 'fusil' ? 'Rifle' : ARMA_NODO[w], LARGO[w], -1, arN); if (!n || !VM[w]) continue;
       const b = new T.Box3().setFromObject(n); n.position.set(0, -b.max.y + 0.02, 0.12 - b.max.z);
-      const g = VM[w]; g.children.slice().forEach(ch => g.remove(ch)); g.add(n);
+      const g = VM[w]; g.children.slice().forEach(ch => g.remove(ch)); g.add(n); modVM(w);
     }
-    if (GLB.armas && GLB.cortas) {
-      const p = armaNueva('Pistol', LARGO.pistola, -1), k = GLB.cortas.scene.getObjectByName('arma_Knife');
-      if (p && VM.pistola) { const b = new T.Box3().setFromObject(p); p.position.set(0, -b.max.y + 0.02, 0.12 - b.max.z); const g = VM.pistola; g.children.slice().forEach(ch => g.remove(ch)); g.add(p); pistolaVM(g); }
+    if (arN && GLB.cortas) {
+      const p = armaNueva('Pistol', LARGO.pistola, -1, arN), k = GLB.cortas.scene.getObjectByName('arma_Knife');
+      if (p && VM.pistola) { const b = new T.Box3().setFromObject(p); p.position.set(0, -b.max.y + 0.02, 0.12 - b.max.z); const g = VM.pistola; g.children.slice().forEach(ch => g.remove(ch)); g.add(p); pistolaVM(g); modVM('pistola'); }
       if (k && VM.cuchillo) {
         const c = k.clone(), h = new T.Group(), g = VM.cuchillo; c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); h.add(c);
         h.scale.setScalar(0.3); h.rotation.set(0.25, Math.PI, 0, 'YXZ'); h.rotation.x = -0.25; h.position.set(0.01, -0.015, -0.01); g.children.slice().forEach(ch => g.remove(ch)); g.add(h);
@@ -729,6 +764,13 @@
     }
   }
   let BAZ = null;
+  // mi arma en primera persona: dónde queda la boca (el fogonazo) y el módulo que mueve las piezas y mis manos
+  const modsV = {}, BOCA = {};
+  function modVM(w) {
+    const g = VM[w], suf = BR_SUF[w], b = g.getObjectByName(suf + '_boca'); delete modsV[w];
+    if (b) { g.updateMatrixWorld(true); BOCA[w] = g.worldToLocal(new T.Vector3().setFromMatrixPosition(b.matrixWorld)); }
+    if (recG()) { const a = RG.arma(w, g.getObjectByName('arma_' + suf)); a.alSoltar = sueltaV; modsV[w] = a; }
+  }
   // Los brazos del personaje que usa uno, con las manos en el mismo agarre que ven los demás: se copian quietos
   // de la pose de disparo y se cuelgan del arma en primera persona.
   const BR_SUF = { fusil: 'Rifle', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'Pistol', cuchillo: 'Knife' };
@@ -737,8 +779,14 @@
     const S = C && C.S(), p = S && S.players.find(x => x.id === C.me()); if (!p || !VM[w] || !BR_SUF[w]) return;
     const listo = EXTRA.includes(p.skin) && GLB[p.skin] && modelosListos, clave = listo ? p.skin + (S.settings.mode === 'equipos' ? p.team : '') : '';
     const b = brazos[w]; if (b && b.clave === clave && (!b.g || b.g.parent)) return;
-    if (b && b.g) { if (b.g.parent) b.g.parent.remove(b.g); b.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
+    if (b && b.g) { if (b.mod) b.mod.quitarBrazos(); if (b.g.parent) b.g.parent.remove(b.g); b.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     brazos[w] = { clave, g: null }; if (!clave) return;
+    const mo = modsV[w];
+    if (mo) {
+      const modo = S.settings.mode;
+      try { brazos[w].mod = mo; brazos[w].g = mo.brazos(GLB[p.skin], T.SkeletonUtils.clone, mat => { const m = mat.clone(); m.side = T.DoubleSide; if (modo === 'equipos' && m.name === MAIN[p.skin]) m.color.set(p.team === 'r' ? '#c8241a' : '#1d4fd8'); m.map = texturaPiel(p.skin, m.map); return m; }); VM[w].children.filter(c => c.userData.mano).forEach(c => { c.visible = false; }); return; }
+      catch (e) { console.warn('brazos con recarga', e); mo.quitarBrazos(); brazos[w].mod = null; }
+    }
     try { brazos[w].g = armarBrazos(w, p, S.settings.mode); } catch (e) { console.warn('brazos', e); }
   }
   // la piel de algunas texturas trae pintada una sombra naranja muy fuerte en la parte de afuera del brazo, que es
@@ -1205,6 +1253,7 @@
   }
   function limpiarTiros() {
     if (casM) casM.limpiar(); if (casV) casV.limpiar();
+    if (cargP) cargP.limpiar(); if (cargV) cargV.limpiar();
     if (ceg) ceg.quitar();
     if (yo.gra) guardarGra();
     for (const p of proys.values()) scene.remove(p.g); proys.clear();
@@ -1271,6 +1320,7 @@
     casM.expulsar(a, { escala: 1.15 });
   }
   function efectosTick(dt) {
+    if (cargP) cargP.paso(dt); if (cargV) cargV.paso(dt);
     if (casM) casM.paso(dt); if (casV) casV.paso(dt); if (corV) corV.paso(dt);
     for (let i = efectos.length - 1; i >= 0; i--) {
       const e = efectos[i]; e.t += dt;
@@ -1361,7 +1411,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=59').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=60').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1626,7 +1676,7 @@
           r.caido = cai || 0; r.cprog = cprog || 0;
           if (cai && r.alive) { r.alive = false; r.caida = 0.001; muereDe(r, skinDe(id), { x, y, z }); }
           if (alive && !r.alive) { r.buf = []; r.caida = 0; }
-          r.alive = !!alive; r.hp = hp; r.w = w; r.crouch = !!c; r.prot = !!prot; r.apunta = !!apu; r.gra = e[14] | 0;
+          r.alive = !!alive; r.hp = hp; r.w = w; r.crouch = !!c; r.prot = !!prot; r.apunta = !!apu; r.gra = e[14] | 0; r.rec = e[15] | 0;
           if (alive) { r.buf.push({ t: now, x, y, z, ry, rx }); if (r.buf.length > 30) r.buf.shift(); }
         }
         yo.tl = m.tl; yo.tlAt = performance.now();
@@ -1658,6 +1708,7 @@
         tiroSnd(m.w === 'fusil' && mercs.has(m.id) ? 'ak' : m.w, vt, d, Math.max(-0.85, Math.min(0.85, -Math.sin(ang))));
         if (m.w === 'cuchillo') { r.tajoT = 0.5; const u = r.g.userData; if (u.actual === 'tajo_Knife_1') u.acc.tajo_Knife_1.reset(); } else r.fuego = 0.06;
         if (m.w === 'pistola') pistolaDe(r);
+        else { const u = r.g.userData; if (u.mod && MODW[u.armaVis] === m.w) u.mod.disparo(); }   // el cerrojo del francotirador y la corredera de la escopeta
         r.tiroT = 0.45;
         break;
       }
@@ -1908,7 +1959,8 @@
     const w = A[yo.w]; if (!yo.alive || yo.gra || yo.reloadT > 0 || w.melee || yo.ammo[yo.w] >= w.mag) return;
     if (yo.res && (yo.res[yo.w] | 0) <= 0) { SFX.vacio(); if (!yo.avisoBal || performance.now() - yo.avisoBal > 3000) { yo.avisoBal = performance.now(); aviso('🎒 Sin cargadores de ' + w.n, 'Buscá cajas de balas en el suelo'); } return; }
     yo.reloadT = yo.reloadOf = w.rec / 1000;
-    const r = RECARGA[yo.w]; if (r) r(w.mag - (yo.ammo[yo.w] | 0)); else SFX.recarga();
+    const r = RECARGA[yo.w], n = w.mag - (yo.ammo[yo.w] | 0); if (r) r(n); else SFX.recarga();
+    if (yo.recA) yo.recA.cancelar(); yo.recA = modsV[yo.w] || null; if (yo.recA) yo.recA.recargar(n); yo.recN = Math.max(1, Math.min(6, n));
   }
   function disparar(now) {
     const w = A[yo.w];
@@ -1948,6 +2000,7 @@
     if (!w.melee) { yo.rx = Math.min(1.5, yo.rx + w.kick * (apunta ? 0.45 : 0.7)); yo.ry += (Math.random() - 0.5) * w.kick * 0.4; }
     if (w.auto) yo.bloom = Math.min(0.05, yo.bloom + 0.004);
     if (!w.melee) fogon.visible = true; fogon.t = 0.05; if (luz.destello && !w.melee) luz.destello.intensity = noche ? 3 : 1.2;
+    if (yo.ammo[yo.w] > 0 && modsV[yo.w]) modsV[yo.w].disparo();
     if (yo.ammo[yo.w] > 0) { if (yo.w === 'escopeta') chikChak(0.32); else if (yo.w === 'franco') cerrojo(0.42); }
     if (yo.ammo[yo.w] <= 0 && !w.melee) setTimeout(recargar, 120);
     armaHUD();
@@ -1965,6 +2018,7 @@
     if (cine) { cineTick(dt); return; }
     if (yo.gra && (obs || !yo.alive)) guardarGra();
     if (recSrc.length && !(yo.alive && yo.reloadT > 0)) cortaRec();
+    if (yo.recA && !(yo.alive && yo.reloadT > 0)) { yo.recA.cancelar(); yo.recA = null; }
     if (!obs && yo.alive) jugar(dt, now);
     else if (!obs) camMuerto(dt, now);
     // otros jugadores (con 110 ms de atraso para que se vean suaves)
@@ -2059,6 +2113,7 @@
     for (const z of zombis.values()) if (z.estado !== 2) pone(z.cur, z.tipo === 'teju' ? 1.5 : z.tipo === 'gordo' ? 0.8 : 0.6, z.tipo === 'teju' ? 3 : z.tipo === 'medio' ? 0.6 : 1.6, z.tipo !== 'teju');
     return L;
   }
+  const VI0 = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
   function jugar(dt, now) {
     const s = yo.s, w = A[yo.w];
     // mover
@@ -2089,13 +2144,14 @@
     yo.bloom = Math.max(0, yo.bloom - dt * 0.06);
     // armas
     if (yo.reloadT > 0) { yo.reloadT -= dt; if (yo.reloadT <= 0) { recSrc = []; if (yo.res) { const n = Math.min(w.mag - (yo.ammo[yo.w] | 0), yo.res[yo.w] | 0); yo.ammo[yo.w] = (yo.ammo[yo.w] | 0) + n; yo.res[yo.w] = (yo.res[yo.w] | 0) - n; C.send({ t: 'recarga', w: yo.w, n }); } else yo.ammo[yo.w] = w.mag; armaHUD(); } }
+    if (yo.recA && yo.reloadT <= 0) { yo.recA.cancelar(); yo.recA = null; }   // terminó o la cortó
     if (yo.cambioT > 0) yo.cambioT -= dt;
     if (yo.gra) { LZ.paso(dt); const me = yo.gra && LZ.estado === 'lista' && yoS(); if (me && !(me[CUANTAS[yo.gra]] > 0)) guardarGra(); }
     if (yo.curando) curaTick(dt);
     else if (inp.fire && !yo.gra) disparar(now);
     // avisar a la sala 20 veces por segundo
     yo.mvT -= dt;
-    if (yo.mvT <= 0) { yo.mvT = 0.05; C.send({ t: 'mv', p: [s.x, s.y, s.z].map(v => Math.round(v * 100) / 100), ry: Math.round(yo.ry * 100) / 100, rx: Math.round(yo.rx * 100) / 100, c: s.crouch, w: yo.w, a: aim ? 1 : 0, g: yo.gra && LZ.enMano ? TIPO_G.indexOf(yo.gra) + 1 + (LZ.estado === 'lista' || LZ.estado === 'sacando' ? 0 : 3) : 0 }); }
+    if (yo.mvT <= 0) { yo.mvT = 0.05; C.send({ t: 'mv', p: [s.x, s.y, s.z].map(v => Math.round(v * 100) / 100), ry: Math.round(yo.ry * 100) / 100, rx: Math.round(yo.rx * 100) / 100, c: s.crouch, w: yo.w, a: aim ? 1 : 0, r: yo.reloadT > 0 ? yo.recN | 0 : 0, g: yo.gra && LZ.enMano ? TIPO_G.indexOf(yo.gra) + 1 + (LZ.estado === 'lista' || LZ.estado === 'sacando' ? 0 : 3) : 0 }); }
     // cámara
     yo.kick = Math.max(0, yo.kick - dt * 3);
     const z = 1 + (w.zoom - 1) * yo.aimK;
@@ -2112,9 +2168,10 @@
     brazosVM(yo.w);
     const bx = Math.sin(yo.bob) * 0.012 * (1 - yo.aimK), by = Math.abs(Math.cos(yo.bob)) * 0.012 * (1 - yo.aimK);
     const hip = [0.16, -0.16, -0.4], ads = [0, yo.w === 'pistola' ? -0.115 : -0.105, -0.34];
-    const r = yo.reloadT > 0 ? Math.sin(Math.min(1, 1 - yo.reloadT / yo.reloadOf) * Math.PI) : 0, cb = Math.max(0, yo.cambioT || 0) / 0.28;
-    vmGrupo.position.set(hip[0] + (ads[0] - hip[0]) * yo.aimK + bx, hip[1] + (ads[1] - hip[1]) * yo.aimK + by - r * 0.12 - cb * 0.25, hip[2] + (ads[2] - hip[2]) * yo.aimK + yo.kick * 0.25);
-    vmGrupo.rotation.set(yo.kick * 0.9 + r * 0.6, 0, r * 0.4);
+    const mo = modsV[yo.w]; if (yo.modV !== mo) { if (yo.modV) yo.modV.cancelar(); yo.modV = mo; } if (mo) mo.paso(dt);
+    const vi = mo ? mo.vista : VI0, r = !mo && yo.reloadT > 0 ? Math.sin(Math.min(1, 1 - yo.reloadT / yo.reloadOf) * Math.PI) : 0, cb = Math.max(0, yo.cambioT || 0) / 0.28;
+    vmGrupo.position.set(hip[0] + (ads[0] - hip[0]) * yo.aimK + bx + vi.x, hip[1] + (ads[1] - hip[1]) * yo.aimK + by - r * 0.12 - cb * 0.25 + vi.y, hip[2] + (ads[2] - hip[2]) * yo.aimK + yo.kick * 0.25 + vi.z);
+    vmGrupo.rotation.set(yo.kick * 0.9 + r * 0.6 + vi.rx, vi.ry, r * 0.4 + vi.rz, yo.w === 'cuchillo' ? 'XYZ' : 'YXZ');
     // la granada en la mano
     const bg = yo.gra ? brazosGra(yo.gra) : null;
     for (const k in brGra) if (brGra[k]) brGra[k].caja.visible = brGra[k] === bg && !yo.curando;
@@ -2133,7 +2190,8 @@
     // curándose: el arma baja y aparece la venda, la pastilla o el inyectable
     if (yo.curando) curaVM(dt);
     else if (vmCura) vmCura.visible = false;
-    fogon.position.set(0, yo.w === 'pistola' ? bocaV.y : 0.03, PUNTA[yo.w]);
+    if (mo && VM[yo.w].visible) { vmGrupo.updateMatrixWorld(true); mo.agarrar(); }   // las manos, siempre después de mover el arma
+    const bo = BOCA[yo.w]; if (bo) fogon.position.copy(bo); else fogon.position.set(0, yo.w === 'pistola' ? bocaV.y : 0.03, PUNTA[yo.w]);
     hud(dt);
   }
   // ---------- caído ----------
@@ -2897,7 +2955,7 @@
     else if (pings.length || $('#marcas').children.length) marcasTick();
   }
 
-  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
+  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, modsV, cargs: () => [cargP && cargP.cuantos(), cargV && cargV.cuantos()], GLB, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
   J.vivo = () => yo.alive;
   J.prim = () => yo.prim;
   J.setPrim = w => { if (A[w]) yo.prim = w; };
