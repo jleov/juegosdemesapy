@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tarot Picante 🌶️ (solo +18, de broma)</title>
+<meta name="description" content="Un tarot de broma para mayores de 18. Solo para reírse.">
+<meta property="og:title" content="Tarot Picante 🌶️ (solo +18)">
+<meta property="og:description" content="¿Qué dicen las cartas de tu vida amorosa? Un tarot de broma para mayores de 18.">
+<link rel="canonical" href="https://juegospy.com/tarot-picante/">
+<meta property="og:url" content="https://juegospy.com/tarot-picante/">
+<meta property="og:image" content="https://juegospy.com/tarot-picante/icon-512.png">
+<meta name="theme-color" content="#2a0716">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root{--g:#f6b94a;--gl:#ffe2a8;--rosa:#ff5d8f;--txt:#ffeef3;--suave:#e0a9bb}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% -10%,#7a1235 0%,#3a0a1e 45%,#12030a 100%) fixed;color:var(--txt);
+  font-family:"Cormorant Garamond",Georgia,serif;font-size:18px;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+#chispas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;max-width:760px;margin:0 auto;min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);padding:max(14px,env(safe-area-inset-top)) 16px 20px}
+.pant{display:none}.pant.on{display:block;animation:aparece .6s ease}
+@keyframes aparece{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.logo{text-align:center;margin:40px 0 10px}
+.logo .ic{font-size:64px;display:inline-block;animation:late 1.6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(255,93,143,.6))}
+@keyframes late{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.12) rotate(6deg)}}
+.logo h1{margin:6px 0 0;font-size:clamp(32px,9vw,50px);letter-spacing:3px;color:var(--gl);text-shadow:0 0 22px rgba(255,93,143,.6)}
+.logo p{margin:4px 0 0;color:var(--suave);font-style:italic;font-size:19px}
+.box{background:rgba(40,8,24,.75);border:1px solid rgba(246,185,74,.35);border-radius:18px;padding:18px 16px;margin:14px 0;
+  box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 0 30px rgba(255,93,143,.1)}
+.box h3{margin:0 0 10px;font-size:15px;letter-spacing:2px;color:var(--g);text-transform:uppercase}
+.box p{margin:0 0 10px;line-height:1.4}
+.mayor{font-size:72px;text-align:center;font-family:Cinzel,serif;color:var(--rosa);line-height:1;margin:4px 0 8px;text-shadow:0 0 24px rgba(255,93,143,.5)}
+label.l{display:block;font-family:Cinzel,serif;font-size:12px;letter-spacing:1.5px;color:var(--suave);margin:14px 0 6px;text-transform:uppercase}
+input[type=text],input[type=number]{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(246,185,74,.35);background:rgba(18,3,10,.7);
+  color:var(--txt);font:inherit;font-size:19px;outline:none}
+input:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(246,185,74,.18)}
+#fEdad{max-width:140px}
+.colores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.col{background:rgba(18,3,10,.6);border:1px solid rgba(246,185,74,.25);border-radius:14px;padding:8px 2px 7px;color:var(--txt);text-align:center;transition:.2s}
+.col i{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 4px;border:2px solid rgba(255,255,255,.6);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.col b{display:block;font-family:Cinzel,serif;font-size:11px;letter-spacing:.3px}
+.col.sel{border-color:var(--g);background:linear-gradient(160deg,rgba(246,185,74,.25),rgba(255,93,143,.3));box-shadow:0 0 16px rgba(246,185,74,.35);transform:translateY(-2px)}
+#fOtro{margin-top:8px}
+.error{color:#ffd1dc;background:rgba(255,93,143,.15);border:1px solid rgba(255,93,143,.45);border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.35}
+.btn{display:inline-block;border:0;border-radius:40px;padding:14px 22px;font-family:Cinzel,serif;font-weight:700;letter-spacing:1.2px;font-size:16px;
+  color:#3a0a1e;background:linear-gradient(180deg,#ffe2a8,#f6b94a 55%,#c9842a);box-shadow:0 6px 22px rgba(246,185,74,.35),inset 0 1px 0 #fff8;text-align:center}
+.btn:active{transform:scale(.97)}
+.btn.sec{background:rgba(40,8,24,.85);color:var(--gl);border:1px solid rgba(246,185,74,.55);box-shadow:none}
+.btn.wa{background:linear-gradient(180deg,#5be38a,#25b35a);color:#062b14}
+.btn.wide{display:block;width:100%}
+.btn.brilla{animation:brilla 1.8s ease-in-out infinite}
+@keyframes brilla{50%{box-shadow:0 0 34px rgba(255,93,143,.75),inset 0 1px 0 #fff8}}
+.acciones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.oculto{display:none!important}
+/* mesa */
+#cab{text-align:center;margin:44px 0 0}
+#cab h2{margin:0;color:var(--gl);font-size:clamp(20px,6vw,28px);letter-spacing:2px}
+#cab p{margin:4px 0 0;color:var(--suave);font-style:italic}
+#msg{text-align:center;font-family:Cinzel,serif;color:var(--gl);font-size:clamp(14px,4vw,18px);letter-spacing:1px;min-height:46px;display:flex;align-items:center;justify-content:center;margin:6px 0;padding:0 8px}
+#tirada{display:grid;grid-template-columns:repeat(3,var(--cw));--cw:min(28.5vw,160px);gap:8px;justify-content:center;margin:4px auto 6px}
+.slot{display:flex;flex-direction:column;align-items:center;width:var(--cw)}
+.slot .pl{font-family:Cinzel,serif;font-size:clamp(10px,2.8vw,13px);letter-spacing:1px;color:var(--g);text-transform:uppercase;margin-bottom:4px}
+.slot .nm{font-size:clamp(13px,3.4vw,16px);text-align:center;color:var(--gl);line-height:1.1;margin-top:5px;min-height:2.3em;opacity:0;transition:opacity .6s .6s}
+.slot.vuelta .nm{opacity:1}
+.carta{width:var(--cw);aspect-ratio:100/170;perspective:900px;cursor:pointer;position:relative}
+.carta .giro{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+.slot.vuelta .giro{transform:rotateY(180deg)}
+.slot.entra .giro{animation:entra .7s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes entra{from{transform:translateY(-60vh) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+.cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:7%;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.cara svg{display:block;width:100%;height:100%}
+.cara.frente{transform:rotateY(180deg)}
+.slot.vuelta .cara.frente{box-shadow:0 0 0 1px rgba(246,185,74,.6),0 0 26px rgba(255,93,143,.5),0 8px 20px rgba(0,0,0,.6)}
+.slot:not(.vuelta) .carta:hover .cara.dorso{box-shadow:0 0 0 2px var(--g),0 0 24px rgba(255,93,143,.6)}
+.slot:not(.vuelta) .carta{animation:tiembla 2.4s ease-in-out infinite}
+.slot:nth-child(2):not(.vuelta) .carta{animation-delay:.4s}.slot:nth-child(3):not(.vuelta) .carta{animation-delay:.8s}
+@keyframes tiembla{0%,90%,100%{transform:none}93%{transform:rotate(-2deg)}96%{transform:rotate(2deg)}}
+/* lectura */
+#lectura .box{padding:20px 18px;font-size:19px;line-height:1.5}
+#lectura h2{text-align:center;color:var(--gl);margin:0 0 12px;font-size:21px;letter-spacing:2px}
+#lectura p{margin:0 0 14px;animation:aparece .8s ease both}
+#lectura p.c{border-left:2px solid rgba(255,93,143,.6);padding-left:12px}
+#lectura p.c .pos{display:block;font-family:Cinzel,serif;font-size:12px;letter-spacing:2px;color:var(--g);text-transform:uppercase}
+#lectura p.c .cn{color:var(--gl);font-weight:600}
+#lectura p.extra{background:rgba(255,93,143,.1);border:1px solid rgba(255,93,143,.35);border-radius:12px;padding:12px 14px}
+.termo{margin:6px 0 14px}
+.termo .t{font-family:Cinzel,serif;font-size:13px;letter-spacing:1px;color:var(--g);text-transform:uppercase;text-align:center;margin-bottom:6px}
+.termo .bar{height:16px;border-radius:10px;background:rgba(18,3,10,.8);border:1px solid rgba(246,185,74,.4);overflow:hidden}
+.termo .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa3ff,#ffd04a,#ff5d8f,#ff2a2a);transition:width 1.6s ease}
+.termo .v{text-align:center;font-family:Cinzel,serif;font-size:26px;color:var(--rosa);margin-top:4px}
+.termo .d{text-align:center;color:var(--suave);font-style:italic}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#3a0a1e;border:1px solid var(--g);color:var(--gl);padding:10px 18px;border-radius:30px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;font-size:16px}
+#toast.on{opacity:1}
+#aviso{position:relative;z-index:1;text-align:center;font-family:system-ui,sans-serif;font-size:10px;line-height:1.35;color:rgba(230,180,200,.4);
+  max-width:520px;margin:10px auto 0;padding:0 16px max(14px,env(safe-area-inset-bottom))}
+@media (max-width:420px){.col b{font-size:10px}.col i{width:26px;height:26px}#lectura .box{font-size:18px;padding:18px 14px}}
+@media (prefers-reduced-motion:reduce){.logo .ic,.slot .carta{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="chispas"></canvas>
+<div id="app">
+
+<!-- ===== portada: solo mayores de 18 ===== -->
+<section id="pPortada" class="pant on">
+  <div class="logo"><span class="ic">🌶️</span><h1>TAROT PICANTE</h1><p>Las cartas que se ponen coloradas</p></div>
+  <div class="box" style="text-align:center">
+    <div class="mayor">+18</div>
+    <p>Este tarot es <b>de broma</b> y tiene chistes pícaros para adultos.</p>
+    <p>Nada de lo que digan las cartas es verdad: es solo para reírse con amigos o con tu pareja.</p>
+    <button class="btn wide brilla" id="btnMayor">🔥 Soy mayor de 18</button>
+    <button class="btn sec wide" id="btnMenor" style="margin-top:10px">Soy menor, me voy</button>
+    <div id="msgMenor" class="error oculto">¡Gracias por tu sinceridad! 😊 Este juego es solo para mayores de 18, así que todavía no te toca. Te esperan muchos otros juegos en la <a href="../" style="color:#ffe2a8">portada</a>.</div>
+  </div>
+</section>
+
+<!-- ===== los datos ===== -->
+<section id="pDatos" class="pant">
+  <div class="logo" style="margin-top:44px"><span class="ic">🔮</span><h1 style="font-size:clamp(26px,7vw,38px)">¿QUIÉN CONSULTA?</h1><p>Solo tres preguntas, sin vergüenza</p></div>
+  <div class="box">
+    <label class="l" for="fNombre">Tu nombre</label>
+    <input type="text" id="fNombre" maxlength="24" autocomplete="given-name" placeholder="Como te dicen">
+    <label class="l">¿De qué color es tu ropa interior ahora mismo?</label>
+    <div class="colores" id="colores"></div>
+    <input type="text" id="fOtro" class="oculto" maxlength="24" placeholder="¿Qué color? (por ejemplo: celeste con puntitos)">
+    <label class="l" for="fEdad">Tu edad</label>
+    <input type="number" id="fEdad" min="1" max="120" inputmode="numeric" placeholder="Años">
+    <div id="err" class="error oculto"></div>
+  </div>
+  <button class="btn wide brilla" id="btnTirar">🌶️ Que hablen las cartas 🌶️</button>
+</section>
+
+<!-- ===== la mesa ===== -->
+<section id="pMesa" class="pant">
+  <div id="cab"></div>
+  <div id="msg"></div>
+  <div id="tirada"></div>
+  <div class="acciones"><button class="btn sec oculto" id="btnTodas">Dar vuelta todas</button></div>
+  <div id="lectura"></div>
+  <div class="acciones oculto" id="finBtns">
+    <button class="btn wa" id="btnWa">💬 Compartir por WhatsApp</button>
+    <button class="btn" id="btnOtra">🔄 Otra lectura</button>
+    <button class="btn sec" id="btnDatos">✎ Cambiar datos</button>
+  </div>
+</section>
+</div>
+<div id="toast"></div>
+<footer id="aviso">Tarot Picante es un juego de humor solo para mayores de 18. Las cartas salen al azar y no predicen nada: es todo en broma. Lo que pase entre adultos, siempre con ganas de los dos y con cuidado.</footer>
+
+<script src="juego.js?v=1"></script>
+<script>window.INICIO={};</script>
+<script src="../inicio.js?v=12"></script>
+</body>
+</html>
