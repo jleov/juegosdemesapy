@@ -128,6 +128,7 @@
     addEventListener('resize', medir); medir();
     aplicarGraf();
     controles();
+    for (const k of EXTRA) subirTex(GLB[k]);   // los que se bajaron antes de tener la pantalla 3D
   }
   function medir() {
     if (!ren) return;
@@ -228,14 +229,14 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=61'), bajaJs('playa_dibujo.js?v=61'), bajaJs('playa_escena.js?v=61')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=62'), bajaJs('playa_dibujo.js?v=62'), bajaJs('playa_escena.js?v=62')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=61'), js('ruinas_lujo.js?v=61'), js('ruinas_escena.js?v=61')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=62'), js('ruinas_lujo.js?v=62'), js('ruinas_escena.js?v=62')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -498,7 +499,7 @@
   };
   const MAIN = { soldado: 'Character_Main', enemigo: 'Enemy_Red' };
   for (const k of EXTRA) MAIN[k] = 'Ropa_Equipo';
-  const PASO = { tiradora: 3.9, ninja: 3.9, callejera: 3.85, comando: 3.5, bombero: 2.65 };   // cuánto avanza cada uno por segundo al correr (para que no patine)
+  const PASO = { tiradora: 3.9, ninja: 3.9, callejera: 3.85, comando: 3.6, bombero: 2.65 };   // cuánto avanza cada uno por segundo al correr (para que no patine)
   const ARMA_NODO = { fusil: 'AK', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'Pistol', cuchillo: 'Knife_1' };
   const NODOS_ARMA = ['AK', 'SMG', 'Shotgun', 'Sniper', 'Sniper_2', 'Pistol', 'Revolver', 'Revolver_Small', 'GrenadeLauncher', 'ShortCannon', 'RocketLauncher', 'Shovel', 'Knife_1', 'Knife_2'];
   const GLB = {}; let modelosListos = false, cargando = null;
@@ -507,7 +508,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=61', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=62', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -527,16 +528,21 @@
     });
   }
   // baja un personaje propio (y sus armas, una sola vez); mientras tanto se ve al soldado
-  const cargaX = {};
+  const cargaX = {}, LIVIANO = ['comando'];   // los que tienen una versión más liviana para celulares (<nombre>_movil.glb)
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=61'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=62'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
-      GLB[k] = g;
+      GLB[k] = g; subirTex(g);
       if (activo && C && C.S()) J.estado(C.S());
     });
+  }
+  // manda las texturas grandes a la placa mientras se espera, así no hay un tirón la primera vez que aparece alguien
+  function subirTex(g) {
+    if (!ren || !g) return;
+    g.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) { const t = m[k]; if (t && t.image && !t.subida) { t.subida = true; ren.initTexture(t); } } });
   }
   J.precargar = L => { for (const p of L) if (EXTRA.includes(p.skin) && !GLB[p.skin]) cargarExtra(p.skin); };
   // copia de un arma lista para colgar; la bala, el peine y el cargador de la pistola se ven solo al recargar
@@ -803,7 +809,7 @@
   }
   // la piel de algunas texturas trae pintada una sombra naranja muy fuerte en la parte de afuera del brazo, que es
   // justo la que se ve en primera persona: se acerca al tono de piel del personaje
-  const PIEL = { comando: [238, 172, 128], callejera: [186, 116, 82] }, pielTex = {};
+  const PIEL = { callejera: [186, 116, 82] }, pielTex = {};
   function texturaPiel(skin, map) {
     if (!PIEL[skin] || !map || !map.image || !map.image.width) return map;
     if (pielTex[skin]) return pielTex[skin];
@@ -1423,7 +1429,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=61').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=62').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
