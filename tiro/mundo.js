@@ -455,6 +455,26 @@
     if (s.y < -5) s.y = 0;
   }
 
+  // Que los personajes no se traspasen. Se llama después de mover(): (ax, az) es dónde estaba antes, L son los demás
+  // [{x,y,z, r: distancia mínima entre los dos, h: alto, pasa: si después de empujar un rato se puede pasar}].
+  // Resbala por el costado; si ya estaban encimados los separa de a poco. "pasa" es para no quedar trabado en una puerta.
+  function separar(M, s, ax, az, L, dt) {
+    const h = s.crouch ? F.HC : F.H, anda = Math.hypot(s.vx, s.vz) > 0.5; let toca = false;
+    for (const o of L) {
+      if (s.y >= o.y + (o.h || 1.6) || o.y >= s.y + h) continue;
+      const R = o.r || 0.7; let dx = s.x - o.x, dz = s.z - o.z, d = Math.hypot(dx, dz); if (d >= R - 1e-4) continue;
+      if (o.pasa) { toca = true; if (anda && (s.roce || 0) > 0.9) continue; }
+      if (d < 1e-3) { dx = 1; dz = 0; d = 1; }
+      const d0 = Math.hypot(ax - o.x, az - o.z), meta = d0 >= R - 0.01 ? R : Math.min(R, Math.max(d0, Math.hypot(s.x - o.x, s.z - o.z)) + 2.5 * dt), ux = dx / d, uz = dz / d, nx = o.x + ux * meta, nz = o.z + uz * meta;
+      if (!choca(M, nx, s.y, nz, h)) { s.x = nx; s.z = nz; }
+      else if (!choca(M, nx, s.y, s.z, h)) s.x = nx;
+      else if (!choca(M, s.x, s.y, nz, h)) s.z = nz;
+      else if (d0 > d && !choca(M, ax, s.y, az, h)) { s.x = ax; s.z = az; }
+      const v = s.vx * ux + s.vz * uz; if (v < 0) { s.vx -= v * ux; s.vz -= v * uz; }
+    }
+    s.roce = toca ? Math.min(1.5, (s.roce || 0) + dt) : Math.max(0, (s.roce || 0) - 3 * dt);
+  }
+
   // si quedó metido adentro de una caja, lo saca al lugar libre más cerca (o arriba de la caja)
   function liberar(M, s) {
     const h = s.crouch ? F.HC : F.H;
@@ -627,5 +647,5 @@
     return true;
   }
   function reiniciarMapa(id) { delete cacheM[id]; }
-  G.TiroMundo = { armar, abrir, reiniciarMapa, cajaCamion, F, PAL, PROPS, ARMAS, ARMA_IDS, MAPAS, MAPA_IDS, mapa, choca, piso, mover, liberar, rayMundo, rayCuerpos, dir, desvio, seVe, rumbo, puntoLibre, cabeza };
+  G.TiroMundo = { armar, abrir, reiniciarMapa, cajaCamion, F, PAL, PROPS, ARMAS, ARMA_IDS, MAPAS, MAPA_IDS, mapa, choca, piso, mover, separar, liberar, rayMundo, rayCuerpos, dir, desvio, seVe, rumbo, puntoLibre, cabeza };
 })(typeof window !== 'undefined' ? window : globalThis);

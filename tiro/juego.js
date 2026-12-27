@@ -451,7 +451,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=49', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=50', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
@@ -475,7 +475,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=49'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + '.glb?v=50'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       try { armasExtra(g, GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g;
@@ -1740,6 +1740,15 @@
   }
   const fuegoMat = new T.MeshBasicMaterial({ color: '#ffd04a' });
 
+  // los personajes que me frenan al chocar: jugadores, mercenarios y zombis que estén vivos
+  function solidosCerca(s) {
+    const L = [], S = C.S(), eq = S && S.settings.mode === 'equipos', todos = S && S.settings.mode === 'ffa', me = S && S.players.find(p => p.id === C.me());
+    const pone = (c, r, h, pasa) => { if (c && Math.abs(c.x - s.x) < 3 && Math.abs(c.z - s.z) < 3) L.push({ x: c.x, y: c.y, z: c.z, r, h, pasa }); };
+    for (const r of remotos.values()) if (r.alive) pone(r.cur, 0.7, r.crouch ? 1.1 : 1.6, !(todos || (eq && me && r.team !== me.team)));
+    for (const r of mercs.values()) if (r.alive) pone(r.cur, r.tipo === 'torreta' ? 0.85 : 0.7, r.tipo === 'torreta' ? 1.1 : 1.6, false);
+    for (const z of zombis.values()) if (z.estado !== 2) pone(z.cur, z.tipo === 'teju' ? 1.5 : z.tipo === 'gordo' ? 0.8 : 0.6, z.tipo === 'teju' ? 3 : z.tipo === 'medio' ? 0.6 : 1.6, z.tipo !== 'teju');
+    return L;
+  }
   function jugar(dt, now) {
     const s = yo.s, w = A[yo.w];
     // mover
@@ -1753,7 +1762,9 @@
     const mx = fx * c + fz * sn, mz = -fx * sn + fz * c;
     const crouch = inp.crouchT || K.has('ShiftLeft') || K.has('ShiftRight') || K.has('KeyC') || K.has('ControlLeft');
     const aim = inp.aim && yo.reloadT <= 0;
+    const antX = s.x, antZ = s.z;
     W.mover(W.mapa(mapaId), s, { mx, mz, jump: inp.jumpQ || K.has('Space'), crouch, aim }, dt);
+    W.separar(W.mapa(mapaId), s, antX, antZ, solidosCerca(s), dt);
     inp.jumpQ = false;
     if (s.slideT > 0 && !yo.desl) deslizSnd(0.35, 0);
     yo.desl = s.slideT > 0;

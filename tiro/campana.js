@@ -784,6 +784,7 @@
       if (L > 1) { mx /= L; mz /= L; }
       const s = m.s, ox = s.x, oz = s.z;
       W.mover(M, s, { mx: mx * k, mz: mz * k, jump: false, crouch: agacha, aim: false }, dt);
+      W.separar(M, s, ox, oz, this.solidos(m), dt);
       W.liberar(M, s);
       if (L > 0.3 && Math.hypot(s.x - ox, s.z - oz) < dt * 0.4) { m.trabado = (m.trabado || 0) + dt; if (m.trabado > 0.6) { m.trabado = 0; m.paso = null; m.lado = -(m.lado || 1); if (s.ground) s.vy = W.F.JUMP * 0.8; } } else m.trabado = 0;
       m.x = s.x; m.y = s.y; m.z = s.z; m.crouch = s.crouch;

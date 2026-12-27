@@ -782,9 +782,17 @@
       const L = Math.hypot(mx, mz); if (L > 1) { mx /= L; mz /= L; }
       const s = b.s, ox = s.x, oz = s.z;
       W.mover(M, s, { mx, mz, jump, crouch: false, aim }, dt);
+      W.separar(M, s, ox, oz, this.solidos(p), dt);
       W.liberar(M, s);
       if (L > 0.3 && Math.hypot(s.x - ox, s.z - oz) < dt * 0.6) { if ((b.stuck += dt) > 0.4) { b.stuck = 0; b.strafe *= -1; b.goal = null; if (s.ground) s.vy = F.JUMP; } } else b.stuck = 0;
       p.x = s.x; p.y = s.y; p.z = s.z; p.crouch = s.crouch;
+    }
+    // los que ocupan lugar para un bot o un mercenario (los caídos y muertos no)
+    solidos(yo) {
+      const L = [];
+      for (const q of this.players.values()) if (q !== yo && q.alive) L.push({ x: q.x, y: q.y, z: q.z, pasa: true });
+      if (this.mercs) for (const m of this.mercs.values()) if (m !== yo && m.alive) L.push({ x: m.x, y: m.y, z: m.z, r: m.tipo === 'torreta' ? 0.85 : 0.7, pasa: m.tipo !== 'torreta' });
+      return L;
     }
     botShoot(p, o, w, aim) {
       const M = this.M, d0 = W.dir(p.ry, p.rx), en = this.enemigos(p);
