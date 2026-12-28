@@ -170,7 +170,7 @@ body.cine #pausa,body.cine #brief,body.cine #hud,body.cine #tctl,body.cine #obj,
 #nv span{position:absolute;top:calc(50% - min(36vh,36vw) + 14px);left:50%;transform:translateX(-50%);color:#9dff9d;font-size:12px;letter-spacing:2px;text-shadow:0 0 6px #3f3}
 #mirilla::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}#mirilla::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
 #tabla{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(12,17,30,.9);border-radius:14px;padding:12px 16px;width:min(520px,92vw);max-height:80vh;overflow:auto;pointer-events:auto}
-#tabla h3{margin:6px 0}#tabla table{width:100%;border-collapse:collapse;font-size:14px}
+#tabla h3{margin:6px 0;display:flex;justify-content:space-between;gap:10px}#tabla td.pos,#tabla th.pos{width:34px;text-align:left}#tabla td.nom,#tabla th.nom{width:auto;text-align:left}#tabla table{width:100%;border-collapse:collapse;font-size:14px}
 #tabla th{color:var(--mut);text-align:left;font-size:12px}#tabla td,#tabla th{padding:4px 6px}#tabla td+td,#tabla th+th{text-align:center;width:60px}
 #tabla tr.me{background:rgba(255,200,61,.15)}
 #clog{position:absolute;left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px);width:min(420px,60vw);font-size:13px;display:flex;flex-direction:column;gap:2px}
@@ -208,7 +208,7 @@ body.tactil .pc-solo{display:none}
 .nota{font-size:.78em;opacity:.7;margin:-2px 0 4px;min-height:1em}
 .jugar{font-size:1.25em;padding:.8em 1.4em;background:var(--ok);color:#fff;border-radius:14px;box-shadow:0 0 0 4px rgba(34,179,94,.3)}
 #fin .card{padding:18px;max-width:520px;width:100%}
-#fin h2{margin:0 0 8px}
+#fin #finBox{display:flex;flex-direction:column;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px)}#fin h2{margin:0 0 8px}#fin .rks{overflow-y:auto;min-height:60px;flex:0 1 auto}@media (max-height:480px){#fin{padding:6px}#fin #finBox{padding:10px 16px;max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}#fin h2{font-size:1.25em;margin-bottom:4px}#fin .sigue{margin-top:6px;padding:5px 10px}#fin .row{margin-top:6px!important}#fin .note{margin:4px 0 0}}#fin .sigue{margin-top:12px;padding:9px 12px;border-radius:10px;background:rgba(255,200,61,.15);text-align:center}
 .rk{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:#11182a;margin:4px 0;text-align:left}
 .rk .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk.me{outline:2px solid #ffc83d}
 /* controles del celular */
@@ -313,7 +313,7 @@ body.tactil #chatF{bottom:auto;top:30%}
       <div class="panel card">
         <h3>Partida <small id="hostOnly" style="color:var(--mut);font-weight:600"></small></h3>
         <div class="sets">
-          <label>Modo<select id="sMode"><option value="ffa">🎯 Todos contra todos</option><option value="equipos">🔴🔵 Albirroja contra Azules</option><option value="zombis">🧟 Supervivencia zombi</option><option value="campana">🎖️ Campaña: Operación Yvy (4 jugadores)</option></select></label>
+          <label>Modo<select id="sMode"><option value="ffa">🎯 Todos contra todos</option><option value="tiempo">⏱️ Todos contra todos por tiempo (cambia de mapa solo)</option><option value="equipos">🔴🔵 Albirroja contra Azules</option><option value="zombis">🧟 Supervivencia zombi</option><option value="campana">🎖️ Campaña: Operación Yvy (4 jugadores)</option></select></label>
           <label id="lNivel" class="hidden">Nivel<select id="sNivel"></select></label>
           <label id="lDif" class="hidden">Dificultad<select id="sDif"><option value="facil">🙂 Fácil (balas sin fin, la vida se cura sola)</option><option value="normal">😐 Normal (mochila, balas y botiquines en el suelo)</option><option value="dificil">😈 Difícil (casi nada en el suelo, a cuchillo)</option></select></label>
           <label>Mapa<select id="sMap"></select></label>
@@ -429,20 +429,20 @@ body.tactil #chatF{bottom:auto;top:30%}
 </div>
 <div id="rotate"><div class="ph">📱</div><p>Girá el celular de costado<br><span id="rotateTxt">para jugar</span><small id="rotateSub">La partida sigue: ¡apurate!</small></p></div>
 
-<script src="mundo.js?v=68"></script>
-<script src="campana.js?v=68"></script>
-<script src="ruinas.js?v=68"></script>
-<script src="playa.js?v=68"></script>
-<script src="sala.js?v=68"></script>
-<script src="efecto_cegadora.js?v=68"></script>
-<script src="lanzar_granada.js?v=68"></script>
-<script src="casquillo.js?v=68"></script>
-<script src="salto.js?v=68"></script>
-<script src="efectos_tiro.js?v=68"></script>
-<script src="bruja_poderes.js?v=68"></script>
-<script src="recarga_armas.js?v=68"></script>
-<script src="recarga_datos.js?v=68"></script>
-<script src="juego.js?v=68"></script>
+<script src="mundo.js?v=69"></script>
+<script src="campana.js?v=69"></script>
+<script src="ruinas.js?v=69"></script>
+<script src="playa.js?v=69"></script>
+<script src="sala.js?v=69"></script>
+<script src="efecto_cegadora.js?v=69"></script>
+<script src="lanzar_granada.js?v=69"></script>
+<script src="casquillo.js?v=69"></script>
+<script src="salto.js?v=69"></script>
+<script src="efectos_tiro.js?v=69"></script>
+<script src="bruja_poderes.js?v=69"></script>
+<script src="recarga_armas.js?v=69"></script>
+<script src="recarga_datos.js?v=69"></script>
+<script src="juego.js?v=69"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -540,7 +540,7 @@ function hace(ms) { const m = Math.round(ms / 60000); return m < 1 ? 'recién' :
 function descPartida(g) {
   const st = g.settings, NV = window.TiroCampana ? TiroCampana.NIVELES : [];
   const mo = st.mode === 'campana' ? '🎖️ Campaña · Nivel ' + ((g.nivel | 0) + 1) + (NV[g.nivel | 0] ? ' (' + NV[g.nivel | 0].n + ')' : '') + ' · ' + ({ facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' }[st.dif || 'facil'])
-    : st.mode === 'zombis' ? '🧟 Supervivencia · oleada ' + (g.ola || 1) : st.mode === 'equipos' ? '🔫 Por equipos' : '🔫 Todos contra todos';
+    : st.mode === 'zombis' ? '🧟 Supervivencia · oleada ' + (g.ola || 1) : st.mode === 'equipos' ? '🔫 Por equipos' : st.mode === 'tiempo' ? '⏱️ Por tiempo' : '🔫 Todos contra todos';
   const yo = g.players.find(p => p.host) || g.players[0];
   return mo + (yo ? ' · vos con ' + yo.k + ' bajas' : '') + ' · ' + (g.local ? 'práctica' : 'sala ' + g.code) + ' · ' + hace(Date.now() - g.at);
 }
@@ -808,11 +808,11 @@ function renderLobby() {
   $('#sMode').value = st.mode;
   fillSelect($('#sMap'), s.maps, st.map);
   fillSelect($('#sGoal'), [10, 15, 20, 30, 40, 50].map(n => [n, n + ' bajas']), st.goal);
-  fillSelect($('#sTime'), [3, 5, 8, 10, 15].map(n => [n, n + ' minutos']), st.time);
+  fillSelect($('#sTime'), (st.mode === 'tiempo' ? [5, 6, 7, 8, 9, 10] : [3, 5, 8, 10, 15]).map(n => [n, n + ' minutos']), st.time);
   $('#sBots').value = st.bots;
-  const zomb = st.mode === 'zombis';
+  const zomb = st.mode === 'zombis', porT = st.mode === 'tiempo';
   const camp = st.mode === 'campana';
-  $('#lGoal').classList.toggle('hidden', zomb || camp); $('#lTime').classList.toggle('hidden', zomb || camp); $('#lNivel').classList.toggle('hidden', !camp); $('#lDif').classList.toggle('hidden', !camp); $('#sDif').value = st.dif || 'facil';
+  $('#lGoal').classList.toggle('hidden', zomb || camp || porT); $('#lTime').classList.toggle('hidden', zomb || camp); $('#lNivel').classList.toggle('hidden', !camp); $('#lDif').classList.toggle('hidden', !camp); $('#sDif').value = st.dif || 'facil';
   if (camp && window.TiroCampana) {
     const NV = TiroCampana.NIVELES;
     fillSelect($('#sNivel'), NV.map((n, i) => [i, n.id + '. ' + n.n + ' — ' + n.lugar]), st.nivel || 0);
@@ -822,12 +822,12 @@ function renderLobby() {
     ci.classList.remove('hidden');
   } else if ($('#campInfo')) $('#campInfo').classList.add('hidden');
   { let ri = $('#recInfo'); if (!ri) { ri = document.createElement('div'); ri.id = 'recInfo'; $('#waitNote').before(ri); } const t = host ? textoRecords(st) : ''; ri.innerHTML = t; ri.classList.toggle('hidden', !t); }
-  $('#sFa').value = st.fa ? '1' : '0'; $('#lFa').classList.toggle('hidden', st.mode === 'ffa');
+  $('#sFa').value = st.fa ? '1' : '0'; $('#lFa').classList.toggle('hidden', st.mode === 'ffa' || porT);
   $('#startBtn').textContent = camp ? '🎖️ ¡Arranca la Operación Yvy!' : zomb ? '🧟 ¡Que vengan los zombis!' : '🔫 ¡Empezar!';
   ['#sMode', '#sMap', '#sGoal', '#sTime', '#sBots', '#sFa', '#sNivel', '#sDif', '#addBotBtn', '#startBtn'].forEach(q => $(q).disabled = !host);
   $('#sMap').closest('label').classList.toggle('hidden', camp);
   $('#hostOnly').textContent = host ? '' : '(la elige el anfitrión)';
-  $('#waitNote').textContent = zomb && !amObs ? '🧟 Todos juntos (y los bots de compañeros) contra oleadas de zombis cada vez más fuertes. Si caés, volvés en la próxima oleada.' : amObs ? '👀 Estás mirando la sala: no jugás, pero ves todo.' : host ? (s.players.length < 2 ? 'Esperando jugadores... o agregá bots 🤖' : '') : 'Esperando que el anfitrión empiece...';
+  $('#waitNote').textContent = zomb && !amObs ? '🧟 Todos juntos (y los bots de compañeros) contra oleadas de zombis cada vez más fuertes. Si caés, volvés en la próxima oleada.' : amObs ? '👀 Estás mirando la sala: no jugás, pero ves todo.' : host ? (s.players.length < 2 ? 'Esperando jugadores... o agregá bots 🤖' : porT ? '⏱️ Gana el que tenga más bajas cuando se termina el tiempo. Después se muestra al ganador y arranca sola la siguiente partida en otro mapa.' : '') : 'Esperando que el anfitrión empiece...';
   $('#armasL').parentNode.classList.toggle('hidden', amObs);
 }
 const sendSettings = () => send({ t: 'settings', s: { mode: $('#sMode').value, map: $('#sMap').value, goal: +$('#sGoal').value, time: +$('#sTime').value, bots: $('#sBots').value, fa: $('#sFa').value === '1', nivel: +($('#sNivel').value || 0), dif: $('#sDif').value } });
@@ -931,10 +931,16 @@ $('#shareBtn').onclick = async () => {
 };
 
 // ================= fin de la partida =================
+let finHasta = 0;
+function finCuenta() {
+  const e = $('#finCuenta'); if (!e || !S || S.phase !== 'over') { clearInterval(finCuenta._t); return; }
+  e.textContent = Math.max(0, Math.ceil((finHasta - performance.now()) / 1000)) + ' s';
+}
 function renderFin() {
   const s = S, f = $('#fin');
   if (s.phase !== 'over' || !s.ranking) { f.classList.add('hidden'); return; }
-  if (document.pointerLockElement) document.exitPointerLock();
+  const sig = s.sig;
+  if (document.pointerLockElement && !sig) document.exitPointerLock();   // por tiempo sigue solo: no hace falta soltar el mouse
   $('#pausa').classList.add('hidden'); $('#muerte').classList.add('hidden');
   const med = ['🥇', '🥈', '🥉'], eq = s.settings.mode === 'equipos';
   let tit = '🏆 ¡Fin de la partida!';
@@ -942,11 +948,18 @@ function renderFin() {
   if (zomb) tit = `🧟 Llegaron hasta la oleada ${s.ola ? s.ola.n : 0}`;
   else if (s.settings.mode === 'campana') tit = '🧉 ¡Operación Yvy cumplida!';
   else if (eq) tit = s.winner === 'empate' ? '🤝 ¡Empate!' : s.winner === 'r' ? '🔴 ¡Ganó la Albirroja!' : '🔵 ¡Ganaron los Azules!';
+  else if (sig && s.winner === 'empate') tit = '🤝 ¡Empate!';
+  else if (sig && !s.winner) tit = '⏱️ ¡Se terminó el tiempo! Nadie hizo bajas';
   else { const w = s.ranking[0]; if (w) tit = w.id === myId ? '🏆 ¡Ganaste vos!' : `🏆 Ganó ${esc(w.avatar)} ${esc(w.name)}`; }
   $('#finBox').innerHTML = `<h2>${tit}</h2>${eq ? `<div style="font-size:1.3em;margin-bottom:6px"><span class="tr">🔴 ${s.score.r}</span> — <span class="ta">${s.score.a} 🔵</span></div>` : ''}
-    ${s.ranking.map((p, i) => `<div class="rk ${p.id === myId ? 'me' : ''}"><span>${med[i] || (i + 1) + 'º'}</span><span>${esc(p.avatar)}</span><span class="n ${eq ? (p.team === 'r' ? 'tr' : 'ta') : ''}">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><span>${zomb ? '🧟' : '🔫'} ${p.k}</span><span style="color:var(--mut)">💀 ${p.d}</span></div>`).join('')}
-    ${s.hostId === myId ? '<div class="row" style="margin-top:12px"><button class="btn-ok" id="againBtn" style="flex:1">🔁 Otra partida</button><button id="toLobbyBtn" style="flex:1">⚙️ Sala de espera</button></div>' : '<p class="note">Esperando al anfitrión...</p>'}`;
+    <div class="rks">${s.ranking.map((p, i) => `<div class="rk ${p.id === myId ? 'me' : ''}"><span>${med[i] || (i + 1) + 'º'}</span><span>${esc(p.avatar)}</span><span class="n ${eq ? (p.team === 'r' ? 'tr' : 'ta') : ''}">${esc(p.name)}${p.bot ? ' 🤖' : ''}</span><span>${zomb ? '🧟' : '🔫'} ${p.k}</span><span style="color:var(--mut)">💀 ${p.d}</span></div>`).join('')}</div>
+    ${sig ? `<div class="sigue">🗺️ Sigue: <b>${esc(sig.n)}</b> en <b id="finCuenta"></b></div>` : ''}
+    ${sig && s.hostId === myId ? `<div class="row" style="margin-top:12px"><button class="btn-ok" id="againBtn" style="flex:1">▶️ Seguir ya</button><button id="toLobbyBtn" style="flex:1">⚙️ Sala de espera</button></div>${tactil ? '' : '<p class="note">Si no ves el mouse, apretá Esc.</p>'}` : sig ? '' : s.hostId === myId ? '<div class="row" style="margin-top:12px"><button class="btn-ok" id="againBtn" style="flex:1">🔁 Otra partida</button><button id="toLobbyBtn" style="flex:1">⚙️ Sala de espera</button></div>' : '<p class="note">Esperando al anfitrión...</p>'}`;
   f.classList.remove('hidden');
+  if (sig) {
+    finHasta = performance.now() + sig.ms; finCuenta(); clearInterval(finCuenta._t); finCuenta._t = setInterval(finCuenta, 250);
+    Juego.bajarMapa({ settings: { ...s.settings, map: sig.map } });   // los mapas pesados se van bajando mientras tanto
+  }
   const ag = $('#againBtn'); if (ag) ag.onclick = () => send({ t: 'start' });
   const tl = $('#toLobbyBtn'); if (tl) tl.onclick = () => send({ t: 'lobby' });
 }
@@ -1036,7 +1049,7 @@ if (window.DuenoLink) DuenoLink.start({ game: 'tiro',
     const r = localRoom; if (!r || r.dead || !S) return null;
     const local = mode === 'local'; if (local && !localCode) localCode = 'L' + genCode();
     return { code: local ? localCode : roomCode, local, phase: r.phase, started: startedAt,
-      host: (r.players.get(r.hostId) || {}).name || '', opts: { mode: r.settings.mode, map: W.mapa(r.settings.map).n, goal: r.settings.goal, ola: r.ola ? r.ola.n : null }, score: r.score,
+      host: (r.players.get(r.hostId) || {}).name || '', opts: { mode: r.settings.mode, map: W.mapa(r.settings.map).n, goal: r.settings.goal, time: r.settings.time, ola: r.ola ? r.ola.n : null }, score: r.score,
       players: r.order.map(id => r.players.get(id)).filter(Boolean).map(p => ({ n: p.name, e: p.avatar, bot: !!p.bot, conn: !!p.bot || !!p.connected, k: p.k, d: p.d, team: r.settings.mode === 'equipos' ? p.team : null })),
       obs: [...obsConns.values()].map(o => ({ n: o.name, owner: !!o.owner })) };
   },

@@ -240,7 +240,7 @@
   const celuGLB = () => matchMedia('(pointer:coarse)').matches ? '_movil' : '';
   const KITS = {}, kitBaja = {}; let kitVe = null;   // KITS[id]: piezas por nombre, o null si no se pudo
   function cargarKit(id) {
-    return kitBaja[id] || (kitBaja[id] = bajar('modelos/mapas/' + id + celuGLB() + '.glb?v=68').then(g => {
+    return kitBaja[id] || (kitBaja[id] = bajar('modelos/mapas/' + id + celuGLB() + '.glb?v=69').then(g => {
       if (!g) { delete kitBaja[id]; return; }   // sin conexión: quedan las cajas y se vuelve a probar en la próxima partida
       const P = {}; for (const o of g.scene.children) P[o.name] = o;
       g.scene.traverse(o => { if (o.isMesh) { const m = o.material; if (m.map) m.map.anisotropy = 4; if (m.transparent) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } } });
@@ -287,7 +287,7 @@
   const HD_CAMP = ['c_mercado4']; let hdLento = false, hdDesde = 0, hdMal = 0;
   const hdQuiere = () => HD_CAMP.includes(mapaId) && !noche && !J.esCelu && !celuGLB() && !hdLento && ['auto', 'alto', 'ultra'].includes(graf) && ren.capabilities.isWebGL2 && !!ren.extensions.get('EXT_color_buffer_float');
   const hdNivel = () => graf === 'ultra' ? 2 : 1;
-  let hdBaja = null; const hdJs = () => hdBaja || (hdBaja = bajaJs('mercado_escena.js?v=68').catch(e => { hdBaja = null; throw e; }));
+  let hdBaja = null; const hdJs = () => hdBaja || (hdBaja = bajaJs('mercado_escena.js?v=69').catch(e => { hdBaja = null; throw e; }));
   async function hdArmar(id) {
     const M = W.mapa(id), otros = M.props.filter(p => !EN_KIT[id].includes(p.t));
     await Promise.all([cargarKit(id), hdJs(), ...[...new Set(otros.map(p => p.t))].map(cargarProp)]);
@@ -319,14 +319,14 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=68'), bajaJs('playa_dibujo.js?v=68'), bajaJs('playa_escena.js?v=68')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=69'), bajaJs('playa_dibujo.js?v=69'), bajaJs('playa_escena.js?v=69')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=68'), js('ruinas_lujo.js?v=68'), js('ruinas_escena.js?v=68')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=69'), js('ruinas_lujo.js?v=69'), js('ruinas_escena.js?v=69')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -393,7 +393,7 @@
   function cargarProp(t) {
     if (cargaP[t]) return cargaP[t];
     if (!T.GLTFLoader || W.PROPS[t].archivo === false) { GLBP[t] = null; return cargaP[t] = Promise.resolve(null); }
-    return cargaP[t] = new Promise(res => new T.GLTFLoader().load(VEH_GLB[t] ? 'modelos/vehiculos/' + VEH_GLB[t] + celuGLB() + '.glb?v=68' : 'modelos/props/' + t + '.glb', g => {
+    return cargaP[t] = new Promise(res => new T.GLTFLoader().load(VEH_GLB[t] ? 'modelos/vehiculos/' + VEH_GLB[t] + celuGLB() + '.glb?v=69' : 'modelos/props/' + t + '.glb', g => {
       prepararGLB(g); g.scene.updateMatrixWorld(true);
       // retoques de color: lapacho bien rosado, columnas de piedra clara
       if (TINTE[t]) { const vistos = new Set(); g.scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if (!vistos.has(m) && m.color) { vistos.add(m); TINTE[t](m.color); } }); }); }
@@ -622,7 +622,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=68', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=68', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
+      L.load(u + '?v=69', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=69', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (modelosListos) { try { armasVM(); } catch (e) { console.warn('armas 3D', e); } rehacer(); }
@@ -645,7 +645,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=68'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=69'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       if (window.crearSalto) try { crearSalto.pelo(T, g, k); } catch (e) { console.warn('pelo de ' + k, e); }   // antes de copiarlo
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
@@ -997,7 +997,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargandoZ = Promise.all(Object.entries(ARCH_Z).map(([k, u]) => new Promise(res =>
-      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=68', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
+      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=69', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
       .then(() => { for (const z of zombis.values()) scene.remove(z.g); zombis.clear(); return true; });
     return cargandoZ;
   };
@@ -1375,7 +1375,7 @@
     const S = C.S(), me = S && S.players.find(p => p.id === C.me()), a = S && S.players.find(p => p.id === m.a);
     if (!me || C.obs() || !yo.alive || !yo.s) return;
     // a los compañeros no los marea, salvo con fuego amigo; al que la tiró, siempre
-    if (m.a !== C.me() && !S.settings.fa && (S.settings.mode !== 'ffa') && !(S.settings.mode === 'equipos' && a && a.team !== me.team)) return;
+    if (m.a !== C.me() && !S.settings.fa && !['ffa', 'tiempo'].includes(S.settings.mode) && !(S.settings.mode === 'equipos' && a && a.team !== me.team)) return;
     const ojo = [yo.s.x, yo.s.y + yo.eye, yo.s.z], o = [m.x, m.y + 0.15, m.z], e = [o[0] - ojo[0], o[1] - ojo[1], o[2] - ojo[2]], L = Math.hypot(e[0], e[1], e[2]) || 1, f = W.dir(yo.ry, yo.rx), fx = cegadoraFx();
     if (fx) fx.cegar(fx.intensidad({ distancia: L, angulo: Math.acos(Math.max(-1, Math.min(1, (e[0] * f[0] + e[1] * f[1] + e[2] * f[2]) / L))), visible: W.seVe(W.mapa(mapaId), ojo, o) }));
   }
@@ -1617,7 +1617,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=68').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=69').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -2055,7 +2055,7 @@
       if (k === 'Digit1') ponerArma(yo.prim); if (k === 'Digit2') ponerArma('pistola'); if (k === 'KeyQ') cambiar();
     });
     addEventListener('keyup', e => { inp.keys.delete(e.code); if (e.code === 'KeyE') usar(false); if (e.code === 'Tab') { inp.tabla = false; tabla(); } });
-    addEventListener('blur', () => { graCancela(); inp.keys.clear(); inp.fire = false; });
+    addEventListener('blur', () => { if (inp.tabla && !tactil()) { inp.tabla = false; tabla(); } graCancela(); inp.keys.clear(); inp.fire = false; });
     $('#chatF').addEventListener('submit', e => { e.preventDefault(); const v = $('#cin').value.trim(); if (v) C.send({ t: 'chat', text: v }); $('#cin').value = ''; $('#cin').blur(); $('#chatF').classList.remove('abierto'); bloquear(); });
     $('#cin').addEventListener('blur', () => setTimeout(() => $('#chatF').classList.remove('abierto'), 100));
     // ajustes
@@ -2227,6 +2227,7 @@
     if (yo.gra && (obs || !yo.alive)) guardarGra();
     if (recSrc.length && !(yo.alive && yo.reloadT > 0)) cortaRec();
     if (yo.recA && !(yo.alive && yo.reloadT > 0)) { yo.recA.cancelar(); yo.recA = null; }
+    if (C.S() && C.S().phase === 'over') { inp.keys.clear(); inp.fire = false; inp.mx = inp.mz = 0; inp.jumpQ = false; }   // terminó: nadie camina ni tira
     if (!obs && yo.alive) jugar(dt, now);
     else if (!obs) camMuerto(dt, now);
     // otros jugadores (con 110 ms de atraso para que se vean suaves)
@@ -2294,7 +2295,7 @@
     const NVL = nivelDe(C.S());
     if (NVL) { const f = faseAct(); $('#tReloj').textContent = f && (f.tipo === 'aguantar' || f.tipo === 'escapar') ? '⏱️ ' + campC[4] + ' s' : '🎖️ Nivel ' + NVL.id; }
     else if (C.S() && C.S().settings.mode === 'zombis') $('#tReloj').textContent = yo.ola ? (yo.ola[2] ? '⏸️ Descanso' : '🧟 Oleada ' + yo.ola[0]) : '🧟 Preparense';
-    else if (yo.tl != null) { const ms = Math.max(0, yo.tl - (now - yo.tlAt)), s = Math.ceil(ms / 1000); $('#tReloj').textContent = `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; }
+    else if (yo.tl != null) { const ms = Math.max(0, yo.tl - (now - yo.tlAt)), s = Math.ceil(ms / 1000); const tx = `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; $('#tReloj').textContent = tx; const tt = inp.tabla && $('#tabT'); if (tt && tt.textContent) tt.textContent = '⏱️ ' + tx; }
     // mareado por una cegadora: la cámara se balancea solo al dibujar (la puntería no cambia)
     if (ceg && ceg.activa() && (obs || !yo.alive)) ceg.quitar();
     mareo = ceg && ceg.activa() ? ceg.paso(dt) : null;
@@ -2313,7 +2314,7 @@
 
   // los personajes que me frenan al chocar: jugadores, mercenarios y zombis que estén vivos
   function solidosCerca(s) {
-    const L = [], S = C.S(), eq = S && S.settings.mode === 'equipos', todos = S && S.settings.mode === 'ffa', me = S && S.players.find(p => p.id === C.me());
+    const L = [], S = C.S(), eq = S && S.settings.mode === 'equipos', todos = S && ['ffa', 'tiempo'].includes(S.settings.mode), me = S && S.players.find(p => p.id === C.me());
     const pone = (c, r, h, pasa) => { if (c && Math.abs(c.x - s.x) < 3 && Math.abs(c.z - s.z) < 3) L.push({ x: c.x, y: c.y, z: c.z, r, h, pasa }); };
     for (const r of remotos.values()) if (r.alive) pone(r.cur, 0.7, r.crouch ? 1.1 : 1.6, !(todos || (eq && me && r.team !== me.team)));
     for (const r of mercs.values()) if (r.alive) pone(r.cur, r.tipo === 'torreta' ? 0.85 : 0.7, r.tipo === 'torreta' ? 1.1 : 1.6, false);
@@ -2480,18 +2481,19 @@
     else if (st.mode === 'equipos') el.innerHTML = `<span class="tr">🔴 ${S.score.r}</span> <small>/${st.goal}</small> <span class="ta">${S.score.a} 🔵</span>`;
     else {
       const L = S.players.slice().sort((a, b) => b.k - a.k), me = S.players.find(p => p.id === C.me());
-      el.innerHTML = `🥇 ${esc(L[0] ? L[0].name : '')} ${L[0] ? L[0].k : 0}<small>/${st.goal}</small>` + (me && !C.obs() ? ` · <b>vos ${me.k}</b>` : '');
+      el.innerHTML = `🥇 ${esc(L[0] ? L[0].name : '')} ${L[0] ? L[0].k : 0}${st.mode === 'tiempo' ? '' : `<small>/${st.goal}</small>`}` + (me && !C.obs() ? ` · <b>vos ${me.k}</b>` : '');
     }
   }
   function tabla() {
     const S = C.S(), t = $('#tabla'); if (!S || !activo) return;
     t.classList.toggle('hidden', !inp.tabla);
     if (!inp.tabla) return;
-    const fila = p => `<tr class="${p.id === C.me() ? 'me' : ''}"><td>${esc(p.avatar)} <span style="color:${colorDe(p.id)}">${esc(p.name)}</span>${p.bot ? ' 🤖' : ''}${!p.connected ? ' ⚠️' : ''}</td><td>${p.k}</td><td>${p.d}</td></tr>`;
+    const num = S.settings.mode !== 'equipos', cab = `<tr>${num ? '<th class="pos">#</th>' : ''}<th class="nom">Jugador</th><th>Bajas</th><th>Caídas</th></tr>`;
+    const fila = (p, i) => `<tr class="${p.id === C.me() ? 'me' : ''}">${num ? `<td class="pos">${['🥇', '🥈', '🥉'][i] || i + 1}</td>` : ''}<td class="nom">${esc(p.avatar)} <span style="color:${colorDe(p.id)}">${esc(p.name)}</span>${p.bot ? ' 🤖' : ''}${!p.connected ? ' ⚠️' : ''}</td><td>${p.k}</td><td>${p.d}</td></tr>`;
     const orden = l => l.slice().sort((a, b) => b.k - a.k || a.d - b.d);
     if (S.settings.mode === 'equipos') {
-      t.innerHTML = ['r', 'a'].map(tm => `<h3 class="${tm === 'r' ? 'tr' : 'ta'}">${tm === 'r' ? '🔴 Albirroja' : '🔵 Azules'} · ${S.score[tm]}</h3><table><tr><th>Jugador</th><th>Bajas</th><th>Caídas</th></tr>${orden(S.players.filter(p => p.team === tm)).map(fila).join('')}</table>`).join('');
-    } else t.innerHTML = `<h3>Tabla · ${esc(W.mapa(S.settings.map).n)}</h3><table><tr><th>Jugador</th><th>Bajas</th><th>Caídas</th></tr>${orden(S.players).map(fila).join('')}</table>`;
+      t.innerHTML = ['r', 'a'].map(tm => `<h3 class="${tm === 'r' ? 'tr' : 'ta'}">${tm === 'r' ? '🔴 Albirroja' : '🔵 Azules'} · ${S.score[tm]}</h3><table>${cab}${orden(S.players.filter(p => p.team === tm)).map(fila).join('')}</table>`).join('');
+    } else t.innerHTML = `<h3><span>📋 Puntajes · ${esc(W.mapa(S.settings.map).n)}</span><span id="tabT">${S.settings.mode === 'tiempo' || S.settings.mode === 'ffa' ? '⏱️ ' + esc($('#tReloj').textContent) : ''}</span></h3><table>${cab}${orden(S.players).map(fila).join('')}</table>`;
   }
   J.tabla = tabla;
   J.chat = m => {

@@ -40,6 +40,7 @@
   }   // zombis a la vez (para que no se trabe el celular)
   const RACHA = { 2: '¡Doble! 🔥', 3: '¡Triple! 🔥🔥', 5: '¡Imparable! 💪', 7: '¡Hetaiterei! 😱', 10: '¡Leyenda guasu! 👑' };
 
+  const SIGUE_MS = 12000;   // por tiempo: cuánto se ve al ganador antes de pasar al mapa que sigue
   class Room {
     constructor(code, io) {
       this.code = code; this.io = io;
@@ -67,6 +68,7 @@
         t: 'state', me: id, code: this.code, phase: this.phase, hostId: this.hostId, settings: this.settings,
         players: this.list().map(p => ({ id: p.id, name: p.name, avatar: p.avatar, bot: !!p.bot, team: p.team, col: p.col, k: p.k, d: p.d, connected: !!p.bot || p.connected, voice: !!p.voice, prim: p.prim, skin: p.skin, gr: p.granadas | 0, hu: p.humos | 0, ce: p.cegadoras | 0, mo: p.molotov | 0, co: p.cohetes | 0, ru: p.ruidos | 0, bq: p.botiq | 0, lim: !!p.res })),
         remaining: this.phase === 'play' ? Math.max(0, this.endAt - now) : 0, ola: this.ola ? { n: this.ola.n, quedan: this.ola.quedan + this.zVivos() } : null, score: this.score, ranking: this.ranking, winner: this.winner,
+        sig: this.phase === 'over' && this.sigMapa ? { map: this.sigMapa, n: W.mapa(this.sigMapa).n, ms: Math.max(0, this.sigAt - now) } : null,
         maps: W.MAPA_IDS.filter(k => !W.mapa(k).soloPC || !this.hayCelu()).map(k => [k, W.mapa(k).n + (W.mapa(k).soloPC ? ' 🖥️ (solo en compu)' : '')]),
         camp: this.camp ? { n: this.camp.nivel, ab: (this.M.abiertas || []).slice() } : null,
       };
@@ -177,7 +179,7 @@
         const L = this.list();
         g.players.forEach((q, i) => { const p = L[i]; if (p) { p.k = q.k; p.d = q.d; } });
         if (this.settings.mode === 'zombis' && this.ola && g.ola > 1) this.ola.n = g.ola - 1;
-        if (this.settings.mode === 'ffa' || this.settings.mode === 'equipos') { this.endAt = Date.now() + Math.max(30000, g.resta); this.score = g.score || this.score; }
+        if (this.settings.mode === 'ffa' || this.settings.mode === 'tiempo' || this.settings.mode === 'equipos') { this.endAt = Date.now() + Math.max(30000, g.resta); this.score = g.score || this.score; }
         if (g.reg && this.reg) { this.reg.t0 = Date.now() - g.reg.lleva; this.reg.desde = g.reg.desde; }
         const salto = this.camp && g.fase > 0 && this.campSaltar && this.campSaltar(g.fase | 0);
         this.sys('🔁 El anfitrión volvió: siguen desde donde estaban' + (this.settings.mode === 'campana' ? (salto ? ' (nivel ' + ((g.nivel | 0) + 1) + ', desde el último punto de control)' : ' (desde el principio del nivel ' + ((g.nivel | 0) + 1) + ')') : '') + '. Los demás vuelven a entrar solos.');
@@ -199,7 +201,7 @@
     setSettings(pid, s) {
       if (pid !== this.hostId || this.phase === 'play' || !s) return;
       const st = this.settings;
-      if (s.mode === 'ffa' || s.mode === 'equipos' || s.mode === 'zombis' || s.mode === 'campana') {
+      if (s.mode === 'ffa' || s.mode === 'tiempo' || s.mode === 'equipos' || s.mode === 'zombis' || s.mode === 'campana') {
         if (s.mode !== st.mode && s.mode === 'equipos') { let i = 0; for (const p of this.list()) p.team = i++ % 2 ? 'a' : 'r'; }
         st.mode = s.mode;
       }
@@ -208,7 +210,8 @@
         else st.map = s.map;
       }
       if ([10, 15, 20, 30, 40, 50].includes(+s.goal)) st.goal = +s.goal;
-      if ([3, 5, 8, 10, 15].includes(+s.time)) st.time = +s.time;
+      if ((st.mode === 'tiempo' ? [5, 6, 7, 8, 9, 10] : [3, 5, 8, 10, 15]).includes(+s.time)) st.time = +s.time;
+      if (st.mode === 'tiempo') st.time = Math.max(5, Math.min(10, st.time)); else if (![3, 5, 8, 10, 15].includes(st.time)) st.time = 5;
       if (SKILL[s.bots]) st.bots = s.bots;
       if (typeof s.fa === 'boolean') st.fa = s.fa;
       if (['facil', 'normal', 'dificil'].includes(s.dif)) st.dif = s.dif;
@@ -228,6 +231,8 @@
     // ---------- partida ----------
     start(pid) {
       if (pid !== this.hostId || this.phase === 'play') return;
+      if (this.phase === 'over' && this.sigMapa) this.settings.map = this.sigMapa;   // por tiempo: cada partida va en el mapa que sigue
+      this.sigMapa = null;
       if (this.noEntraCelu() && this.hayCelu()) { this.sys('🖥️ ' + this.M.n + ' se juega solo en computadora: cambié el mapa a Mercado 4.'); this.settings.map = 'mercado'; }
       if (this.settings.mode === 'campana') {
         // la campaña es de a 4: si faltan, se completa con bots compañeros
@@ -243,13 +248,19 @@
       if (this.settings.mode === 'zombis') { this.endAt = Date.now() + 24 * 3600e3; this.ola = { n: 0, quedan: 0, spawnT: 0, pausaHasta: Date.now() + 4000 }; }
       this.broadcastState();
       if (this.settings.mode === 'zombis') this.sys(`🧟 ¡Supervivencia en ${this.M.n}! Aguanten todas las oleadas de zombis que puedan. Si caen, vuelven en la próxima oleada.`);
+      else if (this.settings.mode === 'tiempo') this.sys(`⏱️ ¡Arranca! Todos contra todos en ${this.M.n}: ${this.settings.time} minutos, gana el que tenga más bajas cuando se termine el tiempo.`);
       else this.sys(`🔫 ¡Arranca! ${this.settings.mode === 'equipos' ? 'Rojos contra azules' : 'Todos contra todos'} en ${this.M.n}: gana el primero en llegar a ${this.settings.goal} bajas.`);
       if (this.settings.fa && this.settings.mode !== 'ffa') this.sys('🔥 Fuego amigo prendido: cuidado con los tiros, las granadas y el fuego, que también lastiman a los compañeros.');
       for (const p of this.players.values()) this.spawnMsg(p);
     }
     toLobby(pid) {
       if (pid && pid !== this.hostId) return;
-      this.phase = 'lobby'; this.ranking = null; this.broadcastState();
+      this.phase = 'lobby'; this.ranking = null; this.sigMapa = null; this.broadcastState();
+    }
+    // el mapa que viene después de este (sin los que son solo para computadora si hay un celular)
+    mapaSiguiente() {
+      const L = W.MAPA_IDS.filter(k => k === this.settings.map || !W.mapa(k).soloPC || !this.hayCelu());
+      return L[(L.indexOf(this.settings.map) + 1) % L.length];
     }
     finish(why) {
       if (this.phase !== 'play') return;
@@ -258,7 +269,11 @@
       this.ranking = L.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, k: p.k, d: p.d, team: p.team, bot: !!p.bot }));
       if (this.settings.mode === 'equipos') this.winner = this.score.r === this.score.a ? 'empate' : this.score.r > this.score.a ? 'r' : 'a';
       else if (this.settings.mode === 'zombis' || this.settings.mode === 'campana') this.winner = null;
-      else this.winner = L[0] ? L[0].id : null;
+      else if (this.settings.mode === 'tiempo') {
+        // más bajas; si empatan, el que cayó menos veces
+        this.winner = !L[0] || !L[0].k ? null : L[1] && L[1].k === L[0].k && L[1].d === L[0].d ? 'empate' : L[0].id;
+        this.sigMapa = this.mapaSiguiente(); this.sigAt = Date.now() + SIGUE_MS;
+      } else this.winner = L[0] ? L[0].id : null;
       this.broadcastState();
       this.all({ t: 'sfx', name: 'fin' });
     }
@@ -387,6 +402,7 @@
       this.broadcastState();
       if (this.camp) { this.campRevisarCaidos(); return; }
       if (zomb) { if (![...this.players.values()].some(p => p.alive)) { this.sys(`💀 Cayeron todos en la oleada ${this.ola ? this.ola.n : 0}.`); this.finish('caidos'); } return; }
+      if (this.settings.mode === 'tiempo') return;   // se juega hasta que termina el tiempo
       const goal = this.settings.goal;
       if (this.settings.mode === 'equipos' ? (this.score.r >= goal || this.score.a >= goal) : (a && a.k >= goal)) this.finish('goal');
     }
@@ -438,6 +454,10 @@
       if (this.dead) return;
       const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
       if (now - (this.limpiaT || 0) > 5000) { this.limpiaT = now; for (const p of [...this.players.values()]) if (!p.bot && !p.connected && p.id !== this.hostId && p.descAt && now - p.descAt > 120000) this.removePlayer(p.id); }
+      if (this.phase === 'over' && this.sigMapa && now >= this.sigAt) {
+        if (this.players.size < 2) { this.toLobby(); this.sys('Se necesitan al menos 2 jugadores para seguir (agregá bots 🤖).'); } else this.start(this.hostId);
+        return;
+      }
       if (this.phase !== 'play') return;
       for (const p of this.players.values()) {
         if (!p.alive) { if (p.caido) this.caidoTick(p, dt, now); else if (now >= p.respawnAt) this.respawn(p); continue; }
