@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 26;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 27;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -453,7 +453,7 @@ function mandarRed(){
 }
 
 /* ---------- controles ---------- */
-const TECLAS={}, TOQUE={izq:0, der:0, gas:0, freno:0, derrape:0, usar:0, joy:0}, TILT={v:0, ok:false};
+const TECLAS={}, TOQUE={izq:0, der:0, gas:0, freno:0, derrape:0, usar:0, joy:0, atras:0}, TILT={v:0, ok:false};
 const enJuego = () => !!R && $('#game').classList.contains('on');
 addEventListener('keydown', e=>{
   if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'')) return;
@@ -492,14 +492,14 @@ const CTRL = Object.assign({}, load('kg_ctrl')||{});
 // [lado l/r, distancia a ese borde, distancia al borde de abajo (o de arriba si dice 't'), tamaño, 't']
 function ctrlDef(id){
   const bajo=innerHeight<430, ang=innerWidth<=520;
-  const D = {tIzq:['l',12,30,88], tDer:['l',110,30,88], tJoy:['l',14,22,bajo?132:150], tGas:['r',12,18,96], tDerr:['r',18,128,84], tObj:['r',122,110,70], tFreno:['r',122,18,64],
+  const D = {tIzq:['l',12,30,88], tDer:['l',110,30,88], tJoy:['l',14,22,bajo?132:150], tGas:['r',12,18,96], tDerr:['r',18,128,84], tObj:['r',122,110,70], tFreno:['r',122,18,64], tAtras:['r',198,22,54],
     mini:['r',8,56,bajo?100:ang?104:124,'t'], hObj:['l',8,56,72,'t'], btnReco:['r',8,bajo?166:ang?168:188,44,'t']};
-  if(CFG.auto) Object.assign(D, {tDerr:['r',12,18,96], tObj:['r',122,98,72], tFreno:['r',122,14,64]});   // sin GO, el derrape va a la esquina
+  if(CFG.auto) Object.assign(D, {tDerr:['r',12,18,96], tObj:['r',122,98,72], tFreno:['r',122,14,64], tAtras:['r',198,18,54]});   // sin GO, el derrape va a la esquina
   return D[id];
 }
-const CTRL_IDS = ['tIzq','tDer','tJoy','tGas','tDerr','tObj','tFreno','mini','hObj','btnReco'];
-const CTRL_NOM = {tIzq:'◀', tDer:'▶', tJoy:'el joystick', tGas:'GO', tDerr:'derrape', tObj:'objeto', tFreno:'freno', mini:'el mapa', hObj:'la caja del objeto', btnReco:'↺'};
-const CTRL_FS = {tGas:.27, tFreno:.22, tObj:.44, hObj:.55, btnReco:.45, mini:.12};
+const CTRL_IDS = ['tIzq','tDer','tJoy','tGas','tDerr','tObj','tFreno','tAtras','mini','hObj','btnReco'];
+const CTRL_NOM = {tIzq:'◀', tDer:'▶', tJoy:'el joystick', tGas:'GO', tDerr:'derrape', tObj:'objeto', tFreno:'freno', tAtras:'mirar atrás', mini:'el mapa', hObj:'la caja del objeto', btnReco:'↺'};
+const CTRL_FS = {tGas:.27, tFreno:.22, tAtras:.4, tObj:.44, hObj:.55, btnReco:.45, mini:.12};
 function aplicarCtrl(){
   for(const id of CTRL_IDS){
     const [lado,dx,dy,sz,v]=CTRL[id]||ctrlDef(id);
@@ -573,6 +573,7 @@ addEventListener('deviceorientation', e=>{
 });
 function leerEntrada(){
   const K=TECLAS; let dir=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+TOQUE.der-TOQUE.izq+TOQUE.joy;
+  M3.atrasCam(!!(K.KeyC||K.KeyB||TOQUE.atras));
   let gas=K.ArrowUp||K.KeyW||TOQUE.gas?1:0, freno=K.ArrowDown||K.KeyS||TOQUE.freno?1:0, derrape=K.Space||K.ShiftLeft||K.ShiftRight||TOQUE.derrape?1:0, usar=K.KeyX||K.KeyE||K.Enter||K.ControlLeft||TOQUE.usar?1:0;
   if(CFG.tilt && TILT.ok && tactil() && Math.abs(TILT.v)>.06) dir+=TILT.v;
   if(CFG.auto && tactil() && !freno) gas=1;
@@ -606,7 +607,7 @@ function fxCarrera(e){
     case 'vuelta': if(e.ultima){ aviso('🔔 ¡Última vuelta!','oro'); sfx.ultima(); } else if(e.n<=R.vueltas) { aviso('Vuelta '+e.n+' · '+fmtT(e.t)); sfx.vuelta(); } break;
     case 'meta': sfx.meta(); bigText('🏁 ¡Llegaste!', R.porPid[yo] ? R.porPid[yo].puesto+'º puesto' : ''); break;
     case 'afuera': if(e.pid===yo){ sfx.golpe('spin'); vib([200,80,300]); const vv=R.orden.filter(q=>!q.muerto).length; bigText('💀 ¡Quedaste afuera!', (vv+1)+'º puesto · ahora mirás la batalla'); $('#obsbar').style.display='block'; $('#obsbar').innerHTML='💀 Quedaste afuera. <button class="btn sm dark" onclick="camSiguiente()">🎥 Cambiar de kart</button>'; } else aviso('💥 '+nom(e.pid)+' quedó afuera'); break;
-    case 'golpe': if(e.pid===yo && e.c==='boom' && !R.arena){ aviso('🐦 ¡Te agarró el mainumby!','rojo'); sfx.golpe('spin'); vib([120,60,200]); } else if(e.pid===yo && R.arena){ const k=R.porPid[yo]; aviso((e.c==='hielo'?'🧊 ':'💥 ')+(k.vidas>0?'¡Te quedan '+'❤️'.repeat(k.vidas)+'!':'¡Sin corazones!'),'rojo'); sfx.golpe(e.c); vib([80,40,120]); } else if(e.pid===yo){ aviso(e.c==='hielo'?'🧊 ¡Te congelaron!':'💫 ¡Patinaste!','rojo'); sfx.golpe(e.c); vib([80,40,120]); } else if(e.por===yo){ aviso('🎯 ¡Le diste a '+nom(e.pid)+'!','oro'); sfx.acierto(); } break;
+    case 'golpe': if(e.pid===yo && e.c==='boom' && !R.arena){ aviso('🐦 ¡Te agarró el mainumby!','rojo'); sfx.golpe('spin'); vib([120,60,200]); } else if(e.pid===yo && R.arena){ const k=R.porPid[yo]; aviso((e.c==='hielo'?'🧊 ':'💥 ')+(k.vidas>0?'¡Te quedan '+'❤️'.repeat(k.vidas)+'!':'¡Sin corazones!'),'rojo'); sfx.golpe(e.c); vib([80,40,120]); } else if(e.pid===yo){ aviso(e.c==='hielo'?'🧊 ¡Te congelaron!':e.c==='bache'?'🕳️ ¡Caíste en un bache!':'💫 ¡Patinaste!','rojo'); sfx.golpe(e.c); if(e.c==='bache'){ sfx.aterriza(1); M3.sacudir(.9); } vib([80,40,120]); } else if(e.por===yo){ aviso('🎯 ¡Le diste a '+nom(e.pid)+'!','oro'); sfx.acierto(); } break;
     case 'escudo': if(e.pid===yo){ aviso('🕸️ ¡El ñandutí te salvó!','oro'); sfx.escudo(); } break;
     case 'tormenta': sfx.trueno(); if(e.de===yo) aviso('⛈️ ¡Tormenta para todos!','oro'); break;
     case 'gasta': if(e.pid===yo){ const k=R.porPid[yo], n=k&&k.item==='guampa'?k.itemN:0; aviso('🧊 ¡Congelaste a '+nom(e.a)+'!'+(n?' Te quedan '+n:' Se terminó el tereré'),'oro'); sfx.acierto(); vib(40); } break;

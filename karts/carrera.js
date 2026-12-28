@@ -18,6 +18,7 @@ const OBJETOS = {
   guampa:  {e:'🧊', n:'Guampa helada',      d:'Vas tomando tereré con 3 cargas de hielo: congela al que te choca o al que chocás. Cada vez que apretás usar lanzás una carga para adelante (hasta 3) que congela al primero que toca.', x:3},
   mango5:  {e:'🥭', n:'Mazo de mangos',     d:'Cinco cáscaras para ir tirando de a una (cada una también se puede mantener colgando y lanzar adelante).', x:5},
   sol:     {e:'☀️', n:'Fuerza del Kuarahy', d:'Brillás como el sol: vas más rápido, nada te hace daño y volteás a todo el que chocás.'},
+  bache:   {e:'🕳️', n:'Bache asunceno',     d:'Tirás un cascote para adelante y donde cae abre un bache lleno de agua. El primero que cae adentro pega un salto, frena de golpe y patina, y el bache queda tapado.'},
   mainumby:{e:'🐦', n:'Mainumby furioso',   d:'Un picaflor que vuela directo al que va primero y le pega sí o sí, aunque tenga escudo. Si alguien se le cruza en el camino, también lo voltea.'},
 };
 const COD_OBJ = Object.keys(OBJETOS);
@@ -294,7 +295,7 @@ function botInput(R, k, dt){
     if(!b.usaEn || b.usaEn>R.t+9) b.usaEn=R.t+.8+Math.random()*3.5;
     if(R.t>=b.usaEn){
       const o=k.item, adelante=R.karts.some(q=>q!==k && !q.fantasma && q.prog>k.prog && q.prog-k.prog<18), atras=R.karts.some(q=>q!==k && !q.fantasma && q.prog<k.prog && k.prog-q.prog<10);
-      const ok = o==='chipa'||o==='chipa3' ? curva<.012 && !k.fuera : o==='mango' ? atras || Math.random()<.01 : o==='coco' ? (k.puesto===1 ? atras : adelante) : o==='terere' ? adelante : o==='guampa' ? (adelante && Math.random()<.25) || R.t-(k.itemT||0)>20 : true;
+      const ok = o==='chipa'||o==='chipa3' ? curva<.012 && !k.fuera : o==='mango' ? atras || Math.random()<.01 : o==='coco' ? (k.puesto===1 ? atras : adelante) : o==='terere' ? adelante : o==='bache' ? adelante || Math.random()<.02 : o==='guampa' ? (adelante && Math.random()<.25) || R.t-(k.itemT||0)>20 : true;
       if(ok){ inp.usar=1; k.usarPrev=0; b.usaEn=R.t+1+Math.random()*2.5; }
     }
   }
@@ -313,15 +314,15 @@ function botMango(R, k, atr, ade, inp){
 function sortear(R, k){
   if(R.arena){   // en la batalla: al que le quedan menos corazones le tocan cosas más fuertes
     const poco=1-((k.vidas||1)-1)/Math.max(1, R.vidas-1);
-    const W={chipa:1.6, chipa3:.6, mango:2.2, mango5:.8, coco:3.6+poco, terere:1.8+2*poco, nanduti:1.6+poco, tormenta:.4+poco*.6, viento:.3+poco*1.2, guampa:1.1, sol:.2+poco*1.2, mainumby:R.objs.some(o=>o.t==='mainumby')?0:.2+poco*.8};
+    const W={chipa:1.6, chipa3:.6, mango:2.2, mango5:.8, coco:3.6+poco, terere:1.8+2*poco, nanduti:1.6+poco, tormenta:.4+poco*.6, viento:.3+poco*1.2, guampa:1.1, sol:.2+poco*1.2, mainumby:R.objs.some(o=>o.t==='mainumby')?0:.2+poco*.8, bache:1.5};
     let tot=0; for(const o in W) tot+=W[o]; let x=Math.random()*tot; for(const o in W){ x-=W[o]; if(x<=0) return o; } return 'coco';
   }
   const n=R.orden.length, rel=n>1 ? (k.puesto-1)/(n-1) : .5;
   // el que va adelante recibe cosas flojas (cáscaras, cocos, escudo); el del fondo tiene chance de lo bueno para alcanzar a los primeros
   const hay=R.objs.some(o=>o.t==='mainumby');
   const W={chipa:3+rel, chipa3:rel>.3?3.5*rel:0, mango:4.5*(1-rel)+.4, mango5:rel<.75?1.5:.3, coco:3*(1-rel*.5), terere:rel>.1?1.4+1.6*rel:0, guampa:rel<.7?1.4:.5,
-    nanduti:2.4*(1-rel)+.4, tormenta:rel>.55?1.4*rel:0, viento:rel>.65?2.2*rel:0, sol:rel>.6?2.6*rel:0, mainumby:!hay && rel>.45?1.8*rel:0};
-  if(n<2){ W.coco=W.terere=W.tormenta=W.mango=W.mango5=W.guampa=W.mainumby=0; }
+    nanduti:2.4*(1-rel)+.4, tormenta:rel>.55?1.4*rel:0, viento:rel>.65?2.2*rel:0, sol:rel>.6?2.6*rel:0, mainumby:!hay && rel>.45?1.8*rel:0, bache:rel<.85?2.4:.6};
+  if(n<2){ W.coco=W.terere=W.tormenta=W.mango=W.mango5=W.guampa=W.mainumby=W.bache=0; }
   let tot=0; for(const o in W) tot+=W[o]; let x=Math.random()*tot;
   for(const o in W){ x-=W[o]; if(x<=0) return o; } return 'chipa';
 }
@@ -339,6 +340,12 @@ function hostPedido(R, d){
       if(R.arena){ x1=d.x+sx*L; z1=d.z+cz*L; const dd=Math.hypot(x1, z1), lim=T.radio-3; if(dd>lim){ x1*=lim/dd; z1*=lim/dd; } y1=alturaArena(T, x1, z1); }
       else { const N=T.N, f=d.f+L/T.paso, j=((Math.floor(f)%N)+N)%N, s=T.S[j], la=Math.max(-(s.w-1), Math.min(s.w-1, d.lat||0)); x1=s.x+s.nx*la; z1=s.z+s.nz*la; y1=s.y; }
       R.objs.push({id, t:'mango', x:x0, y:y0, z:z0, x0, y0, z0, x1, y1, z1, vuelo:0, dur:.8, de:d.pid, edad:0, vida:70});
+    }
+    else if(d.o==='bache'){
+      const sx=Math.sin(d.h), cz=Math.cos(d.h), L=28+Math.max(0, d.v||0)*.45, x0=d.x+sx*1.6, z0=d.z+cz*1.6, y0=d.y+1.4; let x1, y1, z1;
+      if(R.arena){ x1=d.x+sx*L; z1=d.z+cz*L; const dd=Math.hypot(x1, z1), lim=T.radio-4; if(dd>lim){ x1*=lim/dd; z1*=lim/dd; } y1=alturaArena(T, x1, z1); }
+      else { const N=T.N, fq=d.f+L/T.paso, j=((Math.floor(fq)%N)+N)%N, s=T.S[j], la=Math.max(-(s.w-1.8), Math.min(s.w-1.8, d.lat||0)); x1=s.x+s.nx*la; z1=s.z+s.nz*la; y1=s.y; }
+      R.objs.push({id, t:'bache', x:x0, y:y0, z:z0, x0, y0, z0, x1, y1, z1, vuelo:0, dur:.9, de:d.pid, edad:0, vida:60});
     }
     else if(d.o==='mango') R.objs.push({id, t:'mango', x:d.x-Math.sin(d.h)*2.8, y:d.y, z:d.z-Math.cos(d.h)*2.8, de:d.pid, edad:0, vida:70});
     else if(d.o==='mainumby'){   // va siempre por el que va primero
@@ -377,8 +384,9 @@ function pasoHost(R, dt){
   for(let q=R.objs.length-1; q>=0; q--){
     const o=R.objs[q]; o.edad+=dt; o.vida-=dt; let fuera=o.vida<=0;
     if(o.dur){ o.vuelo+=dt; const t=Math.min(1, o.vuelo/o.dur); o.x=o.x0+(o.x1-o.x0)*t; o.z=o.z0+(o.z1-o.z0)*t; o.y=o.y0+(o.y1-o.y0)*t+Math.sin(t*Math.PI)*4.5; if(t<1) continue; o.dur=0; o.y=o.y1; }
-    if(R.arena && o.t!=='mango') moverObjArena(R, o, dt);
-    else if(o.t!=='mango'){
+    const quieto=o.t==='mango'||o.t==='bache';
+    if(R.arena && !quieto) moverObjArena(R, o, dt);
+    else if(!quieto){
       if(o.t==='mainumby'){ const l=objetivoMainumby(R, o); if(!l){ R.objs.splice(q,1); continue; } o.a=l.pid; }
       const obj=o.a ? R.porPid[o.a] : null;
       if(obj && obj.fin==null && Math.hypot(obj.x-o.x, obj.z-o.z)<22){ const dx=obj.x-o.x, dz=obj.z-o.z, dd=Math.hypot(dx,dz)||1, pas=Math.min(dd, o.vel*1.15*dt); o.x+=dx/dd*pas; o.z+=dz/dd*pas; o.y+=(obj.y+(o.t==='mainumby'?1:0)-o.y)*.3; o.f=obj.idx; o.lat=obj.lat||0; }
@@ -387,15 +395,15 @@ function pasoHost(R, dt){
         o.x=s.x+(s2.x-s.x)*t+s.nx*la; o.z=s.z+(s2.z-s.z)*t+s.nz*la; o.y=s.y+(s2.y-s.y)*t+(o.t==='mainumby'?1:0); }
     }
     if(!fuera) for(const k of R.karts){
-      if(k.fantasma || k.muerto || (k.pid===o.de && o.edad<(o.t==='mango'?1.2:(R.arena?1.4:.6)))) continue;
-      const dx=k.x-o.x, dz=k.z-o.z, r=o.t==='mango'?2:2.3;
+      if(k.fantasma || k.muerto || (k.pid===o.de && o.edad<(quieto?1.2:(R.arena?1.4:.6)))) continue;
+      const dx=k.x-o.x, dz=k.z-o.z, r=o.t==='mango'?2:o.t==='bache'?2.5:2.3;
       if(dx*dx+dz*dz<r*r && Math.abs(k.y-o.y)<2.6){
         if(o.t==='mainumby'){   // al primero le da sí o sí; a los que se le cruzan los voltea y sigue de largo
           if(k.pid===o.a){ if(golpear(R, k, 'boom', o.de, true)){ fuera=true; break; } }
           else golpear(R, k, 'spin', o.de);
           continue; }
         if(o.t==='coco' && k.sost) R.emitir({k:'quita', pid:k.pid, por:o.de});   // el coco le saca el mango que lleva colgando, sin hacerle daño
-        else golpear(R, k, o.t==='terere'||o.t==='guampa'?'hielo':'spin', o.de);
+        else golpear(R, k, o.t==='terere'||o.t==='guampa'?'hielo':o.t==='bache'?'bache':'spin', o.de);
         fuera=true; break; }
     }
     if(fuera) R.objs.splice(q, 1);
@@ -435,14 +443,14 @@ function aplicarEvento(R, e){
   if(e.k==='golpe' && k && R.arena){
     if(k.muerto) return R.alFx(e);
     k.vidas=Math.max(0, (k.vidas==null?R.vidas:k.vidas)-1); const por=R.porPid[e.por]; if(por && por!==k) por.golpes=(por.golpes|0)+1;
-    if(k.local){ if(e.c==='hielo'){ k.hielo=1.7; k.v*=.2; } else { k.spin=e.c==='boom'?1.7:1.1; k.v*=e.c==='boom'?.1:.35; } k.drift=0; k.dCarga=0; k.dNivel=0; k.boost=0; k.sol=0; k.viento=0; k.parpadeo=3.2; }
-    else { if(e.c==='hielo') k.hielo=1; else k.spin=1; k.parpadeo=3.2; }
+    if(k.local){ if(e.c==='hielo'){ k.hielo=1.7; k.v*=.2; } else if(e.c==='bache'){ k.vy=6.5; k.aire=.001; k.v*=.4; k.spin=.6; } else { k.spin=e.c==='boom'?1.7:1.1; k.v*=e.c==='boom'?.1:.35; } k.drift=0; k.dCarga=0; k.dNivel=0; k.boost=0; k.sol=0; k.viento=0; k.parpadeo=3.2; }
+    else { if(e.c==='hielo') k.hielo=1; else k.spin=e.c==='bache'?.6:1; k.parpadeo=3.2; }
     if(k.vidas<=0 && R.host && !k.muerto) R.emitir({k:'afuera', pid:k.pid, t:Math.round(R.t*100)/100});
   } else if(e.k==='afuera' && k){
     k.muerto=true; k.vidas=0; k.finT=e.t; k.item=null; k.itemPend=null; k.ruleta=0; k.v=0; k.escudo=0; k.viento=0;
   } else if(e.k==='golpe' && k){
-    if(k.local){ if(e.c==='hielo'){ k.hielo=1.7; k.v*=.2; } else { k.spin=e.c==='boom'?1.7:1.1; k.v*=e.c==='boom'?.1:.35; } k.drift=0; k.dCarga=0; k.dNivel=0; k.boost=0; k.sol=0; k.viento=0; k.parpadeo=0; }
-    else if(e.c==='hielo') k.hielo=1; else k.spin=1;
+    if(k.local){ if(e.c==='hielo'){ k.hielo=1.7; k.v*=.2; } else if(e.c==='bache'){ k.vy=6.5; k.aire=.001; k.v*=.4; k.spin=.6; } else { k.spin=e.c==='boom'?1.7:1.1; k.v*=e.c==='boom'?.1:.35; } k.drift=0; k.dCarga=0; k.dNivel=0; k.boost=0; k.sol=0; k.viento=0; k.parpadeo=0; }
+    else if(e.c==='hielo') k.hielo=1; else k.spin=e.c==='bache'?.6:1;
   } else if(e.k==='escudo' && k){ k.escudo=0; k.parpadeo=k.local?.9:0; }
   else if(e.k==='tormenta'){ R.tormenta=e.dur; for(const q of R.karts) if(q.local && q.pid!==e.de && q.viento<=0 && !(q.sol>0) && q.fin==null) q.lento=e.dur; }
   else if(e.k==='obj' && k && k.local){ if(e.o){ k.itemPend=e.o; if(k.ruleta<=0) k.ruleta=.6; } else k.ruleta=0; }
@@ -541,7 +549,7 @@ function botArena(R, k, dt){
     if(R.t>=b.usaEn){
       const o=k.item; let ok=true;
       if(blanco){ const dx=blanco.x-k.x, dz=blanco.z-k.z, dd=Math.hypot(dx,dz), fr=(dx*sx+dz*cz)/(dd||1);
-        if(o==='coco' || o==='guampa') ok = fr>.93 && dd<45; else if(o==='terere') ok = dd<60; else if(o==='mango') ok = fr<-.6 && dd<25 || Math.random()<.004; }
+        if(o==='coco' || o==='guampa' || o==='bache') ok = fr>.93 && dd<(o==='bache'?34:45); else if(o==='terere') ok = dd<60; else if(o==='mango') ok = fr<-.6 && dd<25 || Math.random()<.004; }
       if(o==='guampa') ok=ok && Math.random()<.3 || R.t-(k.itemT||0)>18;
       if(b.niv==='facil' && Math.random()<.5) ok=ok && Math.random()<.02;
       if(ok){ inp.usar=1; k.usarPrev=0; b.usaEn=R.t+1+Math.random()*2; }

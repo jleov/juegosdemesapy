@@ -192,6 +192,9 @@ body.editando #editCtrl{display:block}
 #tObj{width:70px;height:70px;right:calc(112px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom))}
 #tObj.lleno{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
 #tFreno{width:60px;height:60px;right:calc(116px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));font-size:15px}
+#tAtras{width:54px;height:54px;right:calc(198px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));font-size:22px}
+#tAtras{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0}
+#tAtras small{font-size:8px;margin-top:1px}
 #tGas{width:76px;height:76px;right:calc(28px + env(safe-area-inset-right));bottom:calc(140px + env(safe-area-inset-bottom));font-size:22px;background:rgba(31,154,70,.55)}
 #btnReco{position:absolute;right:8px;top:188px;z-index:16;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(10,14,40,.55);color:#fff;font-size:20px;cursor:pointer;pointer-events:auto}
 #rotate{position:fixed;inset:0;z-index:95;background:#0a1a44;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:20px;font-weight:800}
@@ -356,7 +359,7 @@ body.editando #editCtrl{display:block}
     <div id="cartelPista"></div>
     <div id="hAviso" onclick="volverPista()"></div>
     <div id="hChat"></div>
-    <div id="ayudaTeclas">⬅️➡️ doblar · ⬆️ acelerar · ⬇️ frenar · Espacio derrapar · X objeto · R volver a la pista · 🏎️ volante: O derrapa, X lanza</div>
+    <div id="ayudaTeclas">⬅️➡️ doblar · ⬆️ acelerar · ⬇️ frenar · Espacio derrapar · X objeto · C mirar atrás · R volver a la pista · 🏎️ volante: O derrapa, X lanza</div>
   </div>
   <button id="btnReco" onclick="volverPista()" title="Volver a la pista (R)">↺</button>
   <div class="topbar">
@@ -411,6 +414,7 @@ body.editando #editCtrl{display:block}
   <button id="tGas" data-t="gas">GO</button>
   <button id="tObj" data-t="usar">🎁<small>OBJETO</small></button>
   <button id="tFreno" data-t="freno">FRENO</button>
+  <button id="tAtras" data-t="atras" aria-label="Mirar atrás">👀<small>ATRÁS</small></button>
   <button id="tDerr" data-t="derrape">↯<small>DERRAPE</small></button>
 </div>
 <div id="editCtrl">
@@ -433,10 +437,10 @@ body.editando #editCtrl{display:block}
 <script src="pistas.js?v=14"></script>
 <script src="efectos.js?v=1"></script>
 <script src="mundo.js?v=14"></script>
-<script src="karts3d.js?v=23"></script>
-<script src="carrera.js?v=20"></script>
+<script src="karts3d.js?v=24"></script>
+<script src="carrera.js?v=21"></script>
 <script src="sala.js?v=13"></script>
-<script src="juego.js?v=26"></script>
+<script src="juego.js?v=27"></script>
 <script src="mando.js?v=3"></script>
 <script src="caras.js?v=12"></script>
 <script src="../dueno-link.js?v=2"></script>
