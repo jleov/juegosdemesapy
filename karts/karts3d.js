@@ -118,7 +118,7 @@ function normalizar(o, c, H, L){
   // quitar = sacar la base plana donde viene apoyado el modelo (la pieza más ancha y finita)
   if(c.quitar){ o.updateMatrixWorld(true); const B=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()), fuera=[]; o.traverse(m=>{ if(m.isMesh){ const t=new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()); if(t.y<B.y*.15 && t.x>B.x*.8 && t.z>B.z*.8) fuera.push(m); } }); fuera.forEach(m=>m.parent.remove(m)); }
   o.traverse(m=>{ if(m.isMesh){ const lista=Array.isArray(m.material)?m.material:[m.material];
-    const nuevos=lista.map(v=>{ if(v.map) v.map.encoding=THREE.LinearEncoding; const n=new THREE.MeshLambertMaterial({map:v.map||null, color:v.map?'#ffffff':v.color, vertexColors:!!m.geometry.attributes.color, side:v.side}); n.name=v.name; return n; });
+    const nuevos=lista.map(v=>{ if(v.map) v.map.encoding=THREE.LinearEncoding; const n=new THREE.MeshLambertMaterial({map:v.map||null, color:v.map?'#ffffff':v.color, vertexColors:!!m.geometry.attributes.color, side:v.side, skinning:!!m.isSkinnedMesh}); n.name=v.name; return n; });
     m.material=Array.isArray(m.material)?nuevos:nuevos[0]; } });
   const r=new THREE.Group(); r.rotation.y=c.ry||0; r.add(o); const w=new THREE.Group(); w.add(r); w.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(w), s=b.getSize(new THREE.Vector3()), e=Math.min((c.H||H)/s.y, (c.L||L)/Math.max(s.x,s.z));
@@ -128,23 +128,28 @@ function normalizar(o, c, H, L){
    Solo se piden los que están en esta lista; reemplazan al animal y al vehículo de arriba. Si no cargan, queda lo de antes.
    L = largo, H = alto, ry = para dónde mira, y = altura. Las piezas que se llamen rueda/wheel giran con el kart. */
 const TRIPO = {jagua:{L:2.6, H:3.2}, kapi:{L:2.6, H:3.2}, jakare:{L:3.0, H:3.2}, tuka:{L:2.5, H:3.2}, kure:{L:2.6, H:3.2}, aguara:{L:2.6, H:3.2}, kai:{L:2.5, H:3.2}, lobope:{L:3.0, H:3.2}};
-const VTRI = 1;     // subir si se cambian los .glb de Tripo
+const VTRI = 2;     // subir si se cambian los .glb de Tripo
 const esRueda = n => /rueda|wheel|tire|tyre|llanta/i.test(n||'');
 function cargarModelos(){
   if(K3.cargando || !THREE.GLTFLoader) return; K3.cargando=true; const L=new THREE.GLTFLoader(); K3.tri=K3.tri||{};
   const listo=()=>{ K3.esperan=K3.esperan.filter(v=>{ if(v.tirado) return false; ponerModelo(v); return !(v.tri || (v.modelo && v.vehM)); }); };
   if(typeof cargarDecoTripo==='function') cargarDecoTripo();
-  for(const id in TRIPO) L.load('tripo/'+id+'.glb?v='+VTRI, g=>{ g.scene.traverse(m=>{ if(m.isMesh) for(const x of [].concat(m.material)) if(x.isMeshStandardMaterial){ x.metalness=Math.min(x.metalness,.1); x.roughness=Math.max(x.roughness,.55); } }); K3.tri[id]=normalizar(g.scene, TRIPO[id], 2.4, 2.6); listo(); }, undefined, ()=>{ delete TRIPO[id]; listo(); });
+  for(const id in TRIPO) L.load('tripo/'+id+'.glb?v='+VTRI, g=>{ g.scene.traverse(m=>{ if(m.isMesh) for(const x of [].concat(m.material)) if(x.isMeshStandardMaterial){ x.metalness=Math.min(x.metalness,.1); x.roughness=Math.max(x.roughness,.55); } }); K3.tri[id]=normalizar(g.scene, TRIPO[id], 2.4, 2.6); K3.triAnim=K3.triAnim||{}; K3.triAnim[id]=g.animations||[]; g.scene.traverse(m=>{ if(m.isSkinnedMesh) m.frustumCulled=false; }); listo(); }, undefined, ()=>{ delete TRIPO[id]; listo(); });
   for(const id in MODELOS) L.load('modelos/'+id+'.glb?v='+VMOD, g=>{ K3.mod[id]=normalizar(g.scene, MODELOS[id], 1.4, 2.2); listo(); }, undefined, ()=>{});
   for(const id in VEHICULOS) L.load('vehiculos/'+id+'.glb?v='+VMOD, g=>{ K3.veh[id]=normalizar(g.scene, VEHICULOS[id], 2.2, 2.7); listo(); }, undefined, ()=>{});
 }
-function copiar(t, mats){ const m=t.clone(true); m.traverse(x=>{ if(x.isMesh){ x.material=Array.isArray(x.material)?x.material.map(y=>y.clone()):x.material.clone(); [].concat(x.material).forEach(y=>mats.push(y)); } }); return m; }
+function copiar(t, mats){ let conHuesos=false; t.traverse(x=>{ if(x.isSkinnedMesh) conHuesos=true; });
+  const m=conHuesos && THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(t) : t.clone(true); m.traverse(x=>{ if(x.isMesh){ x.material=Array.isArray(x.material)?x.material.map(y=>y.clone()):x.material.clone(); [].concat(x.material).forEach(y=>mats.push(y)); } }); return m; }
 function ponerModelo(v){
   const id=piloto(v.ch).id;
   if(TRIPO[id]){ if(v.tri || !K3.tri[id]) return; const c=TRIPO[id], m=copiar(K3.tri[id], v.mMod);
     if(v.modelo){ v.pil.remove(v.modelo); v.modelo=null; } if(v.vehM){ v.cuerpo.remove(v.vehM); v.vehM=null; }
     m.position.y=c.y||0; v.pil.add(m); v.tri=m; v.malla.visible=false; v.pilMallas.forEach(x=>x.visible=false); v.ruedas.forEach(r=>{ if(r) r.visible=false; });
     v.ruedasTri=[]; v.cabezaTri=null; m.traverse(x=>{ if(esRueda(x.name)){ x.rotation.order='YXZ'; x.userData.r0={x:x.rotation.x, y:x.rotation.y}; x.userData.del=/D[LR]?$|del|front/i.test(x.name); v.ruedasTri.push(x); } else if(/cabeza|head/i.test(x.name) && !v.cabezaTri){ x.userData.r0y=x.rotation.y; v.cabezaTri=x; } }); v.conSombra=false;
+    // pilotos con esqueleto: el volante y los brazos giran con la dirección (animaciones de Tripo, manejadas a mano)
+    const clips=(K3.triAnim||{})[id]||[], cl=n=>clips.find(c=>c.name===n);
+    if(cl('recto') && cl('doblar_izq') && cl('doblar_der')){ const mx=new THREE.AnimationMixer(m), ac={}; for(const n of ['recto','doblar_izq','doblar_der']){ const a=mx.clipAction(cl(n)); a.play(); a.paused=true; a.setEffectiveWeight(n==='recto'?1:0); ac[n]=a; }
+      mx.update(0); v.mixer=mx; v.acc=ac; v.volG=0; }
     if(v.op<1) v.fantasma(v.op); return; }
   if(!v.modelo && K3.mod[id]){ const c=MODELOS[id], m=copiar(K3.mod[id], v.mMod);
     m.position.set(0, c.y||.5, c.z||-.15); m.rotation.set(c.rx||0, 0, 0); v.pil.add(m); v.modelo=m; v.pilMallas.forEach(x=>x.visible=false); }
@@ -153,6 +158,10 @@ function ponerModelo(v){
     m.position.y=c.y||0; v.cuerpo.add(m); v.vehM=m; v.malla.visible=false; if(!c.ruedas) v.ruedas.forEach(r=>{ if(r) r.visible=false; }); }
   if(v.op<1) v.fantasma(v.op);
 }
+// g de -1 a 1, positivo = izquierda: una sola animación con peso 1 y el tiempo marca cuánto se gira
+function girarVolante(v, g){ const a=v.acc, gi=Math.abs(g)<.02?0:g;
+  a.recto.setEffectiveWeight(gi===0?1:0); a.doblar_izq.setEffectiveWeight(gi>0?1:0); a.doblar_der.setEffectiveWeight(gi<0?1:0);
+  if(gi>0) a.doblar_izq.time=gi*.299; else if(gi<0) a.doblar_der.time=-gi*.299; v.mixer.update(0); }
 function crearKart3D(ch, color){
   const p=piloto(ch), g=new THREE.Group(), cuerpo=new THREE.Group(); g.add(cuerpo);
   const b=new Obra(), bp=new Obra(), bi=new Obra(), bd=new Obra(); const ruedasDef=dibujarVehiculo(b, p.id, color||p.color); dibujarPiloto(bp, p.id, {i:bi, d:bd});
@@ -377,7 +386,8 @@ const M3 = (() => {
       const giroR=k.rodado||0;
       v.ruedas.forEach((r,i)=>{ if(!r) return; r.rotation.x=giroR; r.rotation.y=i<2?-(k.steerVis||0)*.45:0; });
       if(v.ruedasTri){ for(const r of v.ruedasTri){ const o=r.userData.r0; r.rotation.x=o.x+giroR; r.rotation.y=o.y+(r.userData.del ? -(k.steerVis||0)*.45 : 0); }
-        if(v.cabezaTri){ const c=v.cabezaTri; c.rotation.y+=((c.userData.r0y-(k.steerVis||0)*.35)-c.rotation.y)*.2; } }
+        if(v.cabezaTri){ const c=v.cabezaTri; c.rotation.y+=((c.userData.r0y-(k.steerVis||0)*.35)-c.rotation.y)*.2; }
+        if(v.mixer){ const obj=Math.max(-1, Math.min(1, -(k.steerVis||0)*1.25)); v.volG+=(obj-v.volG)*Math.min(1, dt*12); girarVolante(v, v.volG); } }
       const turbo=k.boost>0||k.viento>0||k.sol>0;
       v.llamas.forEach((l,i)=>{ l.visible=turbo; if(turbo){ const s=.8+Math.random()*.7; l.scale.set(1,1,s*(k.viento>0?1.5:1)); } });
       const dn=k.drift?k.dNivel:0;
