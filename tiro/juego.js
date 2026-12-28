@@ -66,6 +66,7 @@
     for (const k of ['boom', 'fuego', 'destello']) if (luz[k]) luz[k].visible = q.luces;
     if (EF) EF.op.cantidad = cuantoEf(); if (EFV) EFV.op.cantidad = cuantoEf();
     fogVisto = 0;
+    if (HD_CAMP.includes(mapaId)) { hdLento = false; ruinasVer(); }
   }
   // la niebla corta la vista: lo que queda detrás no se dibuja
   function distTick() {
@@ -92,6 +93,7 @@
       if (autoN >= 4) {
         const prom = autoSum / autoN, meta = Math.min(60, fpsLim || 60), max = GQ.auto.pr();
         autoSum = autoN = 0;
+        if (hdFps(prom, meta)) return;
         let n = escala;
         if (prom < meta * 0.75) n = Math.max(0.45, escala - 0.15);
         else if (prom > meta * 0.95) n = Math.min(max, escala + 0.1);
@@ -170,7 +172,7 @@
     if (mapaId === id && mapGroup) return;
     ruinasSoltar();
     if (mapGroup) { scene.remove(mapGroup); mapGroup.traverse(o => o.geometry && o.geometry.dispose()); }
-    mapaId = id; const M = W.mapa(id), cfg = CIELO[id] || M.cielo || CIELO.mercado;
+    mapaId = id; kitVe = null; const M = W.mapa(id), cfg = CIELO[id] || M.cielo || CIELO.mercado;
     M.piso = cfg[2]; if (EF) EF.limpiar();
     puertasB = {};
     // reflectores de algunos mapas (la fachada de la Basílica)
@@ -178,6 +180,7 @@
     for (const [x, y, z, col, it, dist] of (M.luces || [])) { const l = new T.PointLight(col, it, dist, 1.5); l.position.set(x, y, z); mapGroup.add(l); }
     scene.background = new T.Color(cfg[0]); scene.fog = new T.Fog(cfg[0], 45, 150);
     let ft; if (cfg[2] === 'estadio') ft = pisoEstadio(M); else { ft = tex(cfg[2]).clone(); ft.needsUpdate = true; ft.repeat.set(M.S, M.S); }
+    const kit = KIT[id] && KITS[id] !== null;   // mapa con piezas propias: lo de abajo se ve solo hasta que cargan (o si no cargan)
     const piso = new T.Mesh(new T.PlaneGeometry(2 * M.S + 2, 2 * M.S + 2), new T.MeshPhongMaterial({ color: cfg[1], map: ft, shininess: 4, specular: 0x0a0a0a }));
     piso.rotation.x = -Math.PI / 2; mapGroup.add(piso);
     // afuera: agua en el puerto, campo en las demás
@@ -214,11 +217,97 @@
     scene.add(mapGroup);
     // objetos 3D: mientras cargan se ven cajas, después los modelos
     propsGroup = null;
-    if (M.props && M.props.length) {
-      const tipos = [...new Set(M.props.map(p => p.t))];
+    const base = mapGroup.children.filter(o => o !== afuera);
+    const objetos = () => {
+      if (!(M.props && M.props.length)) return;
+      const tipos = [...new Set(M.props.filter(p => !enKit(p)).map(p => p.t))];
       if (tipos.every(t => t in GLBP)) ponerProps(M);
-      else { ponerProps(M); Promise.all(tipos.map(cargarProp)).then(() => { if (mapaId === id && mapGroup) ponerProps(M); }); }
+      else { ponerProps(M); Promise.all(tipos.map(cargarProp)).then(() => { if (mapaId === id && mapGroup === mio) ponerProps(M); }); }
+    };
+    const mio = mapGroup;
+    if (!kit) return objetos();
+    const poner = () => {
+      try { const g = kitJunto(KIT[id](M, KITS[id]), KITS[id]); for (const o of base) { mio.remove(o); o.traverse(q => q.geometry && q.geometry.dispose()); } mio.add(g); kitVe = id; }
+      catch (e) { console.warn('piezas del mapa', e); KITS[id] = null; kitVe = null; }
+      objetos();
+    };
+    if (KITS[id]) return poner();
+    ponerProps(M);
+    cargarKit(id).then(() => { if (mapaId !== id || mapGroup !== mio) return; if (KITS[id]) poner(); else objetos(); });
+  }
+
+  // ---------- mapas armados con piezas propias (modelos/mapas/<id>.glb): solo cambia el dibujo, los choques son los de siempre ----------
+  const celuGLB = () => matchMedia('(pointer:coarse)').matches ? '_movil' : '';
+  const KITS = {}, kitBaja = {}; let kitVe = null;   // KITS[id]: piezas por nombre, o null si no se pudo
+  function cargarKit(id) {
+    return kitBaja[id] || (kitBaja[id] = bajar('modelos/mapas/' + id + celuGLB() + '.glb?v=68').then(g => {
+      if (!g) { delete kitBaja[id]; return; }   // sin conexión: quedan las cajas y se vuelve a probar en la próxima partida
+      const P = {}; for (const o of g.scene.children) P[o.name] = o;
+      g.scene.traverse(o => { if (o.isMesh) { const m = o.material; if (m.map) m.map.anisotropy = 4; if (m.transparent) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } } });
+      KITS[id] = P;
+    }));
+  }
+  const EN_KIT = { c_mercado4: ['puesto_feria', 'cajon', 'barril', 'basurero', 'televisor', 'ropa', 'barrera', 'feria', 'estante'] };
+  const enKit = p => kitVe && kitVe === mapaId && EN_KIT[kitVe].includes(p.t);
+  const KIT = {
+    c_mercado4(M, P) {   // [pieza, x, y, z, giro, escala]
+      const L = [], S = M.S;
+      const pon = (n, x, y, z, ry = 0, e) => { if (!P[n]) throw new Error('falta la pieza ' + n); L.push([n, x, y, z, ry, e]); };
+      pon('Suelo', 0, 0, 0); pon('Postes', 0, 0, 0); pon('Sombra_piso', 0, 0, 0);
+      // cada techo del mapa marca un grupo de cuatro puestos
+      const cen = M.boxes.filter(b => Math.abs(b[1] - 2.9) < 0.01 && Math.abs(b[3] - b[0] - 6.6) < 0.01).map(b => [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2, b[6]]);
+      cen.forEach(([x, z, c], i) => {
+        const k = i + 1; pon('Puestos_' + k % 8, x, 0, z); pon('Techo_' + c + (k % 2 ? '_cartel' : ''), x, 0, z);
+        if (P.Banderines && k % 4) {
+          if (cen.some(q => q[0] === x + 9 && q[1] === z)) pon('Banderines', x + 4.5, 0, z);
+          if (cen.some(q => q[0] === x && q[1] === z - 9)) pon('Banderines', x, 0, z - 4.5, Math.PI / 2);
+        }
+      });
+      // las casas de alrededor
+      for (let i = 0; i < 8; i++) { const a = -S + 8.5 * i + 4.25, f = q => 'Fachada_' + ((i + q) % 8 + 1); pon(f(0), a, 0, -S); pon(f(3), -a, 0, S, Math.PI); pon(f(5), -S, 0, -a, Math.PI / 2); pon(f(2), S, 0, a, -Math.PI / 2); }
+      for (const b of M.boxes) if (!b[7] && Math.abs(b[4] - 3.2) < 0.01) pon('Muro_' + Math.round(b[3] - b[0]), (b[0] + b[3]) / 2, 0, (b[2] + b[5]) / 2);
+      const CJ = ['Cajon_cerrado', 'Cajon_tomates', 'Cajon_naranjas', 'Cajon_gris'], BA = ['Barril_azul', 'Barril_oxido', 'Barril_verde', 'Barril_gris'];
+      M.props.forEach((p, i) => {
+        const h = p.q * Math.PI / 2, r = i + 1;
+        if (p.t === 'puesto_feria') return;
+        if (p.t === 'cajon') pon(CJ[r * 7 % 4], p.x, p.y, p.z, h, [p.w, p.h, p.d]);
+        else if (p.t === 'barril') pon(BA[r * 3 % 4], p.x, p.y, p.z, 0, [p.w / 0.675, p.h / 1.1, p.d / 0.675]);
+        else if (p.t === 'publi') pon('Cartel_' + p.w, p.x, p.y, p.z, h);
+        else if (EN_KIT.c_mercado4.includes(p.t)) pon(p.t[0].toUpperCase() + p.t.slice(1), p.x, p.y, p.z, h);
+      });
+      return L;
+    },
+  };
+  function kitJunto(L, P) {   // todo junto, una malla por material
+    const G = new T.Group(), R = new T.Group();
+    for (const [n, x, y, z, ry, e] of L) { const o = P[n].clone(true); o.position.set(x, y, z); o.rotation.y = ry; if (e) o.scale.set(e[0], e[1], e[2]); G.add(o); }
+    fundir(G, R); return R;
+  }
+  // ---------- Mercado 4 en calidad alta (mercado_escena.js): solo computadora, con gráficos en Automático, Alto o Ultra ----------
+  const HD_CAMP = ['c_mercado4']; let hdLento = false, hdDesde = 0, hdMal = 0;
+  const hdQuiere = () => HD_CAMP.includes(mapaId) && !noche && !J.esCelu && !celuGLB() && !hdLento && ['auto', 'alto', 'ultra'].includes(graf) && ren.capabilities.isWebGL2 && !!ren.extensions.get('EXT_color_buffer_float');
+  const hdNivel = () => graf === 'ultra' ? 2 : 1;
+  let hdBaja = null; const hdJs = () => hdBaja || (hdBaja = bajaJs('mercado_escena.js?v=68').catch(e => { hdBaja = null; throw e; }));
+  async function hdArmar(id) {
+    const M = W.mapa(id), otros = M.props.filter(p => !EN_KIT[id].includes(p.t));
+    await Promise.all([cargarKit(id), hdJs(), ...[...new Set(otros.map(p => p.t))].map(cargarProp)]);
+    if (!KITS[id]) throw new Error('sin piezas');
+    const autos = new T.Group();
+    for (const p of otros) {
+      const piv = new T.Group(); piv.rotation.y = p.q * Math.PI / 2; piv.position.set(p.x, p.y, p.z);
+      if (p.t === 'publi') { const v = cartelPubli({ ...p, w: p.w - 0.12, h: p.h - 0.12, d: p.d + 0.02 }); v.position.y += 0.06; piv.add(v); }
+      else if (GLBP[p.t]) piv.add(aMedida(p)); else continue;
+      autos.add(piv);
     }
+    return { M, piezas: KITS[id], lista: KIT[id](M, KITS[id]), autos };
+  }
+  function hdFps(prom, meta) {   // en automático: si no llega, primero baja los efectos y después vuelve al dibujo liviano
+    if (!RU || !RU.calidad || performance.now() - hdDesde < 6000) return false;
+    if (prom >= meta * 0.75) { hdMal = 0; return false; }
+    if (++hdMal < 2) return true;
+    hdMal = 0; hdDesde = performance.now();
+    if (RU.calidad() > 0) RU.calidad(RU.calidad() - 1); else { hdLento = true; ruinasVer(); }
+    return true;
   }
 
   // ================= mapas de alta calidad: Ruinas Jesuíticas y Playa de Contenedores (solo computadora) =================
@@ -230,30 +319,44 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=67'), bajaJs('playa_dibujo.js?v=67'), bajaJs('playa_escena.js?v=67')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=68'), bajaJs('playa_dibujo.js?v=68'), bajaJs('playa_escena.js?v=68')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=67'), js('ruinas_lujo.js?v=67'), js('ruinas_escena.js?v=67')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=68'), js('ruinas_lujo.js?v=68'), js('ruinas_escena.js?v=68')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
   J.bajarMapa = S => { const m = S.settings.map; if ((m === 'ruinas' || m === 'playa') && S.settings.mode !== 'campana' && !J.esCelu) (m === 'playa' ? playaBajar : ruinasBajar)().catch(() => { }); };
-  function ruinasSoltar() { ruTurno++; $('#cargaMapa').classList.add('hidden'); if (!RU) return; if (RU.grupo && mapGroup) mapGroup.remove(RU.grupo); RU.soltar(); RU = null; if (luz.sol) luz.sol.position.set(30, 60, 18); }
+  function ruinasSoltar() { ruTurno++; $('#cargaMapa').classList.add('hidden'); if (!RU) return; if (RU.grupo && mapGroup) mapGroup.remove(RU.grupo); if (RU.calidad && mapGroup) { mapGroup.visible = true; const M = W.mapa(mapaId), c = M.cielo || CIELO.mercado; scene.background = new T.Color(c[0]); scene.fog = new T.Fog(c[0], 45, 150); } RU.soltar(); RU = null; fogVisto = 0; if (luz.sol) luz.sol.position.set(30, 60, 18); }
   function ruinasLuz() {   // con la calidad alta el cielo y la niebla son de la otra escena; los personajes toman el mismo sol
     if (!RU || !RU.hd) return;
     if (RU.oscuro) RU.oscuro(noche);
     scene.background = null; if (noche) return;   // de noche queda la niebla negra del juego
     scene.fog = null;
+    if (RU.calidad) { luz.sol.position.copy(RU.DIR).multiplyScalar(80); luz.sol.color.set('#ffdcae'); luz.sol.intensity = 0.95; luz.cielo.color.set('#d3dfef'); luz.cielo.groundColor.set('#8b7a66'); luz.cielo.intensity = 0.7; return; }
     if (RU.id === 'playa') { luz.sol.position.copy(RU.DIR).multiplyScalar(80); luz.sol.color.set('#ffe2bd'); luz.sol.intensity = 0.85; luz.cielo.color.set('#d5dde8'); luz.cielo.groundColor.set('#8d8274'); luz.cielo.intensity = 0.72; return; }
     luz.sol.position.copy(RU.DIR).multiplyScalar(80); luz.sol.color.set('#ffe0b0'); luz.sol.intensity = 0.95;
     luz.cielo.color.set('#cfdcf2'); luz.cielo.groundColor.set('#b98f6a'); luz.cielo.intensity = 0.72;
   }
+  let hdArma = null;
+  const hdLuzComun = () => { if (C && C.S()) ambiente(C.S()); };
   function ruinasVer() {
-    const pl = mapaId === 'playa'; if ((mapaId !== 'ruinas' && !pl) || J.esCelu) return;
+    const pl = mapaId === 'playa';
+    if (HD_CAMP.includes(mapaId)) {   // mapas de la campaña: el dibujo liviano ya está puesto; el de calidad alta lo tapa
+      const hd = hdQuiere(); if (!hd) { if (RU) { ruinasSoltar(); hdLuzComun(); } return; }
+      if (RU && RU.id === mapaId) { RU.calidad(Math.min(hdNivel(), graf === 'auto' ? RU.calidad() : 2)); ruinasLuz(); return; }
+      if (hdArma === mapaId) return; ruinasSoltar(); const t = ruTurno, id = hdArma = mapaId, el = $('#cargaMapa'); el.classList.remove('hidden'); el.querySelector('span').textContent = '🌇'; el.querySelector('b').textContent = 'Preparando el Mercado 4…';
+      hdArmar(id).then(d => new Promise(si => setTimeout(() => si(d), 80))).then(d => t === ruTurno && MercadoEscena.armar({ T, W, ren, luz, juego: scene, cam, nivel: hdNivel(), ...d })).then(r => {
+        if (hdArma === id) hdArma = null; if (!r) return; if (t !== ruTurno || !hdQuiere()) { r.soltar(); if (t === ruTurno) el.classList.add('hidden'); return; }
+        RU = r; mapGroup.visible = false; ruinasLuz(); fogVisto = 0; hdDesde = performance.now(); hdMal = 0; el.classList.add('hidden');
+      }).catch(e => { console.warn('mercado', e); if (hdArma === id) hdArma = null; hdLento = true; if (t === ruTurno) el.classList.add('hidden'); });   // queda el dibujo liviano
+      return;
+    }
+    if ((mapaId !== 'ruinas' && !pl) || J.esCelu) return;
     if (pl && !ren.capabilities.isWebGL2) return;   // queda el dibujo simple de cajas
     const hd = pl || (!noche && ruCal === 'alta' && ren.capabilities.isWebGL2);
     if (RU && RU.hd === hd) { ruinasLuz(); return; }
@@ -271,6 +374,9 @@
     for (const r of remotos.values()) { if (!RU || !r.g.visible || !r.cur) continue;
       let s = sombras[i]; if (!s) { s = sombras[i] = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), sombraM); s.rotation.x = -Math.PI / 2; scene.add(s); }
       s.visible = true; s.position.set(r.cur.x, W.piso(M, r.cur.x, r.cur.z, r.cur.y + 0.1) + 0.07, r.cur.z); i++; }
+    if (RU && RU.calidad) for (const z of zombis.values()) { if (!z.cur || z.muerto || !z.g.visible) continue;
+      let s = sombras[i]; if (!s) { s = sombras[i] = new T.Mesh(new T.PlaneGeometry(1.15, 1.15), sombraM); s.rotation.x = -Math.PI / 2; scene.add(s); }
+      s.visible = true; s.position.set(z.g.position.x, W.piso(M, z.g.position.x, z.g.position.z, z.g.position.y + 0.1) + 0.05, z.g.position.z); i++; }
     for (; i < sombras.length; i++) sombras[i].visible = false;
   }
 
@@ -283,10 +389,11 @@
     fuente: c => c.lerp(new T.Color('#d8d2c4'), 0.3),
   };
   let propsGroup = null, lamparas = [], humeantes = [];
+  const VEH_GLB = { colectivo: 'bus', helicoptero: 'helicoptero', jeep: 'jeep' };   // vehículos propios (modelos/vehiculos, con versión para celular)
   function cargarProp(t) {
     if (cargaP[t]) return cargaP[t];
     if (!T.GLTFLoader || W.PROPS[t].archivo === false) { GLBP[t] = null; return cargaP[t] = Promise.resolve(null); }
-    return cargaP[t] = new Promise(res => new T.GLTFLoader().load('modelos/props/' + t + '.glb', g => {
+    return cargaP[t] = new Promise(res => new T.GLTFLoader().load(VEH_GLB[t] ? 'modelos/vehiculos/' + VEH_GLB[t] + celuGLB() + '.glb?v=68' : 'modelos/props/' + t + '.glb', g => {
       prepararGLB(g); g.scene.updateMatrixWorld(true);
       // retoques de color: lapacho bien rosado, columnas de piedra clara
       if (TINTE[t]) { const vistos = new Set(); g.scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if (!vistos.has(m) && m.color) { vistos.add(m); TINTE[t](m.color); } }); }); }
@@ -305,11 +412,17 @@
     }
     return new T.Sprite(lampMat);
   }
+  function aMedida(p) {   // el modelo estirado a la medida del mapa
+    const g = GLBP[p.t], c = g.caja, sz = c.getSize(new T.Vector3()), ce = c.getCenter(new T.Vector3());
+    const sx = p.w / sz.x, sy = p.h / sz.y, sz2 = p.d / sz.z, hold = new T.Group(); hold.add(g.scene.clone(true));
+    hold.scale.set(sx, sy, sz2); hold.position.set(-ce.x * sx, -c.min.y * sy, -ce.z * sz2); return hold;
+  }
   function ponerProps(M) {
     if (propsGroup) { mapGroup.remove(propsGroup); propsGroup.traverse(o => { if (o.geometry && o.userData.propio) o.geometry.dispose(); }); }
     propsGroup = new T.Group(); lamparas = []; humeantes = []; puertasP = {};
     const sueltos = new T.Group();
     for (const p of M.props) {
+      if (enKit(p)) continue;
       const P = W.PROPS[p.t], piv = new T.Group();
       piv.rotation.y = p.q * Math.PI / 2; piv.position.set(p.x, p.y, p.z);
       if (P.brillo) {
@@ -324,7 +437,11 @@
         if ((M.abiertas || []).includes(p.puerta)) { if (p.abre && p.abre[1] < -1) continue; if (p.abre) { piv.position.x += p.abre[0]; piv.position.y += p.abre[1]; piv.position.z += p.abre[2]; } }
         else (puertasP[p.puerta] = puertasP[p.puerta] || []).push(piv);
       }
-      if (p.t === 'publi') { piv.add(cartelPubli(p)); propsGroup.add(piv); continue; }
+      if (p.t === 'publi') {
+        if (kitVe && kitVe === mapaId) { const v = cartelPubli({ ...p, w: p.w - 0.12, h: p.h - 0.12, d: p.d + 0.02 }); v.position.y += 0.06; piv.add(v); }   // las letras van sobre la tabla con marco
+        else piv.add(cartelPubli(p));
+        propsGroup.add(piv); continue;
+      }
       const g = GLBP[p.t];
       if (!g) {
         // todavía no cargó (o no hay internet): una caja del color del objeto
@@ -333,11 +450,7 @@
         const m = new T.Mesh(cajaGeo(w, h, d), matCaja(P.c)); m.position.y = h / 2; m.userData.propio = true; piv.add(m); propsGroup.add(piv);
         continue;
       }
-      const c = g.caja, sz = c.getSize(new T.Vector3()), ce = c.getCenter(new T.Vector3());
-      const sx = p.w / sz.x, sy = p.h / sz.y, sz2 = p.d / sz.z;
-      const hold = new T.Group(); hold.add(g.scene.clone(true));
-      hold.scale.set(sx, sy, sz2); hold.position.set(-ce.x * sx, -c.min.y * sy, -ce.z * sz2);
-      piv.add(hold); dest.add(piv);
+      piv.add(aMedida(p)); dest.add(piv);
       if (false) {
         const b = brilloLampara(), k = p.t === 'torre_luz' ? 7 : 1.3;
         b.scale.set(k, k, 1); b.position.set(P.brillo[0] * p.w, P.brillo[1] * p.h, P.brillo[2] * p.d); b.visible = noche;
@@ -509,7 +622,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=67', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=67', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
+      L.load(u + '?v=68', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=68', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (modelosListos) { try { armasVM(); } catch (e) { console.warn('armas 3D', e); } rehacer(); }
@@ -532,7 +645,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=67'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=68'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       if (window.crearSalto) try { crearSalto.pelo(T, g, k); } catch (e) { console.warn('pelo de ' + k, e); }   // antes de copiarlo
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
@@ -884,7 +997,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargandoZ = Promise.all(Object.entries(ARCH_Z).map(([k, u]) => new Promise(res =>
-      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=67', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
+      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=68', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
       .then(() => { for (const z of zombis.values()) scene.remove(z.g); zombis.clear(); return true; });
     return cargandoZ;
   };
@@ -1504,7 +1617,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=67').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=68').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -2845,8 +2958,8 @@
   // ---------- al terminar cada nivel: el escuadrón se escapa del lugar ----------
   // medidas de cada vehículo; frente: hacia dónde mira el modelo (0 = +z)
   const VEHI = {
-    helicoptero: { w: 9, h: 3.2, d: 10, sube: true, frente: 0, asientos: [[-0.55, 0.45, 0.9, 1], [0.55, 0.45, 0.9, -1], [-0.55, 0.45, -0.3, 1], [0.55, 0.45, -0.3, -1]] },
-    jeep: { h: 2.3, frente: 0, asientos: [[-0.42, 0.62, 0.05], [0.42, 0.62, 0.05], [-0.42, 0.72, -0.95], [0.42, 0.72, -0.95]] },
+    helicoptero: { w: 9.92, h: 4.7, d: 11, sube: true, frente: 0, asientos: [[-0.55, 0.97, 1.25, 1], [0.55, 0.97, 1.25, -1], [-0.55, 0.97, 0.5, 1], [0.55, 0.97, 0.5, -1]] },
+    jeep: { h: 2.33, frente: 0, asientos: [[-0.4, 0.74, -0.32], [0.4, 0.74, -0.32], [-0.33, 0.92, -1.17], [0.33, 0.92, -1.17]] },
     colectivo: { w: 2.9, h: 3.1, d: 9.5, frente: 0 },
     camion_militar: { h: 2.8, frente: 0 },
     humvee: { h: 2, frente: Math.PI / 2, asientos: [[-0.48, 0.12, 0.25], [0.48, 0.12, 0.25], [-0.48, 0.12, -0.75], [0.48, 0.12, -0.75]] },
@@ -2923,7 +3036,16 @@
       const k = V.h / sz.y, sx = V.w ? V.w / sz.x : k, sz2 = V.d ? V.d / sz.z : k;
       const hold = new T.Group(); hold.add(m); hold.scale.set(sx, k, sz2); hold.position.set(-ce.x * sx, -cj.min.y * k, -ce.z * sz2);
       const piv = new T.Group(); piv.add(hold); piv.rotation.y = V.frente; veh.add(piv);
-      if (V.sube) { try { veh.userData.rotor = separarRotor(piv); } catch (e) { console.warn('rotor', e); } }
+      // las partes que se mueven vienen sueltas en el modelo: ruedas, volante y aspas
+      const giran = veh.userData.giran = { ruedas: [], cola: null, volante: m.getObjectByName('Volante') || null };
+      m.traverse(o => { if (/^Rueda_/.test(o.name)) giran.ruedas.push(o); });
+      if (V.sube) {
+        const rt = m.getObjectByName('Rotor'); giran.cola = m.getObjectByName('RotorCola') || null;
+        if (rt) {
+          const R = V.w / 2 / sx, disco = new T.Mesh(new T.CircleGeometry(R, 32), new T.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
+          disco.rotation.x = -Math.PI / 2; rt.add(disco); rt.userData.disco = disco; veh.userData.rotor = rt;
+        } else { try { veh.userData.rotor = separarRotor(piv); } catch (e) { console.warn('rotor', e); } }
+      }
     } else { const b = new T.Mesh(cajaGeo(2.6, 2.4, 5), matCaja(13)); b.position.y = 1.2; veh.add(b); }
     const p0 = enRuta(E.ruta, 0);
     veh.position.set(p0[0], V.sube ? 0.2 : 0, p0[1]); veh.rotation.y = Math.atan2(p0[2], p0[3]); grupo.add(veh);
@@ -2961,7 +3083,7 @@
       // los vehículos abiertos (jeep, humvee, helicóptero): se los ve sentados adentro
       const as = c.V.asientos && c.V.asientos[i];
       if (as && c.t >= 2.8 + i * 0.12) {
-        if (!r.sentado) { r.sentado = true; veh.add(r.g); r.g.position.set(as[0], as[1], as[2]); r.g.rotation.set(0, as[3] ? as[3] * Math.PI / 2 : Math.PI, 0); r.crouch = true; }
+        if (!r.sentado) { r.sentado = true; (c.V.sube && veh.userData.giran ? veh.children[0] : veh).add(r.g); r.g.position.set(as[0], as[1], as[2]); r.g.rotation.set(0, as[3] ? as[3] * Math.PI / 2 : Math.PI, 0); r.crouch = true; }
         if (r.g.userData.modelo) animar(r, 0, dt);
         return;
       }
@@ -2975,6 +3097,7 @@
       const vel = 4 + Math.min(1, c.t / 3) * 34; c.rotor.rotation.y += vel * dt;
       const d = c.rotor.userData.disco; if (d) d.material.opacity = Math.min(0.35, Math.max(0, (vel - 15) / 50));
     }
+    const gi = veh.userData.giran; if (gi && gi.cola) gi.cola.rotation.x += 40 * dt;
     if (c.V.sube) {
       // el helicóptero sube derecho y después avanza
       const p = enRuta(E.ruta, Math.min(c.L, v * v * 0.35));
@@ -2982,11 +3105,12 @@
       veh.children[0].rotation.x = Math.min(0.22, v * 0.06);
       if (v > 0 && Math.random() < dt * 9) tono(70, 0, 0.08, 'sawtooth', 0.05);
     } else {
-      const vel = Math.min(7, v * 2.2); c.d = Math.min(c.L, c.d + vel * dt);
+      const vel = Math.min(7, v * 2.2), d0 = c.d; c.d = Math.min(c.L, c.d + vel * dt);
+      if (gi) for (const o of gi.ruedas) o.rotation.x += (c.d - d0) / 0.52;
       const p = enRuta(E.ruta, c.d), q = enRuta(E.ruta, Math.min(c.L, c.d + 3));
       veh.position.set(p[0], W.piso(W.mapa(mapaId), p[0], p[1], 1), p[1]);
       const hx = q[0] - p[0], hz = q[1] - p[1];
-      if (Math.hypot(hx, hz) > 0.3) { let dr = Math.atan2(hx, hz) - veh.rotation.y; while (dr > Math.PI) dr -= 2 * Math.PI; while (dr < -Math.PI) dr += 2 * Math.PI; veh.rotation.y += dr * Math.min(1, dt * 5); }
+      if (Math.hypot(hx, hz) > 0.3) { let dr = Math.atan2(hx, hz) - veh.rotation.y; while (dr > Math.PI) dr -= 2 * Math.PI; while (dr < -Math.PI) dr += 2 * Math.PI; veh.rotation.y += dr * Math.min(1, dt * 5); if (gi && gi.volante) { const a = Math.max(-1.6, Math.min(1.6, dr * 3)), w = c.vol || 0, n = w + (a - w) * Math.min(1, dt * 6); gi.volante.rotateY(n - w); c.vol = n; } }
       if (v > 0 && !c.motor) { c.motor = true; raspa(0, 5, 160, 420, 0.25); }
     }
     // la cámara mira al vehículo
@@ -2997,7 +3121,7 @@
     // al final, la pantalla se pone negra
     if (c.t > 8.5) $('#cine').style.background = 'rgba(0,0,0,' + Math.min(1, (c.t - 8.5) / 1.5) + ')';
     if (zombis.size) zombisTick(dt, performance.now() - 110);
-    ren.clear(); ren.render(scene, cam);
+    ren.clear(); if (RU && RU.hd) { RU.tick(performance.now() / 1000, cam); RU.luz(0); RU.render(cam, () => ren.render(scene, cam)); } else ren.render(scene, cam);
   }
   function campLimpiar() {
     for (const r of mercs.values()) { scene.remove(r.g); if (r.laser) scene.remove(r.laser); } mercs.clear();

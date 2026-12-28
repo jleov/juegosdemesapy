@@ -81,7 +81,7 @@
     // la playa: sombrillas, el cartel y el helicóptero derribado
     [[-28, 16], [-22, 22], [-4, 20], [16, 22], [24, 15], [30, 21]].forEach(([x, z]) => o('sombrilla', x, z, { h: 2.6 }));
     o('publi', -14, 14, { w: 13, h: 2.6, d: 0.8, txt: 'YO ♥ ASUNCIÓN', est: 'letras' });
-    o('helicoptero', 6, 18, { w: 10, h: 3.2, d: 11, humo: true });
+    o('helicoptero', 6, 18, { w: 10, h: 4.7, d: 11, humo: true });
     [[-30, 12], [-8, 24], [12, 12], [30, 12]].forEach(([x, z]) => o('palmera', x, z, { h: 5.5 }));
     [[18, 9.2], [-10, 9.2], [2, 9.2]].forEach(([x, z]) => o('bolsas', x, z, { w: 3.6, h: 1.1, d: 0.9 }));
   });
@@ -223,7 +223,7 @@
     // puente colgante sobre el arroyo
     b(-6, 2.2, 2, 5, 0.25, 2, 0.6); o('puente_soga', -6, 2.2, { w: 2, h: 1.2, d: 5, q: 1, y: 0.6 });
     // el helicóptero estrellado
-    o('helicoptero', 23, -24, { w: 10, h: 3.2, d: 11, q: 1, humo: true });
+    o('helicoptero', 23, -24, { w: 10, h: 4.7, d: 11, q: 1, humo: true });
     o('cajon', 18, -18, { w: 1.1 }); o('bidon', 17, -21, { h: 1.2 });
   });
 
