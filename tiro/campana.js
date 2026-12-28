@@ -423,6 +423,7 @@
       this.zombis.clear(); this.mercs = new Map(); this.proy = []; this.areas = []; this.ola = null;
       this.camp = { items: new Map(), iVer: 0, nivel, fase: -1, estado: 'juego', gracia: Date.now() + 7000, zT: 2, refT: 0, ruido: 0, puntos: [], camion: null, puerta: null, jefe: null, hasta: 0, prog: 0, refN: 0 };
       this.all({ t: 'cnivel', n: nivel });
+      for (const p of this.players.values()) p.alive = false;   // las posiciones del nivel anterior no cuentan
       for (const p of this.players.values()) { p.cohetes = 0; this.respawn(p, true); }
       this.campItems();
       this.campFase(0);
@@ -477,7 +478,8 @@
       if (c.guardado && c.camion) Object.assign(c.camion, c.guardado);
       if (f.tipo === 'escoltar' && c.camion) { c.camion.x = f.ruta[0][0]; c.camion.z = f.ruta[0][1]; }
       c.estado = 'juego'; c.gracia = Date.now() + 4000;
-      for (const p of this.players.values()) { p.alive = false; this.respawn(p, true); }
+      for (const p of this.players.values()) p.alive = false;
+      for (const p of this.players.values()) this.respawn(p, true);
       const i = c.fase; this.campFase(i);
       this.broadcastState();
       for (const p of this.players.values()) this.spawnMsg(p);
@@ -632,8 +634,17 @@
     P.campPunto = function (p) {
       const c = this.camp, M = this.M, f = c.f || NIVELES[c.nivel].fases[0];
       const vivos = this.list().filter(q => q !== p && q.alive && !q.bot);
-      let base = f.cp.slice();
-      if (vivos.length && c.estado === 'juego' && f.tipo !== 'escapar') { const q = vivos[(Math.random() * vivos.length) | 0]; base = [q.x, q.z]; }
+      let base = f.cp.slice(), alto = W.piso(M, f.cp[0], f.cp[1], 0.6);
+      if (vivos.length && c.estado === 'juego' && f.tipo !== 'escapar') { const q = vivos[(Math.random() * vivos.length) | 0]; base = [q.x, q.z]; alto = q.y; }
+      // primero a la misma altura (no arriba de un techo) y sin encimarse con nadie: encimados se empujan y parece que caminan solos
+      const otros = this.list().filter(q => q !== p && q.alive);
+      for (let k = 0; k < 120; k++) {
+        const a = Math.random() * Math.PI * 2, r = 1 + (k / 120) * 6, x = base[0] + Math.cos(a) * r, z = base[1] + Math.sin(a) * r;
+        if (Math.abs(x) > M.S - 0.6 || Math.abs(z) > M.S - 0.6) continue;
+        const y = W.piso(M, x, z, alto + 0.6);
+        if (Math.abs(y - alto) > 1.2 || otros.some(q => Math.hypot(q.x - x, q.z - z) < 1.1)) continue;
+        if (!W.choca(M, x, y + 0.05, z, F_H) && this.enNav(x, z, y)) return [x, y, z];
+      }
       for (let k = 0; k < 40; k++) {
         const a = Math.random() * Math.PI * 2, r = 1 + (k / 40) * 5, x = base[0] + Math.cos(a) * r, z = base[1] + Math.sin(a) * r;
         if (Math.abs(x) > M.S - 0.6 || Math.abs(z) > M.S - 0.6) continue;

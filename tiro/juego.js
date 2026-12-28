@@ -240,7 +240,7 @@
   const celuGLB = () => matchMedia('(pointer:coarse)').matches ? '_movil' : '';
   const KITS = {}, kitBaja = {}; let kitVe = null;   // KITS[id]: piezas por nombre, o null si no se pudo
   function cargarKit(id) {
-    return kitBaja[id] || (kitBaja[id] = bajar('modelos/mapas/' + id + celuGLB() + '.glb?v=69').then(g => {
+    return kitBaja[id] || (kitBaja[id] = bajar('modelos/mapas/' + id + celuGLB() + '.glb?v=70').then(g => {
       if (!g) { delete kitBaja[id]; return; }   // sin conexión: quedan las cajas y se vuelve a probar en la próxima partida
       const P = {}; for (const o of g.scene.children) P[o.name] = o;
       g.scene.traverse(o => { if (o.isMesh) { const m = o.material; if (m.map) m.map.anisotropy = 4; if (m.transparent) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } } });
@@ -287,7 +287,7 @@
   const HD_CAMP = ['c_mercado4']; let hdLento = false, hdDesde = 0, hdMal = 0;
   const hdQuiere = () => HD_CAMP.includes(mapaId) && !noche && !J.esCelu && !celuGLB() && !hdLento && ['auto', 'alto', 'ultra'].includes(graf) && ren.capabilities.isWebGL2 && !!ren.extensions.get('EXT_color_buffer_float');
   const hdNivel = () => graf === 'ultra' ? 2 : 1;
-  let hdBaja = null; const hdJs = () => hdBaja || (hdBaja = bajaJs('mercado_escena.js?v=69').catch(e => { hdBaja = null; throw e; }));
+  let hdBaja = null; const hdJs = () => hdBaja || (hdBaja = bajaJs('mercado_escena.js?v=70').catch(e => { hdBaja = null; throw e; }));
   async function hdArmar(id) {
     const M = W.mapa(id), otros = M.props.filter(p => !EN_KIT[id].includes(p.t));
     await Promise.all([cargarKit(id), hdJs(), ...[...new Set(otros.map(p => p.t))].map(cargarProp)]);
@@ -319,14 +319,14 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=69'), bajaJs('playa_dibujo.js?v=69'), bajaJs('playa_escena.js?v=69')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=70'), bajaJs('playa_dibujo.js?v=70'), bajaJs('playa_escena.js?v=70')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=69'), js('ruinas_lujo.js?v=69'), js('ruinas_escena.js?v=69')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=70'), js('ruinas_lujo.js?v=70'), js('ruinas_escena.js?v=70')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -393,7 +393,7 @@
   function cargarProp(t) {
     if (cargaP[t]) return cargaP[t];
     if (!T.GLTFLoader || W.PROPS[t].archivo === false) { GLBP[t] = null; return cargaP[t] = Promise.resolve(null); }
-    return cargaP[t] = new Promise(res => new T.GLTFLoader().load(VEH_GLB[t] ? 'modelos/vehiculos/' + VEH_GLB[t] + celuGLB() + '.glb?v=69' : 'modelos/props/' + t + '.glb', g => {
+    return cargaP[t] = new Promise(res => new T.GLTFLoader().load(VEH_GLB[t] ? 'modelos/vehiculos/' + VEH_GLB[t] + celuGLB() + '.glb?v=70' : 'modelos/props/' + t + '.glb', g => {
       prepararGLB(g); g.scene.updateMatrixWorld(true);
       // retoques de color: lapacho bien rosado, columnas de piedra clara
       if (TINTE[t]) { const vistos = new Set(); g.scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => { if (!vistos.has(m) && m.color) { vistos.add(m); TINTE[t](m.color); } }); }); }
@@ -622,7 +622,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=69', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=69', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
+      L.load(u + '?v=70', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=70', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
         if (modelosListos) { try { armasVM(); } catch (e) { console.warn('armas 3D', e); } rehacer(); }
@@ -645,7 +645,7 @@
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=69'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=70'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       if (window.crearSalto) try { crearSalto.pelo(T, g, k); } catch (e) { console.warn('pelo de ' + k, e); }   // antes de copiarlo
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
@@ -997,7 +997,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargandoZ = Promise.all(Object.entries(ARCH_Z).map(([k, u]) => new Promise(res =>
-      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=69', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
+      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=70', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
       .then(() => { for (const z of zombis.values()) scene.remove(z.g); zombis.clear(); return true; });
     return cargandoZ;
   };
@@ -1617,7 +1617,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=69').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=70').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1897,7 +1897,7 @@
         if (m.id === me) {
           Object.assign(yo.s, { x: m.p[0], y: m.p[1], z: m.p[2], vx: 0, vy: 0, vz: 0, crouch: false, slideT: 0, ground: true });
           yo.aparecio = { x: m.p[0], y: m.p[1], z: m.p[2] }; yo.bueno = null;
-          guardarGra(); yo.ry = m.ry; yo.rx = 0; yo.alive = true; yo.hp = 100; yo.reloadT = 0; yo.w = yo.prim; yo.kick = 0; yo.bloom = 0;
+          soltarTodo(); guardarGra(); yo.ry = m.ry; yo.rx = 0; yo.alive = true; yo.hp = 100; yo.reloadT = 0; yo.w = yo.prim; yo.kick = 0; yo.bloom = 0;
           yo.ammo = { [yo.prim]: A[yo.prim].mag, pistola: A.pistola.mag };
           yo.res = m.res ? Object.assign({}, m.res) : null;
           $('#muerte').classList.add('hidden'); yo.caido = null; $('#caido').classList.add('hidden'); SFX.aparece(); armaHUD();
@@ -1991,6 +1991,12 @@
   J.elegirArma = w => { if (!A[w] || w === 'pistola') return; yo.prim = w; store.set('tg_prim', w); C.send({ t: 'prim', w }); pintarElegir(); };
 
   // ================= controles =================
+  // al aparecer (o al volver a la página) no queda nada apretado de antes: si no, el personaje camina o tira solo
+  let palancaSuelta = () => { inp.mx = inp.mz = 0; };
+  function soltarTodo() {
+    inp.keys.clear(); inp.fire = inp.aim = inp.jumpQ = inp.crouchT = false; yo.latch = false; palancaSuelta();
+    document.querySelectorAll('#tctl [data-b="crouch"], #tctl [data-b="aim"], #tctl [data-b="fire"]').forEach(b => b.classList.remove('on'));
+  }
   function pausa(v) { $('#pausa').classList.toggle('hidden', !v); }
   let pcCompleta = store.get('tg_pcfull', true);
   const TECLAS_LOCK = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyN', 'KeyF', 'KeyG', 'KeyH', 'KeyB', 'KeyV', 'KeyC', 'Tab', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4'];
@@ -2026,7 +2032,9 @@
       if (e.button === 1) { e.preventDefault(); marcar(); }
     });
     addEventListener('mouseup', e => { if (e.button === 0) { graSube(); inp.fire = false; yo.latch = false; } if (e.button === 2 && !aimToggle) inp.aim = false; });
-    cv.addEventListener('contextmenu', e => e.preventDefault());
+    // el menú del clic derecho se come el «solté la tecla»: jugando no se abre en ningún lado
+    document.addEventListener('contextmenu', e => { if (e.target === cv || (activo && e.target.id !== 'cin')) e.preventDefault(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) soltarTodo(); });
     cv.addEventListener('wheel', e => { if (activo && document.pointerLockElement === cv) cambiar(); }, { passive: true });
     addEventListener('keydown', e => {
       if (!activo) return;
@@ -2039,6 +2047,7 @@
       // muerto: 1, 2, 3 o 4 elige el arma de la próxima vida
       if (yo.caido && k === 'KeyX') { C.send({ t: 'rendirse' }); return; }
       if (!yo.alive && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(k)) { const w = ['fusil', 'subfusil', 'escopeta', 'franco'][+k.slice(5) - 1]; const b = document.querySelector(`${yo.caido ? '#cArmas' : '#mArmas'} [data-w="${w}"]`); if (b) b.click(); else J.elegirArma(w); return; }
+      if (!yo.alive || (!tactil() && !$('#pausa').classList.contains('hidden'))) return;   // caído o en el menú: no se camina
       inp.keys.add(k);
       if (k === 'Space') { inp.jumpQ = true; e.preventDefault(); }
       if (k === 'KeyR') recargar();
@@ -2095,6 +2104,11 @@
       bolita.style.transform = `translate(${dx}px,${dy}px)`;
       inp.mx = dx / R; inp.mz = dy / R;
     };
+    // si el dedo ya no está en la pantalla (el aviso de que se levantó se perdió), la palanca vuelve al medio
+    const palFin = () => { palId = null; inp.mx = inp.mz = 0; pal.classList.remove('on'); bolita.style.transform = ''; if (window.ctAplicar) window.ctAplicar(); };
+    const palMira = e => { if (palId != null && ![...e.touches].some(t => t.identifier === palId)) palFin(); };
+    palancaSuelta = palFin;
+    document.addEventListener('touchstart', palMira, { capture: true, passive: true }); document.addEventListener('touchend', palMira, { passive: true }); document.addEventListener('touchcancel', palMira, { passive: true });
     z.addEventListener('touchstart', e => {
       if (editando()) { e.preventDefault(); return; }
       J.audio();
@@ -2143,7 +2157,7 @@
     }, { passive: false });
     const fin = e => {
       for (const t of e.changedTouches) {
-        if (t.identifier === palId) { palId = null; inp.mx = inp.mz = 0; pal.classList.remove('on'); bolita.style.transform = ''; if (window.ctAplicar) window.ctAplicar(); }
+        if (t.identifier === palId) palFin();
         if (miradas.has(t.identifier)) miradas.delete(t.identifier);
         const btn = t.target.closest && t.target.closest('[data-b]');
         if (btn) { btn.classList.remove('on'); if (btn.dataset.b === 'fire') { if (e.type === 'touchcancel') graCancela(); else graSube(); inp.fire = false; yo.latch = false; } if (btn.dataset.b === 'usar') usar(false); }
@@ -2410,7 +2424,7 @@
     if (document.pointerLockElement) document.exitPointerLock();
   }
   function levantado() {
-    yo.caido = null; yo.alive = true; $('#caido').classList.add('hidden');
+    yo.caido = null; yo.alive = true; $('#caido').classList.add('hidden'); soltarTodo();
     if (yo.s) { yo.s.vx = yo.s.vy = yo.s.vz = 0; }
     SFX.aparece(); aviso('🙌 ¡Te levantaron!', 'Volvés con poca vida: cubrite'); armaHUD();
     if (!tactil() && !C.obs() && document.pointerLockElement !== ren.domElement && !chatAbierto()) pausa(true);
