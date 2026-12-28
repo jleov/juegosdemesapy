@@ -220,7 +220,7 @@ const M3 = (() => {
   function emitir(tipo, x, y, z, vx, vy, vz, col){
     if(!PT.pool.length) return; const p=PT.pool[PT.i++ % PT.pool.length], T0=TIPOS[tipo];
     p.ti=T0; p.t=p.vida=T0.t*(.8+Math.random()*.4); p.vx=vx||0; p.vy=vy||0; p.vz=vz||0; p.rot=(Math.random()-.5)*3;
-    p.sp.position.set(x, y, z); p.sp.visible=true; p.m.color.set(col||T0.c); p.m.blending=T0.add?THREE.AdditiveBlending:THREE.NormalBlending; p.m.rotation=Math.random()*6.28;
+    p.sp.position.set(x, y, z); p.sp.visible=true; p.m.color.set(col||T0.c); if(T0.add && typeof FX!=='undefined' && FX.post.on && FX.post.hdr) p.m.color.multiplyScalar(2.2); p.m.blending=T0.add?THREE.AdditiveBlending:THREE.NormalBlending; p.m.rotation=Math.random()*6.28;
   }
   function partPaso(dt){
     for(const p of PT.pool){ if(p.vida<=0) continue; p.vida-=dt; if(p.vida<=0){ p.sp.visible=false; continue; }
@@ -252,11 +252,11 @@ const M3 = (() => {
   const lento={t:0, n:0, s:0};
   let temblor=0; function sacudir(f){ temblor=Math.min(1.2, Math.max(temblor, f)); }
   /* el cielo: sol con resplandor y nubes que siguen a la cámara */
-  let cieloG=null;
+  let cieloG=null, cieloM=null;
   function armarCielo(e, tema){
     cieloG=new THREE.Group(); cieloG.renderOrder=-5;
     const tSol=texLienzo(128, 128, (g,w,h)=>{ const r=g.createRadialGradient(64,64,4,64,64,63); r.addColorStop(0,'rgba(255,255,240,1)'); r.addColorStop(.12,'rgba(255,250,220,1)'); r.addColorStop(.2,'rgba(255,230,170,.55)'); r.addColorStop(1,'rgba(255,210,140,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); });
-    const sol=new THREE.Sprite(new THREE.SpriteMaterial({map:tSol, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending, color:tema.tarde?'#ffb070':'#fff6dc'})); sol.userData.sol=1; cieloG.add(sol);
+    const sol=new THREE.Sprite(new THREE.SpriteMaterial({map:tSol, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending, color:tema.tarde?'#ffb070':'#fff6dc'})); sol.userData.sol=1; if(!cieloM) cieloG.add(sol); else { sol.material.map.dispose(); sol.material.dispose(); }
     const tNube=texLienzo(256, 128, (g,w,h)=>{ for(let i=0;i<14;i++){ const x=40+Math.random()*176, y=56+Math.random()*30, r=18+Math.random()*30; const gr=g.createRadialGradient(x,y,2,x,y,r); gr.addColorStop(0,'rgba(255,255,255,.95)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,6.283); g.fill(); } });
     const n=calidad==='baja'?5:10;
     for(let i=0;i<n;i++){ const m=new THREE.SpriteMaterial({map:tNube, transparent:true, depthWrite:false, fog:false, opacity:.85, color:tema.tarde?'#ffd9c0':'#ffffff'}); const c=new THREE.Sprite(m); const a=i/n*6.283+Math.random()*.4; c.userData.a=a; c.userData.h=.2+Math.random()*.16; c.userData.e=.8+Math.random()*.7; cieloG.add(c); }
@@ -292,19 +292,24 @@ const M3 = (() => {
     if(lluvia){ lluvia.geometry.dispose(); lluvia.material.dispose(); lluvia=null; }
     PT.pool.forEach(p=>p.m.dispose()); PT.pool=[];
     if(cieloG){ cieloG.children.forEach(c=>{ c.material.map.dispose(); c.material.dispose(); }); cieloG=null; }
+    if(cieloM){ cieloM.geometry.dispose(); cieloM.material.dispose(); cieloM=null; }
     velo(false);
     esc=null; T=null; vitrina=null; cerrarPodio();
   }
   function cargar(pista){
     limpiar(); T=pista; const tema=T.tema;
-    esc=new THREE.Scene(); esc.background=cielo(tema); esc.fog=new THREE.Fog(tema.niebla, calidad==='baja'?60:90, tema.lejos*(calidad==='baja'?.72:1));
+    esc=new THREE.Scene(); const hayFX=typeof FX!=='undefined', lindo=calidad!=='baja' && hayFX; if(hayFX) FX.dirSol(tema);
+    if(lindo){ esc.background=null; cieloM=FX.cielo(tema, 400); esc.add(cieloM); } else esc.background=cielo(tema);
+    esc.fog=new THREE.Fog(tema.niebla, calidad==='baja'?60:90, tema.lejos*(calidad==='baja'?.72:1));
     const sombras=calidad!=='baja';
     luzAmb=new THREE.HemisphereLight(tema.tarde?'#ffd0a0':'#e8f2ff', tema.tarde?'#6a4a5a':'#7a8a6a', sombras?(tema.tarde?.68:.72):(tema.tarde?.85:.9)); esc.add(luzAmb);
-    luzSol=new THREE.DirectionalLight(tema.tarde?'#ffb070':'#fff2d8', sombras?(tema.tarde?.95:.9):(tema.tarde?.75:.7)); luzSol.position.set(.5,1,.35); esc.add(luzSol); esc.add(luzSol.target);
+    luzSol=new THREE.DirectionalLight(tema.tarde?'#ffb070':'#fff2d8', sombras?(tema.tarde?.95:.9):(tema.tarde?.75:.7)); luzSol.position.copy(lindo?FX.solDir:v3.set(.5,1,.35)); esc.add(luzSol); esc.add(luzSol.target);
     luzSol.castShadow=sombras;
     if(sombras){ const S2=calidad==='alta'?2048:1024, sc=luzSol.shadow.camera; luzSol.shadow.mapSize.set(S2, S2); sc.left=-34; sc.right=34; sc.top=34; sc.bottom=-34; sc.near=1; sc.far=260; sc.updateProjectionMatrix(); luzSol.shadow.bias=-.0006; luzSol.shadow.normalBias=.03; }
     mundo=armarMundo(T, calidad); esc.add(mundo);
     if(sombras) mundo.traverse(m=>{ if(m.isMesh && !(m.material && m.material.transparent)){ m.receiveShadow=true; if(calidad==='alta') m.castShadow=true; } });
+    if(lindo){ FX.postArmar(rend, calidad==='alta'?2:1); } else if(hayFX) FX.postTirar();
+    if(cieloM) cieloM.material.uniforms.alfa.value = FX.post.on ? 0 : 1;
     armarCielo(esc, tema); partCrear(esc); temblor=0; lento.t=lento.n=lento.s=0; rend.shadowMap.enabled=true;
     cam.far=tema.lejos*1.6; cam.updateProjectionMatrix(); camH=null;
     const n=calidad==='baja'?260:520, p=new Float32Array(n*3); for(let i=0;i<n*3;i+=3){ p[i]=(Math.random()-.5)*60; p[i+1]=Math.random()*30; p[i+2]=(Math.random()-.5)*60; }
@@ -410,13 +415,19 @@ const M3 = (() => {
       const tb=temblor*temblor*.5+rapido; if(tb>.001){ cam.position.x+=(Math.random()-.5)*tb; cam.position.y+=(Math.random()-.5)*tb; cam.position.z+=(Math.random()-.5)*tb; }
       temblor=Math.max(0, temblor-dt*2.4);
       // la sombra del sol acompaña al jugador
-      if(luzSol.castShadow){ luzSol.target.position.set(yo.x+Math.sin(camH)*10, yo.y, yo.z+Math.cos(camH)*10); luzSol.position.set(luzSol.target.position.x+40, yo.y+80, luzSol.target.position.z+28); }
+      if(luzSol.castShadow){ luzSol.target.position.set(yo.x+Math.sin(camH)*10, yo.y, yo.z+Math.cos(camH)*10); if(cieloM) luzSol.position.copy(FX.solDir).multiplyScalar(110).add(luzSol.target.position); else luzSol.position.set(luzSol.target.position.x+40, yo.y+80, luzSol.target.position.z+28); }
       const tur=yo.boost>0||yo.viento>0||yo.sol>0; velo(tur, tur ? .55+Math.min(.4, Math.abs(yo.v)*.01) : 0);
     }
     pasoCielo(t); partPaso(dt);
+    if(cieloM) cieloM.position.copy(cam.position);
+    if(typeof FX!=='undefined'){ FX.viento.value=t; const ag=mundo && mundo.userData.agua; if(ag && ag.userData.aguaFX) FX.reflejar(rend, esc, cam, ag, t); }
     // si el aparato no da abasto (menos de ~38 cuadros por segundo durante unos segundos), se apagan las sombras solas
-    if(dt>0 && dt<.2 && luzSol.castShadow){ lento.t+=dt; lento.n++; lento.s+=dt; if(lento.t>5){ if(lento.s/lento.n>1/38){ luzSol.castShadow=false; rend.shadowMap.enabled=false; esc.traverse(m=>{ if(m.material){ [].concat(m.material).forEach(x=>x.needsUpdate=true); } }); } lento.t=lento.n=lento.s=0; } }
-    rend.render(esc, cam);
+    // si sigue lento: primero se apagan las sombras, después el postproceso
+    const pOn=typeof FX!=='undefined' && FX.post.on;
+    if(dt>0 && dt<.2 && (luzSol.castShadow || pOn)){ lento.t+=dt; lento.n++; lento.s+=dt; if(lento.t>5){ if(lento.s/lento.n>1/38){
+        if(luzSol.castShadow){ luzSol.castShadow=false; rend.shadowMap.enabled=false; esc.traverse(m=>{ if(m.material){ [].concat(m.material).forEach(x=>x.needsUpdate=true); } }); }
+        else { FX.postTirar(); if(cieloM) cieloM.material.uniforms.alfa.value=1; } } lento.t=lento.n=lento.s=0; } }
+    if(typeof FX!=='undefined' && FX.post.on) FX.postRender(rend, esc, cam, T && T.tema); else rend.render(esc, cam);
   }
   /* vista de paseo por la pista (antes de largar o mirando el final) */
   function paseo(R, t){

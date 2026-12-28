@@ -268,12 +268,12 @@ function armarArena3D(T, calidad){
   // cajas de objetos
   const texCaja=reg(texLienzo(64,64,(g)=>{ const gr=g.createLinearGradient(0,0,64,64); gr.addColorStop(0,'#ffe37a'); gr.addColorStop(.5,'#ff8a3d'); gr.addColorStop(1,'#d52b1e'); g.fillStyle=gr; g.fillRect(0,0,64,64);
     g.strokeStyle='#fff'; g.lineWidth=4; g.strokeRect(3,3,58,58); g.fillStyle='#fff'; g.font='900 46px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',32,35); }));
-  const gCaja=reg(new THREE.BoxGeometry(1.7,1.7,1.7)), mCaja=reg(new THREE.MeshLambertMaterial({map:texCaja, transparent:true, opacity:.93, emissive:'#553300'}));
+  const gCaja=reg(new THREE.BoxGeometry(1.7,1.7,1.7)), mCaja=reg(new THREE.MeshLambertMaterial({map:texCaja, transparent:true, opacity:.93, emissive:'#553300', emissiveIntensity:baja?1:1.8}));
   const cajaT=TDECO_ESP.caja && TD.glb.caja; const nuevaCaja=()=>{ if(!cajaT) return new THREE.Mesh(gCaja, mCaja); const B=cajaT.B, k=1.9/Math.max(B.max.x-B.min.x, B.max.y-B.min.y, B.max.z-B.min.z, .01), o=cajaT.raiz.clone(true), g=new THREE.Group(); o.scale.setScalar(k); o.position.set(-(B.max.x+B.min.x)/2*k, -(B.max.y+B.min.y)/2*k, -(B.max.z+B.min.z)/2*k); g.add(o); return g; };
   const cajas=T.cajas.map((c,i)=>{ const m=nuevaCaja(); m.position.set(c.x,1.5,c.z); G.add(m); return {m, x:c.x, y:1.5, z:c.z, i}; });
   // flechas turbo
   const texTurbo=reg(texLienzo(64,64,(g)=>{ g.fillStyle='#ff7a1e'; g.fillRect(0,0,64,64); g.fillStyle='#fff3a0'; for(const y of [6,34]){ g.beginPath(); g.moveTo(8,y+22); g.lineTo(32,y); g.lineTo(56,y+22); g.lineTo(56,y+26); g.lineTo(32,y+12); g.lineTo(8,y+26); g.fill(); } }, true));
-  const mTurbo=reg(new THREE.MeshBasicMaterial(Object.assign({map:texTurbo}, off, {polygonOffsetFactor:-6, polygonOffsetUnits:-60})));
+  const mTurbo=reg(new THREE.MeshBasicMaterial(Object.assign({map:texTurbo}, off, {polygonOffsetFactor:-6, polygonOffsetUnits:-60}))); if(!baja) mTurbo.color.setScalar(1.7);
   for(const t of T.turbos){ const m=new THREE.Mesh(reg(new THREE.PlaneGeometry(5.5,7)), mTurbo); m.rotation.order='YXZ'; m.rotation.y=t.h+Math.PI; m.rotation.x=-Math.PI/2; m.position.set(t.x,.08,t.z); G.add(m); }
   G.userData.cajas=cajas; G.userData.texTurbo=texTurbo;
   G.userData.tirar=()=>{ for(const o of tirar) try{ o.dispose(); }catch(e){} };
@@ -300,11 +300,17 @@ function armarMundo(T, calidad){
   }
   const idx=[]; for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const a=j*(nx+1)+i, b=a+1, c=a+nx+1, d=c+1; idx.push(a,c,b, b,c,d); }
   const gp=reg(new THREE.BufferGeometry()); gp.setAttribute('position', new THREE.BufferAttribute(pos,3)); gp.setAttribute('color', new THREE.BufferAttribute(col,3)); gp.setIndex(idx); gp.computeVertexNormals();
-  G.add(new THREE.Mesh(gp, reg(new THREE.MeshLambertMaterial({vertexColors:true}))));
+  const fx = !baja && typeof FX!=='undefined';
+  if(fx){ const uv=new Float32Array((nx+1)*(nz+1)*2); for(let k=0;k<uv.length/2;k++){ uv[k*2]=pos[k*3]/6; uv[k*2+1]=pos[k*3+2]/6; } gp.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+    const tx=FX.suelo(calidad, !!(tema.tierra||tema.arena||tema.seco)); tirar.push(tx.map, tx.normalMap);
+    G.add(new THREE.Mesh(gp, reg(new THREE.MeshStandardMaterial({vertexColors:true, map:tx.map, normalMap:tx.normalMap, normalScale:new THREE.Vector2(.7,.7), roughness:.95, metalness:0})))); }
+  else G.add(new THREE.Mesh(gp, reg(new THREE.MeshLambertMaterial({vertexColors:true}))));
   const lejos=new THREE.Mesh(reg(new THREE.PlaneGeometry(6000,6000)), reg(new THREE.MeshLambertMaterial({color:tema.suelo2}))); lejos.rotation.x=-Math.PI/2; lejos.position.set(T.caja.cx, -1.2+Math.min(0,T.nivelAgua), T.caja.cz); G.add(lejos);
   /* ---- agua ---- */
   if(T.agua.length){
-    const ag=new THREE.Mesh(reg(new THREE.PlaneGeometry(nx*cel-40, nz*cel-40)), reg(new THREE.MeshLambertMaterial({color:tema.agua, transparent:true, opacity:.86})));
+    const gA=reg(new THREE.PlaneGeometry(nx*cel-40, nz*cel-40));
+    const ag = fx ? FX.agua(gA, tema, calidad==='alta', 512) : new THREE.Mesh(gA, reg(new THREE.MeshLambertMaterial({color:tema.agua, transparent:true, opacity:.86})));
+    if(fx) tirar.push({dispose:ag.userData.tirarFX});
     ag.rotation.x=-Math.PI/2; ag.position.set(x0+nx*cel/2, T.nivelAgua, z0+nz*cel/2); G.add(ag); G.userData.agua=ag;
   }
   /* ---- camino ---- */
@@ -319,7 +325,7 @@ function armarMundo(T, calidad){
   const cA=new THREE.Color(tierra?'#e8dcc0':'#d52b1e'), cB=new THREE.Color(tierra?'#8a6a45':'#ffffff');
   for(let j=0;j<=N;j++){
     const s=S[j%N], y=s.y+.12;
-    vp.push(s.x+s.nx*s.w, y, s.z+s.nz*s.w, s.x-s.nx*s.w, y, s.z-s.nz*s.w); vu.push(0, j*.5, 1, j*.5);
+    vp.push(s.x+s.nx*s.w, y, s.z+s.nz*s.w, s.x-s.nx*s.w, y, s.z-s.nz*s.w); if(fx){ const v=j*T.paso/(8*S[0].w); vu.push(0, v, 1, v); } else vu.push(0, j*.5, 1, j*.5);
     if(j<N){ const a=j*2; vi.push(a,a+1,a+2, a+1,a+3,a+2);
       const o=S[(j+1)%N], c=(j>>1)%2?cA:cB, an=1.3;
       for(const l of [1,-1]){ // cordón
@@ -330,7 +336,10 @@ function armarMundo(T, calidad){
   }
   const gc=reg(new THREE.BufferGeometry()); gc.setAttribute('position', new THREE.Float32BufferAttribute(vp,3)); gc.setAttribute('uv', new THREE.Float32BufferAttribute(vu,2)); gc.setIndex(vi); gc.computeVertexNormals();
   const off={polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-30};
-  G.add(new THREE.Mesh(gc, reg(new THREE.MeshLambertMaterial(Object.assign({map:texCamino, color:tema.camino}, off)))));
+  if(fx){ const ax=FX.asfalto(calidad, tierra); tirar.push(ax.map, ax.normalMap, ax.roughnessMap);
+    const cc2=new THREE.Color(tema.camino).multiplyScalar(tierra?1.05:1.22);
+    G.add(new THREE.Mesh(gc, reg(new THREE.MeshStandardMaterial(Object.assign({map:ax.map, normalMap:ax.normalMap, normalScale:new THREE.Vector2(1,1), roughnessMap:ax.roughnessMap, roughness:1, metalness:0, color:cc2}, off))))); }
+  else G.add(new THREE.Mesh(gc, reg(new THREE.MeshLambertMaterial(Object.assign({map:texCamino, color:tema.camino}, off)))));
   const gb=reg(new THREE.BufferGeometry()); gb.setAttribute('position', new THREE.Float32BufferAttribute(bp,3)); gb.setAttribute('color', new THREE.Float32BufferAttribute(bc,3)); gb.computeVertexNormals();
   G.add(new THREE.Mesh(gb, reg(new THREE.MeshLambertMaterial(Object.assign({vertexColors:true}, off)))));
   /* ---- atajos (camino de tierra) ---- */
@@ -414,15 +423,16 @@ function armarMundo(T, calidad){
     b.cil(T.caja.cx+Math.sin(a)*d, -4, T.caja.cz+Math.cos(a)*d, 10+r()*20, 90+r()*70, h, tono(tema.cerros, r, .08), 7); }
   const deco=b.malla(reg(new THREE.MeshLambertMaterial({vertexColors:true}))); reg(deco.geometry); G.add(deco);
   if(triLista.length) ponerTripo(G, triLista);
+  if(fx){ const pa=FX.pasto(T, calidad, terreno); if(pa){ G.add(pa); tirar.push({dispose:pa.userData.tirar}); } }
 
   /* ---- cajas de objetos y flechas turbo ---- */
   const texCaja=reg(texLienzo(64,64,(g)=>{ const gr=g.createLinearGradient(0,0,64,64); gr.addColorStop(0,'#ffe37a'); gr.addColorStop(.5,'#ff8a3d'); gr.addColorStop(1,'#d52b1e'); g.fillStyle=gr; g.fillRect(0,0,64,64);
     g.strokeStyle='#fff'; g.lineWidth=4; g.strokeRect(3,3,58,58); g.fillStyle='#fff'; g.font='900 46px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',32,35); }));
-  const gCaja=reg(new THREE.BoxGeometry(1.7,1.7,1.7)), mCaja=reg(new THREE.MeshLambertMaterial({map:texCaja, transparent:true, opacity:.93, emissive:'#553300'}));
+  const gCaja=reg(new THREE.BoxGeometry(1.7,1.7,1.7)), mCaja=reg(new THREE.MeshLambertMaterial({map:texCaja, transparent:true, opacity:.93, emissive:'#553300', emissiveIntensity:baja?1:1.8}));
   const cajas=[]; const cajaT=TDECO_ESP.caja && TD.glb.caja; const nuevaCaja=()=>{ if(!cajaT) return new THREE.Mesh(gCaja, mCaja); const B=cajaT.B, k=1.9/Math.max(B.max.x-B.min.x, B.max.y-B.min.y, B.max.z-B.min.z, .01), o=cajaT.raiz.clone(true), g=new THREE.Group(); o.scale.setScalar(k); o.position.set(-(B.max.x+B.min.x)/2*k, -(B.max.y+B.min.y)/2*k, -(B.max.z+B.min.z)/2*k); g.add(o); return g; };
   T.cajas.forEach((i,f)=>{ const s=S[i]; [-.62,-.21,.21,.62].forEach((q,c)=>{ const m=nuevaCaja(); const x=s.x+s.nx*s.w*q, z=s.z+s.nz*s.w*q; m.position.set(x, s.y+1.5, z); G.add(m); cajas.push({m, x, y:s.y+1.5, z, i, lat:s.w*q}); }); });
   const texTurbo=reg(texLienzo(64,64,(g)=>{ g.fillStyle='#ff7a1e'; g.fillRect(0,0,64,64); g.fillStyle='#fff3a0'; for(const y of [6,34]){ g.beginPath(); g.moveTo(8,y+22); g.lineTo(32,y); g.lineTo(56,y+22); g.lineTo(56,y+12+22-8); g.lineTo(32,y+12); g.lineTo(8,y+26); g.fill(); } }, true));
-  const mTurbo=reg(new THREE.MeshBasicMaterial(Object.assign({map:texTurbo}, off, {polygonOffsetFactor:-6, polygonOffsetUnits:-60})));
+  const mTurbo=reg(new THREE.MeshBasicMaterial(Object.assign({map:texTurbo}, off, {polygonOffsetFactor:-6, polygonOffsetUnits:-60}))); if(!baja) mTurbo.color.setScalar(1.7);
   for(const t of T.turbos){ const s=S[t.i], m=new THREE.Mesh(reg(new THREE.PlaneGeometry(5.5, 7)), mTurbo); m.rotation.order='YXZ'; m.rotation.y=s.h+Math.PI; m.rotation.x=-Math.PI/2+Math.atan(s.pend)*-1; m.position.set(s.x+s.nx*t.lat, s.y+.17, s.z+s.nz*t.lat); G.add(m); }
   G.userData.cajas=cajas; G.userData.texTurbo=texTurbo;
   G.userData.tirar=()=>{ for(const o of tirar) try{ o.dispose(); }catch(e){} };
