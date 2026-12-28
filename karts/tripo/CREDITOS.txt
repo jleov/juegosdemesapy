@@ -1,0 +1,2 @@
+Pilotos con vehículo (karts/tripo/*.glb) y decorados de las pistas (karts/tripo/deco/*.glb)
+hechos con Tripo AI para Carrera Guasu (juegospy.com), diciembre de 2026.

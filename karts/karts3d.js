@@ -127,13 +127,14 @@ function normalizar(o, c, H, L){
 /* pilotos hechos con Tripo: el animal con su vehículo en una sola pieza (karts/tripo/<id>.glb).
    Solo se piden los que están en esta lista; reemplazan al animal y al vehículo de arriba. Si no cargan, queda lo de antes.
    L = largo, H = alto, ry = para dónde mira, y = altura. Las piezas que se llamen rueda/wheel giran con el kart. */
-const TRIPO = {};   // p. ej. jagua:{L:2.6}
+const TRIPO = {jagua:{L:2.6, H:3.2}, kapi:{L:2.6, H:3.2}, jakare:{L:3.0, H:3.2}, tuka:{L:2.5, H:3.2}, kure:{L:2.6, H:3.2}, aguara:{L:2.6, H:3.2}, kai:{L:2.5, H:3.2}, lobope:{L:3.0, H:3.2}};
 const VTRI = 1;     // subir si se cambian los .glb de Tripo
 const esRueda = n => /rueda|wheel|tire|tyre|llanta/i.test(n||'');
 function cargarModelos(){
   if(K3.cargando || !THREE.GLTFLoader) return; K3.cargando=true; const L=new THREE.GLTFLoader(); K3.tri=K3.tri||{};
   const listo=()=>{ K3.esperan=K3.esperan.filter(v=>{ if(v.tirado) return false; ponerModelo(v); return !(v.tri || (v.modelo && v.vehM)); }); };
-  for(const id in TRIPO) L.load('tripo/'+id+'.glb?v='+VTRI, g=>{ K3.tri[id]=normalizar(g.scene, TRIPO[id], 2.4, 2.6); listo(); }, undefined, ()=>{ delete TRIPO[id]; listo(); });
+  if(typeof cargarDecoTripo==='function') cargarDecoTripo();
+  for(const id in TRIPO) L.load('tripo/'+id+'.glb?v='+VTRI, g=>{ g.scene.traverse(m=>{ if(m.isMesh) for(const x of [].concat(m.material)) if(x.isMeshStandardMaterial){ x.metalness=Math.min(x.metalness,.1); x.roughness=Math.max(x.roughness,.55); } }); K3.tri[id]=normalizar(g.scene, TRIPO[id], 2.4, 2.6); listo(); }, undefined, ()=>{ delete TRIPO[id]; listo(); });
   for(const id in MODELOS) L.load('modelos/'+id+'.glb?v='+VMOD, g=>{ K3.mod[id]=normalizar(g.scene, MODELOS[id], 1.4, 2.2); listo(); }, undefined, ()=>{});
   for(const id in VEHICULOS) L.load('vehiculos/'+id+'.glb?v='+VMOD, g=>{ K3.veh[id]=normalizar(g.scene, VEHICULOS[id], 2.2, 2.7); listo(); }, undefined, ()=>{});
 }
@@ -143,7 +144,7 @@ function ponerModelo(v){
   if(TRIPO[id]){ if(v.tri || !K3.tri[id]) return; const c=TRIPO[id], m=copiar(K3.tri[id], v.mMod);
     if(v.modelo){ v.pil.remove(v.modelo); v.modelo=null; } if(v.vehM){ v.cuerpo.remove(v.vehM); v.vehM=null; }
     m.position.y=c.y||0; v.pil.add(m); v.tri=m; v.malla.visible=false; v.pilMallas.forEach(x=>x.visible=false); v.ruedas.forEach(r=>{ if(r) r.visible=false; });
-    v.ruedasTri=[]; m.traverse(x=>{ if(esRueda(x.name)) v.ruedasTri.push(x); }); v.conSombra=false;
+    v.ruedasTri=[]; v.cabezaTri=null; m.traverse(x=>{ if(esRueda(x.name)){ x.rotation.order='YXZ'; x.userData.r0={x:x.rotation.x, y:x.rotation.y}; x.userData.del=/D[LR]?$|del|front/i.test(x.name); v.ruedasTri.push(x); } else if(/cabeza|head/i.test(x.name) && !v.cabezaTri){ x.userData.r0y=x.rotation.y; v.cabezaTri=x; } }); v.conSombra=false;
     if(v.op<1) v.fantasma(v.op); return; }
   if(!v.modelo && K3.mod[id]){ const c=MODELOS[id], m=copiar(K3.mod[id], v.mMod);
     m.position.set(0, c.y||.5, c.z||-.15); m.rotation.set(c.rx||0, 0, 0); v.pil.add(m); v.modelo=m; v.pilMallas.forEach(x=>x.visible=false); }
@@ -178,7 +179,7 @@ function crearKart3D(ch, color){
   const v={g, cuerpo, malla, pil, brazos, ruedas, sombra, llamas, chispas, mCh, escudo, hielo, cors, etiqueta:null, giro:0, extras:[], ch, color:color||p.color, op:1, pilMallas:mallas.slice(1), mMod:[],
     fantasma(op){ this.op=op; for(const m of [mat, ...this.mMod]){ m.transparent=op<1; m.opacity=op; } },
     tirar(){ this.tirado=true; this.mMod.forEach(m=>m.dispose()); mallas.forEach(m=>m.geometry.dispose()); mat.dispose(); mCh.dispose(); this.extras.forEach(m=>{ m.geometry.dispose(); if(m.material.map) m.material.map.dispose(); m.material.dispose(); }); if(this.etiqueta){ this.etiqueta.material.map.dispose(); this.etiqueta.material.dispose(); } }};
-  cargarModelos(); ponerModelo(v); if(!(v.modelo && v.vehM)) K3.esperan.push(v);
+  cargarModelos(); ponerModelo(v); if(!(v.tri || (v.modelo && v.vehM))) K3.esperan.push(v);
   return v;
 }
 /* cartelito con el nombre (y la foto, si tiene) arriba del kart */
@@ -355,7 +356,8 @@ const M3 = (() => {
       v.sombra.position.y=(k.ySuelo!=null?k.ySuelo:k.y)-k.y+.16; const al=Math.max(0, k.y-(k.ySuelo!=null?k.ySuelo:k.y)); v.sombra.scale.setScalar(Math.max(.5, 1-al*.08));
       const giroR=k.rodado||0;
       v.ruedas.forEach((r,i)=>{ if(!r) return; r.rotation.x=giroR; r.rotation.y=i<2?-(k.steerVis||0)*.45:0; });
-      if(v.ruedasTri) for(const r of v.ruedasTri) r.rotation.x=giroR;
+      if(v.ruedasTri){ for(const r of v.ruedasTri){ const o=r.userData.r0; r.rotation.x=o.x+giroR; r.rotation.y=o.y+(r.userData.del ? -(k.steerVis||0)*.45 : 0); }
+        if(v.cabezaTri){ const c=v.cabezaTri; c.rotation.y+=((c.userData.r0y-(k.steerVis||0)*.35)-c.rotation.y)*.2; } }
       const turbo=k.boost>0||k.viento>0||k.sol>0;
       v.llamas.forEach((l,i)=>{ l.visible=turbo; if(turbo){ const s=.8+Math.random()*.7; l.scale.set(1,1,s*(k.viento>0?1.5:1)); } });
       const dn=k.drift?k.dNivel:0;

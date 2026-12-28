@@ -177,6 +177,42 @@ const DECO = {
 DECO.fuente = (b,r)=>{ b.cil(0,0,0,4,4.2,.9,'#d8d2c4',14); b.cil(0,.75,0,3.5,3.5,.2,'#5ab0d8',14); b.cil(0,.9,0,.6,.8,2.2,'#e8e2d4',8); b.cil(0,3,0,1.6,.5,.4,'#e8e2d4',10); b.esf(0,3.6,0,.5,'#bfeaff',1.6,6); for(let i=0;i<6;i++){ const a=i/6*6.283; b.esf(Math.sin(a)*1.2,2.4,Math.cos(a)*1.2,.25,'#dff4ff',1.4,5); } };
 const RADIO = {palacio:30, basilica:22, panteon:13, iglesia:11, hotel:14, estacion:13, ruinaFachada:20, campanario:6, tribuna:8, edificio:9, torre:10, casa:7, casaChaco:7, cabana:6, monumento:9, cascada:13, cerroPiedra:22, tanque:4, molino:3, mirador:5, carroza:6, arcoFutbol:26, hotel2:14};
 const FLOTA = {velero:1, lancha:1};
+
+/* ---------- decorados hechos con Tripo (karts/tripo/deco/<archivo>.glb) ----------
+   Cada tipo de decorado de arriba puede cambiarse por un modelo de Tripo: el modelo toma el tamaño del dibujado a mano
+   y se pone en los mismos lugares (muchos iguales van juntos en una sola pasada a la placa de video).
+   Si el archivo no está o no cargó todavía, queda el dibujado a mano. "solo" limita a ciertas pistas. */
+const TDECO = {palacio:{f:'palacio'}, panteon:{f:'panteon'}, basilica:{f:'caacupe'}, ruinaFachada:{f:'trinidad'}, puenteLejos:{f:'puente'}, iglesia:{f:'aregua', solo:['aregua']},
+  puesto:{f:'frutillas', solo:['aregua']}, sombrilla:{f:'playa', solo:['encar'], max:8, rep:1}, cerroPiedra:{f:'cerrocora'}, paloBorracho:{f:'quebracho', solo:['chaco'], max:28, rep:1},
+  cascada:{f:'salto'}, saltoMonday:{f:'salto'}, palmera:{f:'palmera', max:30, rep:1}, tribuna:{f:'tribuna'}, cartel:{f:'cartel_curva'}};
+const TDECO_ESP = {caja:1, cartel_meta:1};   // la caja de objetos y el arco de largada (poner 1 cuando estén)
+const VDECO = 1;
+const TD = {glb:{}, cargando:false, tam:{}};
+function cargarDecoTripo(){
+  if(TD.cargando || !THREE.GLTFLoader) return; TD.cargando=true; const L=new THREE.GLTFLoader();
+  const archivos=new Set(Object.values(TDECO).map(d=>d.f)); for(const k in TDECO_ESP) if(TDECO_ESP[k]) archivos.add(k);
+  for(const a of archivos) L.load('tripo/deco/'+a+'.glb?v='+VDECO, g=>{
+    const raiz=g.scene; raiz.updateMatrixWorld(true); const partes=[]; const B=new THREE.Box3().setFromObject(raiz);
+    raiz.traverse(m=>{ if(m.isMesh){ const ls=[].concat(m.material).map(v=>{ if(v.map) v.map.encoding=THREE.LinearEncoding; return new THREE.MeshLambertMaterial({map:v.map||null, color:v.map?'#ffffff':v.color, vertexColors:!!m.geometry.attributes.color, side:v.side}); }); m.material=Array.isArray(m.material)?ls:ls[0]; partes.push({geo:m.geometry, mat:m.material, M:m.matrixWorld.clone()}); } });
+    TD.glb[a]={raiz, partes, B};
+  }, undefined, ()=>{});
+}
+// tamaño del decorado dibujado a mano (para que el de Tripo ocupe lo mismo)
+function tamDeco(tipo){ if(TD.tam[tipo]) return TD.tam[tipo]; const b=new Obra(); b.en(0,0,0,0,1,o=>DECO[tipo](o,()=>.5)); const g=b.malla().geometry; g.computeBoundingBox(); const B=g.boundingBox; g.dispose();
+  return TD.tam[tipo]={x:B.max.x-B.min.x, y:B.max.y-B.min.y, z:B.max.z-B.min.z}; }
+// max = cuántos como mucho (los demás quedan dibujados a mano); rep = los repetidos, que en calidad baja quedan a mano
+function tdeco(tipo, pista, baja, cuenta){ const d=TDECO[tipo]; if(!d || (d.solo && !d.solo.includes(pista)) || (baja && d.rep)) return null; if(d.max && (cuenta[tipo]||0)>=d.max) return null; return TD.glb[d.f] || null; }
+// arma los modelos de Tripo juntados por tipo: una malla con copias por cada parte del modelo
+function ponerTripo(G, lista){
+  const porTipo={}; for(const q of lista) (porTipo[q.tipo]=porTipo[q.tipo]||[]).push(q);
+  const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), P=new THREE.Vector3(), S=new THREE.Vector3(), C=new THREE.Matrix4();
+  for(const tipo in porTipo){ const L=porTipo[tipo], m=L[0].m, t=tamDeco(tipo), B=m.B, w=Math.max(B.max.x-B.min.x, B.max.z-B.min.z)||1, h=(B.max.y-B.min.y)||1;
+    const k=Math.max(t.x, t.z)/w, ky=t.y/h, e=Math.min(k, ky*1.25)||1;   // que no quede ni más ancho ni mucho más alto que el original
+    const cx=(B.max.x+B.min.x)/2, cz=(B.max.z+B.min.z)/2, base=new THREE.Matrix4().makeTranslation(-cx, -B.min.y, -cz);
+    for(const p of m.partes){ const im=new THREE.InstancedMesh(p.geo, p.mat, L.length); im.frustumCulled=false; im.userData.tripo=1;
+      L.forEach((q,i)=>{ E.set(0,q.rot,0); Q.setFromEuler(E); P.set(q.x,q.y,q.z); S.setScalar(q.esc*e); M.compose(P,Q,S).multiply(base); C.multiplyMatrices(M, p.M); im.setMatrixAt(i, C); });
+      im.instanceMatrix.needsUpdate=true; G.add(im); } }
+}
 const LIBRE = {puenteLejos:1, saltoMonday:1, cascada:1, ruinaArco:1, sambaArco:1, muelle:1};
 
 /* =====================================================================
@@ -233,7 +269,8 @@ function armarArena3D(T, calidad){
   const texCaja=reg(texLienzo(64,64,(g)=>{ const gr=g.createLinearGradient(0,0,64,64); gr.addColorStop(0,'#ffe37a'); gr.addColorStop(.5,'#ff8a3d'); gr.addColorStop(1,'#d52b1e'); g.fillStyle=gr; g.fillRect(0,0,64,64);
     g.strokeStyle='#fff'; g.lineWidth=4; g.strokeRect(3,3,58,58); g.fillStyle='#fff'; g.font='900 46px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',32,35); }));
   const gCaja=reg(new THREE.BoxGeometry(1.7,1.7,1.7)), mCaja=reg(new THREE.MeshLambertMaterial({map:texCaja, transparent:true, opacity:.93, emissive:'#553300'}));
-  const cajas=T.cajas.map((c,i)=>{ const m=new THREE.Mesh(gCaja, mCaja); m.position.set(c.x,1.5,c.z); G.add(m); return {m, x:c.x, y:1.5, z:c.z, i}; });
+  const cajaT=TDECO_ESP.caja && TD.glb.caja; const nuevaCaja=()=>{ if(!cajaT) return new THREE.Mesh(gCaja, mCaja); const B=cajaT.B, k=1.9/Math.max(B.max.x-B.min.x, B.max.y-B.min.y, B.max.z-B.min.z, .01), o=cajaT.raiz.clone(true), g=new THREE.Group(); o.scale.setScalar(k); o.position.set(-(B.max.x+B.min.x)/2*k, -(B.max.y+B.min.y)/2*k, -(B.max.z+B.min.z)/2*k); g.add(o); return g; };
+  const cajas=T.cajas.map((c,i)=>{ const m=nuevaCaja(); m.position.set(c.x,1.5,c.z); G.add(m); return {m, x:c.x, y:1.5, z:c.z, i}; });
   // flechas turbo
   const texTurbo=reg(texLienzo(64,64,(g)=>{ g.fillStyle='#ff7a1e'; g.fillRect(0,0,64,64); g.fillStyle='#fff3a0'; for(const y of [6,34]){ g.beginPath(); g.moveTo(8,y+22); g.lineTo(32,y); g.lineTo(56,y+22); g.lineTo(56,y+26); g.lineTo(32,y+12); g.lineTo(8,y+26); g.fill(); } }, true));
   const mTurbo=reg(new THREE.MeshBasicMaterial(Object.assign({map:texTurbo}, off, {polygonOffsetFactor:-6, polygonOffsetUnits:-60})));
@@ -308,12 +345,14 @@ function armarMundo(T, calidad){
     m.rotation.set(-Math.PI/2, 0, -s.h, 'YXZ'); m.rotation.order='YXZ'; m.rotation.y=s.h; m.rotation.x=-Math.PI/2; m.rotation.z=0; m.position.set(s.x, s.y+.16, s.z); G.add(m); }
 
   /* ---- decorados (una sola malla) ---- */
-  const b=new Obra(); b.rnd=r;
+  const b=new Obra(); b.rnd=r; const triLista=[], triCuenta={};
   const poner = (tipo, x, z, rot, esc, w, forzar) => {
     const f=DECO[tipo]; if(!f) return false;
     const t=terreno(T, x, z), rad=(RADIO[tipo]||2.5)*esc;
     if(!forzar && !LIBRE[tipo]){ if(t.borde<rad+1.5) return false; if(FLOTA[tipo] ? t.agua<.9 : t.agua>.05) return false; }
-    b.w=w||8; b.en(x, FLOTA[tipo] ? T.nivelAgua-.25 : (tipo==='muelle' ? T.nivelAgua+.2 : t.y), z, rot, esc, o=>f(o, r));
+    const y=FLOTA[tipo] ? T.nivelAgua-.25 : (tipo==='muelle' ? T.nivelAgua+.2 : t.y), tm=tdeco(tipo, T.id, baja, triCuenta);
+    if(tm){ triLista.push({tipo, m:tm, x, y, z, rot, esc}); triCuenta[tipo]=(triCuenta[tipo]||0)+1; return true; }
+    b.w=w||8; b.en(x, y, z, rot, esc, o=>f(o, r));
     return true;
   };
   const alCostado = (s, l, d) => ({x:s.x+s.nx*l*(s.w+d), z:s.z+s.nz*l*(s.w+d), rot:Math.atan2(-s.nx*l, -s.nz*l)});
@@ -338,7 +377,9 @@ function armarMundo(T, calidad){
     }
   }
   /* arco de largada */
-  { const s=S[0], w=s.w+2; b.en(s.x, s.y, s.z, s.h, 1, o=>{ for(const x of [-w,w]){ o.cil(x,0,0,.45,.55,8,'#d52b1e',8); o.cil(x,3,0,.47,.47,2.4,'#ffffff',8); o.cil(x,5.4,0,.46,.46,2.6,'#0038a8',8); }
+  const meta=TDECO_ESP.cartel_meta && TD.glb.cartel_meta;
+  if(meta){ const s=S[0], w=s.w+2, B=meta.B, k=(w*2+1.4)/((B.max.x-B.min.x)||1), o=meta.raiz.clone(true); o.position.set(s.x - ((B.max.x+B.min.x)/2)*k*Math.cos(s.h), s.y-B.min.y*k, s.z + ((B.max.x+B.min.x)/2)*k*Math.sin(s.h)); o.rotation.y=s.h; o.scale.setScalar(k); G.add(o); }
+  else { const s=S[0], w=s.w+2; b.en(s.x, s.y, s.z, s.h, 1, o=>{ for(const x of [-w,w]){ o.cil(x,0,0,.45,.55,8,'#d52b1e',8); o.cil(x,3,0,.47,.47,2.4,'#ffffff',8); o.cil(x,5.4,0,.46,.46,2.6,'#0038a8',8); }
       for(let i=0;i<Math.round(w*2/1.2);i++) for(let j=0;j<2;j++) o.caja(-w+.6+i*1.2, 7.4+j*1.1, 0, 1.2, 1.1, .5, (i+j)%2?'#111111':'#ffffff'); o.caja(0,9.6,0,w*2+1.4,.5,.9,'#f2c14e'); }); }
   /* rampas de salto */
   // la misma forma que usa la carrera: sube RAMPA metros hasta ALTO_RAMPA justo en la muestra del salto
@@ -372,13 +413,14 @@ function armarMundo(T, calidad){
   for(let i=0;i<(tema.nCerros||0);i++){ const a=i/tema.nCerros*6.283+r()*.3, d=350+r()*120, h=40+r()*80;
     b.cil(T.caja.cx+Math.sin(a)*d, -4, T.caja.cz+Math.cos(a)*d, 10+r()*20, 90+r()*70, h, tono(tema.cerros, r, .08), 7); }
   const deco=b.malla(reg(new THREE.MeshLambertMaterial({vertexColors:true}))); reg(deco.geometry); G.add(deco);
+  if(triLista.length) ponerTripo(G, triLista);
 
   /* ---- cajas de objetos y flechas turbo ---- */
   const texCaja=reg(texLienzo(64,64,(g)=>{ const gr=g.createLinearGradient(0,0,64,64); gr.addColorStop(0,'#ffe37a'); gr.addColorStop(.5,'#ff8a3d'); gr.addColorStop(1,'#d52b1e'); g.fillStyle=gr; g.fillRect(0,0,64,64);
     g.strokeStyle='#fff'; g.lineWidth=4; g.strokeRect(3,3,58,58); g.fillStyle='#fff'; g.font='900 46px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',32,35); }));
   const gCaja=reg(new THREE.BoxGeometry(1.7,1.7,1.7)), mCaja=reg(new THREE.MeshLambertMaterial({map:texCaja, transparent:true, opacity:.93, emissive:'#553300'}));
-  const cajas=[];
-  T.cajas.forEach((i,f)=>{ const s=S[i]; [-.62,-.21,.21,.62].forEach((q,c)=>{ const m=new THREE.Mesh(gCaja, mCaja); const x=s.x+s.nx*s.w*q, z=s.z+s.nz*s.w*q; m.position.set(x, s.y+1.5, z); G.add(m); cajas.push({m, x, y:s.y+1.5, z, i, lat:s.w*q}); }); });
+  const cajas=[]; const cajaT=TDECO_ESP.caja && TD.glb.caja; const nuevaCaja=()=>{ if(!cajaT) return new THREE.Mesh(gCaja, mCaja); const B=cajaT.B, k=1.9/Math.max(B.max.x-B.min.x, B.max.y-B.min.y, B.max.z-B.min.z, .01), o=cajaT.raiz.clone(true), g=new THREE.Group(); o.scale.setScalar(k); o.position.set(-(B.max.x+B.min.x)/2*k, -(B.max.y+B.min.y)/2*k, -(B.max.z+B.min.z)/2*k); g.add(o); return g; };
+  T.cajas.forEach((i,f)=>{ const s=S[i]; [-.62,-.21,.21,.62].forEach((q,c)=>{ const m=nuevaCaja(); const x=s.x+s.nx*s.w*q, z=s.z+s.nz*s.w*q; m.position.set(x, s.y+1.5, z); G.add(m); cajas.push({m, x, y:s.y+1.5, z, i, lat:s.w*q}); }); });
   const texTurbo=reg(texLienzo(64,64,(g)=>{ g.fillStyle='#ff7a1e'; g.fillRect(0,0,64,64); g.fillStyle='#fff3a0'; for(const y of [6,34]){ g.beginPath(); g.moveTo(8,y+22); g.lineTo(32,y); g.lineTo(56,y+22); g.lineTo(56,y+12+22-8); g.lineTo(32,y+12); g.lineTo(8,y+26); g.fill(); } }, true));
   const mTurbo=reg(new THREE.MeshBasicMaterial(Object.assign({map:texTurbo}, off, {polygonOffsetFactor:-6, polygonOffsetUnits:-60})));
   for(const t of T.turbos){ const s=S[t.i], m=new THREE.Mesh(reg(new THREE.PlaneGeometry(5.5, 7)), mTurbo); m.rotation.order='YXZ'; m.rotation.y=s.h+Math.PI; m.rotation.x=-Math.PI/2+Math.atan(s.pend)*-1; m.position.set(s.x+s.nx*t.lat, s.y+.17, s.z+s.nz*t.lat); G.add(m); }
@@ -386,3 +428,6 @@ function armarMundo(T, calidad){
   G.userData.tirar=()=>{ for(const o of tirar) try{ o.dispose(); }catch(e){} };
   return G;
 }
+
+// los decorados de Tripo se piden apenas abre la página, así ya están cuando arranca la primera carrera
+window.addEventListener('load', ()=>setTimeout(cargarDecoTripo, 800));
