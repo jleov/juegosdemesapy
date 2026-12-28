@@ -230,14 +230,14 @@
   let plBaja = null;
   function playaBajar() {
     if (plBaja) return plBaja;
-    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=66'), bajaJs('playa_dibujo.js?v=66'), bajaJs('playa_escena.js?v=66')]).then(a => ({ piezas: a[0] }));
+    plBaja = Promise.all([bajaBin('modelos/playa/piezas.glb?v=67'), bajaJs('playa_dibujo.js?v=67'), bajaJs('playa_escena.js?v=67')]).then(a => ({ piezas: a[0] }));
     plBaja.catch(() => { plBaja = null; });
     return plBaja;
   }
   function ruinasBajar() {
     if (ruBaja) return ruBaja;
     const js = bajaJs, bin = bajaBin;
-    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=66'), js('ruinas_lujo.js?v=66'), js('ruinas_escena.js?v=66')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
+    ruBaja = Promise.all([bin('modelos/ruinas/ruinas.glb'), bin('modelos/ruinas/piezas.glb'), bin('modelos/props/cajon.glb'), js('ruinas_arboles.js?v=67'), js('ruinas_lujo.js?v=67'), js('ruinas_escena.js?v=67')]).then(a => ({ ruinas: a[0], piezas: a[1], cajon: a[2] }));
     ruBaja.catch(() => { ruBaja = null; });
     return ruBaja;
   }
@@ -488,19 +488,19 @@
   // Modelos "Toon Shooter Game Kit" de Quaternius (licencia CC0, uso libre): modelos/*.glb.
   // Cada personaje trae todas las armas en la mano derecha; se muestra solo la que usa.
   // Si no cargan (sin internet para el cargador), quedan los muñecos de cajas.
-  const ARCHIVOS = { soldado: 'modelos/soldado.glb', enemigo: 'modelos/enemigo.glb', armas: 'modelos/armas.glb', cortas: 'modelos/armas_cortas.glb', granadas: 'modelos/granadas.glb',
-    armasN: matchMedia('(pointer:coarse)').matches ? 'modelos/armas_nuevas_movil.glb' : 'modelos/armas_nuevas.glb' };   // armasN: las de los jugadores, con cargador y piezas que se mueven; armas: las de los mercenarios
-    // soldado: pistola, cuchillo y bazuca; enemigo: mercenarios
+  const ARCHIVOS = { soldado: 'modelos/soldado.glb', cortas: 'modelos/armas_cortas.glb', granadas: 'modelos/granadas.glb',
+    armasN: matchMedia('(pointer:coarse)').matches ? 'modelos/armas_nuevas_movil.glb' : 'modelos/armas_nuevas.glb' };   // armasN: con cargador y piezas que se mueven
+    // soldado: es lo que se ve mientras baja un personaje propio
   // personajes propios (no son de Quaternius): se bajan solo cuando alguien los usa en la sala
-  const EXTRA = ['tiradora', 'ninja', 'callejera', 'comando', 'bombero'];
+  const EXTRA = ['tiradora', 'ninja', 'callejera', 'comando', 'bombero', 'mercenario', 'comandante'];   // los dos últimos son enemigos de la campaña
   const PERSONAJES = {
     soldado:   { base: 'soldado' },
-    enemigo:   { base: 'enemigo' },
     tiradora:  { base: 'tiradora' }, ninja: { base: 'ninja' }, callejera: { base: 'callejera' }, comando: { base: 'comando' }, bombero: { base: 'bombero' },
+    mercenario: { base: 'mercenario' }, comandante: { base: 'comandante' },
   };
-  const MAIN = { soldado: 'Character_Main', enemigo: 'Enemy_Red' };
+  const MAIN = { soldado: 'Character_Main' };
   for (const k of EXTRA) MAIN[k] = 'Ropa_Equipo';
-  const PASO = { tiradora: 3.9, ninja: 3.9, callejera: 3.85, comando: 3.6, bombero: 2.65 };   // cuánto avanza cada uno por segundo al correr (para que no patine)
+  const PASO = { tiradora: 3.9, ninja: 3.9, callejera: 3.85, comando: 3.6, bombero: 2.65, mercenario: 3.65, comandante: 4.2 };   // cuánto avanza cada uno por segundo al correr (para que no patine)
   const ARMA_NODO = { fusil: 'AK', subfusil: 'SMG', escopeta: 'Shotgun', franco: 'Sniper', pistola: 'Pistol', cuchillo: 'Knife_1' };
   const NODOS_ARMA = ['AK', 'SMG', 'Shotgun', 'Sniper', 'Sniper_2', 'Pistol', 'Revolver', 'Revolver_Small', 'GrenadeLauncher', 'ShortCannon', 'RocketLauncher', 'Shovel', 'Knife_1', 'Knife_2'];
   const GLB = {}; let modelosListos = false, cargando = null;
@@ -509,10 +509,9 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargando = Promise.all(Object.entries(ARCHIVOS).map(([k, u]) => new Promise(res =>
-      L.load(u + '?v=66', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => res()))))
+      L.load(u + '?v=67', g => { prepararGLB(g); GLB[k] = g; res(); }, null, () => k === 'armasN' ? L.load('modelos/armas.glb?v=67', q => { prepararGLB(q); GLB.armas = q; res(); }, null, () => res()) : res()))))
       .then(() => {
         modelosListos = !!GLB.soldado;
-        if (GLB.armas && GLB.enemigo) { try { armasMerc(); } catch (e) { console.warn('armas de los mercenarios', e); } }
         if (modelosListos) { try { armasVM(); } catch (e) { console.warn('armas 3D', e); } rehacer(); }
         return modelosListos;
       });
@@ -529,15 +528,16 @@
     });
   }
   // baja un personaje propio (y sus armas, una sola vez); mientras tanto se ve al soldado
-  const cargaX = {}, LIVIANO = ['comando'];   // los que tienen una versión más liviana para celulares (<nombre>_movil.glb)
+  const cargaX = {}, LIVIANO = ['comando', 'mercenario', 'comandante'];   // los que tienen una versión más liviana para celulares (<nombre>_movil.glb)
   const bajar = u => new Promise(res => new T.GLTFLoader().load(u, g => { prepararGLB(g); res(g); }, null, () => res(null)));
   function cargarExtra(k) {
     if (cargaX[k] || !EXTRA.includes(k) || !T.GLTFLoader || !T.SkeletonUtils) return cargaX[k];
-    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=66'), J.cargarModelos()]).then(([g]) => {
+    return cargaX[k] = Promise.all([bajar('modelos/' + k + (LIVIANO.includes(k) && matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=67'), J.cargarModelos()]).then(([g]) => {
       if (!g) { delete cargaX[k]; return; }
       if (window.crearSalto) try { crearSalto.pelo(T, g, k); } catch (e) { console.warn('pelo de ' + k, e); }   // antes de copiarlo
       try { armasExtra(g, GLB.armasN || GLB.armas); } catch (e) { console.warn('armas de ' + k, e); }
       GLB[k] = g; subirTex(g);
+      if (k === 'mercenario' || k === 'comandante') for (const [id, r] of mercs) if (r.alive && r.g.userData.falta === k) { scene.remove(r.g); if (r.laser) scene.remove(r.laser); mercs.delete(id); }   // se rehacen con su modelo
       if (activo && C && C.S()) J.estado(C.S());
     });
   }
@@ -583,17 +583,6 @@
     const b = new T.Box3().setFromObject(h), c = b.getCenter(new T.Vector3()); m.position.copy(c).negate();
     const g = new T.Group(); g.add(h); h.scale.setScalar(largo / (b.max.z - b.min.z)); if (dir < 0) h.rotation.y = Math.PI;
     g.updateMatrixWorld(true); return g;
-  }
-  // los mercenarios: se cambia cada arma vieja por la nueva, en el mismo lugar de la mano
-  function armasMerc() {
-    const gl = GLB.enemigo, m = T.SkeletonUtils.clone(gl.scene), mix = new T.AnimationMixer(m);
-    mix.clipAction(gl.animations.find(a => /(^|\|)Idle_Shoot$/.test(a.name))).play(); mix.update(0); m.updateMatrixWorld(true);
-    for (const n of ['AK', 'SMG', 'Shotgun', 'Sniper']) {
-      const src = m.getObjectByName(n), viejo = gl.scene.getObjectByName(n); if (!src || !viejo) continue;
-      const b = new T.Box3().setFromObject(src), c = b.getCenter(new T.Vector3()), g = armaNueva(n, (b.max.z - b.min.z) * 0.9, 1); if (!g) continue;
-      new T.Matrix4().copy(src.parent.matrixWorld).invert().multiply(new T.Matrix4().makeTranslation(c.x, c.y, c.z)).decompose(g.position, g.quaternion, g.scale);
-      g.name = n; const pa = viejo.parent; pa.remove(viejo); pa.add(g);
-    }
   }
   // cuelga las armas en los lugares que trae el personaje; la pistola y el cuchillo se copian de la mano del soldado
   function armasExtra(g, ar) {
@@ -895,7 +884,7 @@
     if (!T.GLTFLoader || !T.SkeletonUtils) return Promise.resolve(false);
     const L = new T.GLTFLoader();
     cargandoZ = Promise.all(Object.entries(ARCH_Z).map(([k, u]) => new Promise(res =>
-      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=66', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
+      L.load('modelos/zombis/zombi_' + u + (matchMedia('(pointer:coarse)').matches ? '_movil' : '') + '.glb?v=67', g => { prepararGLB(g); medirZ(g, k); GLBZ[k] = g; res(); }, null, () => res()))))
       .then(() => { for (const z of zombis.values()) scene.remove(z.g); zombis.clear(); return true; });
     return cargandoZ;
   };
@@ -1515,7 +1504,7 @@
   const grab = {}; let grabYa = false;
   function cargarSonidos() {
     if (grabYa || !actx) return; grabYa = true;
-    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=66').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
+    for (const n in GRAB) { grab[n] = []; for (let i = 1; i <= GRAB[n]; i++) fetch('sonidos/' + n + i + '.mp3?v=67').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => {
       // el MP3 agrega un poquito de silencio adelante: se arranca justo donde empieza el sonido
       const d = buf.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < 0.03) k++;
       grab[n].push({ buf, desde: k < d.length ? Math.max(0, k / buf.sampleRate - 0.002) : 0 });
@@ -1750,6 +1739,7 @@
   J.activo = () => activo;
   J.estado = S => {
     if (S.settings.mode === 'zombis' || S.settings.mode === 'campana') { J.cargarZombis(); cargarItems(); }
+    if (S.settings.mode === 'campana') { cargarExtra('mercenario'); cargarExtra('comandante'); }
     if (!scene) return;
     const NV = nivelDe(S), quiereNoche = S.settings.mode === 'zombis' || !!(NV && NV.noche);
     if (S.settings.map !== mapaId) { cargarMapa(S.settings.map); ambiente(S); }
@@ -2087,7 +2077,7 @@
     const fa = !!S.settings.fa;   // fuego amigo: también se le puede pegar a los compañeros
     if (!zomb || fa) for (const [id, r] of remotos) if (r.alive && r.cur && (fa || !(eq && r.team === miEq))) cuerpos.push({ id, x: r.cur.x, y: r.cur.y, z: r.cur.z, crouch: r.crouch });
     for (const [id, z] of zombis) if (z.estado !== 2 && z.cur) cuerpos.push(Object.assign({ id, x: z.cur.x, y: z.cur.y, z: z.cur.z, cab: cabezaZ(z) }, z.tipo === 'teju' ? { alto: 2, ancho: 0.4, cabR: 0.28 } : { alto: ALTO_TIRO[z.tipo] || 1.75 }));
-    for (const [id, r] of mercs) if (r.alive && r.cur) cuerpos.push(r.tipo === 'torreta' ? { id, x: r.cur.x, y: r.cur.y, z: r.cur.z, alto: 1.15, ancho: 0.6, cabR: 0.32 } : { id, x: r.cur.x, y: r.cur.y, z: r.cur.z, crouch: r.crouch });
+    for (const [id, r] of mercs) if (r.alive && r.cur) cuerpos.push(r.tipo === 'torreta' ? { id, x: r.cur.x, y: r.cur.y, z: r.cur.z, alto: 1.15, ancho: 0.6, cabR: 0.32 } : { id, x: r.cur.x, y: r.cur.y, z: r.cur.z, crouch: r.crouch, cab: cabezaZ(r), ancho: r.tipo === 'comandante' ? 0.39 : 0.34 });
     const M = W.mapa(mapaId), hits = [], ends = [];
     for (let i = 0; i < w.pel; i++) {
       const d = W.desvio(d0, sp), tw = W.rayMundo(M, o, d, w.range), h = W.rayCuerpos(cuerpos, o, d, tw), t = h ? h.t : tw;
@@ -2421,7 +2411,7 @@
       if (!r) r = mercNuevo(id, TM[ti] || 'merc');
       const vivo = estado !== 2;
       if (!vivo && r.alive) { r.caida = 0.001; if (!r.g.userData.torreta) muereDe(r, 'enemigo', { x, y, z }); }
-      r.alive = vivo; r.estado = estado; r.crouch = !!cr; r.hp = hp; r.hack = hack;
+      r.alive = vivo; r.estado = estado; r.apunta = estado === 1 || estado === 4; r.crouch = !!cr; r.hp = hp; r.hack = hack;
       r.buf.push({ t: now, x, y, z, ry, rx }); if (r.buf.length > 30) r.buf.shift();
     }
     for (const [id, r] of mercs) if (!vistos.has(id)) { scene.remove(r.g); if (r.laser) scene.remove(r.laser); mercs.delete(id); }
@@ -2438,9 +2428,10 @@
       g.userData = { modelo: false, torreta: true, nom };
       scene.add(g);
     } else {
-      g = muneco({ id, name: T2.n, skin: 'enemigo', team: 'r', col: 3 }, 'campana');
-      const u = g.userData; if (u.nom) { g.remove(u.nom); u.nom = cartel(T2.n, tipo === 'comandante' ? '#ffd24a' : '#ff8a80'); u.nom.position.y = 2.15; g.add(u.nom); }
-      if (tipo === 'comandante') { g.scale.setScalar(1.15); (u.mats || []).forEach(m => m.color && m.color.multiplyScalar(0.55)); }
+      const cual = tipo === 'comandante' ? 'comandante' : 'mercenario';
+      g = muneco({ id, name: T2.n, skin: cual, team: 'r', col: 3 }, 'campana');
+      const u = g.userData; if (!GLB[cual]) u.falta = cual; if (u.nom) { g.remove(u.nom); u.nom = cartel(T2.n, tipo === 'comandante' ? '#ffd24a' : '#ff8a80'); u.nom.position.y = 2.15; g.add(u.nom); }
+      if (tipo === 'comandante') g.scale.setScalar(1.15);
       if (tipo === 'escudo') {
         let e; const gl = GLBP.escudo;
         if (gl) { e = gl.scene.clone(true); const c = gl.caja, sz = c.getSize(new T.Vector3()); e.scale.set(0.9 / sz.x, 1.3 / sz.y, 0.18 / sz.z); e.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#3a3f47'); } }); }
@@ -2458,13 +2449,15 @@
   }
   function mercsTick(dt, rt) {
     const M = W.mapa(mapaId);
+    // con muchas linternas apuntando a la vez, cada haz se ve más suave: si no, se suman y encandilan toda la pantalla
+    if (hazMat) { let n = 0; for (const r of mercs.values()) if (r.alive && !r.g.userData.torreta) n++; hazMat.opacity = 0.07 * Math.min(1, 2 / Math.max(1, n)); }
     for (const r of mercs.values()) {
       if (!r.buf.length) continue;
       const cur = interp(r.buf, rt), last = r.buf[r.buf.length - 1]; cur.rx = last.rx || 0;
       const v = r.cur ? Math.hypot(cur.x - r.cur.x, cur.z - r.cur.z) / Math.max(dt, 0.001) : 0;
       r.velS = r.velS * 0.85 + Math.min(v, 10) * 0.15; r.cur = cur;
       const g = r.g, u = g.userData;
-      if (!r.alive) { r.caida += dt; g.visible = r.caida < 3; if (r.laser) r.laser.visible = false; if (u.modelo) animar(r, 0, dt); else if (!u.torreta) g.rotation.x = -Math.min(1.5, r.caida * 4); continue; }
+      if (!r.alive) { r.caida += dt; g.visible = r.caida < 3; if (u.escudo) { const k = Math.min(1, r.caida / 0.55), e = k * k; u.escudo.rotation.x = -Math.PI / 2 * e; u.escudo.position.y = 0.75 - 0.63 * e; } if (r.laser) r.laser.visible = false; if (u.modelo) animar(r, 0, dt); else if (!u.torreta) g.rotation.x = -Math.min(1.5, r.caida * 4); continue; }
       g.visible = true;
       g.position.set(cur.x, cur.y, cur.z); g.rotation.y = cur.ry;
       if (u.torreta) { if (r.hack > 0) g.rotation.z = Math.sin(performance.now() / 40) * 0.04; continue; }
@@ -3051,14 +3044,14 @@
     for (const id of S.camp.ab) if (W.abrir(M, id) || puertasB[id] || puertasP[id]) abrirVisual(id, true);
   };
   function campTick(dt, rt) {
-    if (mercs.size) mercsTick(dt, rt);
+    if (mercs.size) mercsTick(dt, rt); else if (hazMat) hazMat.opacity = 0.07;
     camionTick(dt); abriendoTick(dt); if (items.size) itemsTick();
     if (esCamp()) { marcasTick(); usarTick(); ambienteTick(dt); }
     else if (C.S() && C.S().settings.mode === 'zombis') { marcasTick(); usarTick(); }
     else if (pings.length || $('#marcas').children.length) marcasTick();
   }
 
-  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), get EF() { return EF; }, get EFV() { return EFV; }, get PB() { return PB; }, visionNocturna, GLBZ, boom, vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, modsV, cargs: () => [cargP && cargP.cuantos(), cargV && cargV.cuantos()], GLB, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
+  J._dbg = { get RU() { return RU; }, ren: () => ren, luces: () => luz, esc: () => scene,  tiroMio: () => pistolaMia(), tiroDe: r => pistolaDe(r), efec: d => efectosTick(d), get EF() { return EF; }, get EFV() { return EFV; }, get PB() { return PB; }, mercs, visionNocturna, GLBZ, boom, vmEsc: () => vmScene, casq: () => [casV && casV.cuantos(), casM && casM.cuantos()], animar, LZ, brGra, brazosGra, graBaja, graSube, graCancela, flash, get ceg() { return ceg; }, brazos, brazosVM, modsV, cargs: () => [cargP && cargP.cuantos(), cargV && cargV.cuantos()], GLB, yo, inp, remotos, VM, mercs, zombis, cam: () => cam };   // para probar desde la consola
   J.vivo = () => yo.alive;
   J.prim = () => yo.prim;
   J.setPrim = w => { if (A[w]) yo.prim = w; };
