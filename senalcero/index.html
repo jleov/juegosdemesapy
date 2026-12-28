@@ -35,7 +35,7 @@ a{color:#ffb48a}
 <script src="index.js"></script>
 <script>
 // Los archivos grandes van en partes (el alojamiento limita su tamaño): aquí se vuelven a unir
-const PARTES = {"index.pck":["pck-0b262ecf-0.bin","pck-0b262ecf-1.bin","pck-0b262ecf-2.bin","pck-0b262ecf-3.bin","pck-0b262ecf-4.bin","pck-0b262ecf-5.bin","pck-0b262ecf-6.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
+const PARTES = {"index.pck":["pck-0e6eeec2-0.bin","pck-0e6eeec2-1.bin","pck-0e6eeec2-2.bin","pck-0e6eeec2-3.bin","pck-0e6eeec2-4.bin","pck-0e6eeec2-5.bin","pck-0e6eeec2-6.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
 const EFECTOS = "efectos-4b72f699.bin";
 const pedir = window.fetch.bind(window);
 const bajar = async n => {
@@ -75,8 +75,21 @@ window.fetch = (que, ops) => {
   return Promise.resolve(new Response(cuerpo, {status: 200, headers: {'Content-Type': tipo}}));
 };
 
+// Al tomar el ratón se pasa a pantalla completa: solo así el navegador deja usar Ctrl+W, Ctrl+D...
+// para correr y deslizarse. Fuera de ella, al menos pregunta antes de cerrar la partida.
+let jugando = false;
+document.addEventListener('pointerlockchange', () => {
+  if (!document.pointerLockElement) return;
+  jugando = true;
+  if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  document.documentElement.requestFullscreen({navigationUI: 'hide'})
+    .then(() => navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyC', 'KeyX', 'Space', 'ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight']))
+    .catch(() => {});
+});
+window.addEventListener('beforeunload', e => { if (jugando) { e.preventDefault(); e.returnValue = ''; } });
+
 const texto = document.getElementById('texto'), barra = document.querySelector('#barra i');
-const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":61010292,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":61012532,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Solo en pruebas locales: ?args=--trio,--mision=0
 const args = new URLSearchParams(location.search).get('args');
 if (args && location.hostname === 'localhost') ajustes.args = ['--', ...args.split(',')];
