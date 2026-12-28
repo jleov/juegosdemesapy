@@ -4,8 +4,8 @@
    - El navegador ve el volante como un mando "no estándar": el volante,
      los pedales y los botones vienen en otro orden que un joystick común.
    - Viene listo para el G29: volante en el eje 0, acelerador en el 2,
-     freno en el 5; X lanza, O derrapa, las paletas también; Triángulo
-     vuelve a la pista y Options pone pausa.
+     freno en el 5; X lanza, O derrapa, las paletas también; Cuadrado
+     mira atrás, Triángulo vuelve a la pista y Options pone pausa.
    - Para cualquier otro (o si los pedales salen al revés) hay un asistente
      que pide girar, pisar y tocar cada botón, y lo guarda en este aparato.
    ===================================================================== */
@@ -13,9 +13,9 @@ const PADS = load('kg_pads') || {};   // perfil de cada volante o mando (por su 
 const esVolante = g => /wheel|volante|racing|driving force|G2[79]\b|G9[0-9]{2}|thrustmaster|T150|T248|T300|TMX|T80|fanatec|moza|logitech.*c24f|046d.*c2(4f|62|66|6e|98|9a)/i.test(g.id);
 function perfilBase(g){
   if(esVolante(g)) return {tipo:'volante', dir:{e:0, c:0, inv:false}, gas:{e:2, r:1, f:-1}, freno:{e:5, r:1, f:-1},
-    botGas:[], botFreno:[], derrape:[2,4], usar:[0,5], volver:[3], pausa:[9], sens:2.5};
+    botGas:[], botFreno:[], derrape:[2,4], usar:[0,5], atras:[1], volver:[3], pausa:[9], sens:2.5};
   // mando común (PlayStation / Xbox): X lanza, O derrapa, R2 acelera, L2 frena
-  return {tipo:'mando', dir:{e:0, c:0, inv:false}, gas:null, freno:null, botGas:[7,2], botFreno:[6], derrape:[1,5], usar:[0,4], volver:[3], pausa:[9], sens:1, dpad:true};
+  return {tipo:'mando', dir:{e:0, c:0, inv:false}, gas:null, freno:null, botGas:[7,2], botFreno:[6], derrape:[1,5], usar:[0,4], atras:[11], volver:[3], pausa:[9], sens:1, dpad:true};
 }
 const perfil = g => PADS[g.id] || perfilBase(g);
 const nombrePad = g => g.id.replace(/\s*\((vendor|STANDARD).*$/i, '').replace(/\s*\(.*?\)\s*$/, '').trim() || 'Mando';
@@ -44,6 +44,8 @@ function leerMando(inp){
   if(fr>.15) inp.freno=1;
   if(alguno(P.derrape)) inp.derrape=1;
   if(alguno(P.usar)) inp.usar=1;
+  // mirar atrás mientras se mantiene apretado (los perfiles guardados antes no lo traen: Cuadrado en el volante, R3 en el mando)
+  if(alguno(P.atras || (P.tipo==='volante'?[1]:[11]))) inp.atras=1;
   // botones de un toque
   const una=(k, l, fn)=>{ const on=alguno(l); if(on && !MANDO_PREV[k]) fn(); MANDO_PREV[k]=on; };
   una('pausa', P.pausa, ()=>pausar());
@@ -61,7 +63,7 @@ function padHTML(){
   if(!g) return `<p class="muted" style="margin:6px 0">🎮 No hay volante ni mando a la vista. Si está enchufado, <b>girá el volante o apretá un botón</b> (el navegador no lo muestra hasta que lo tocás).</p>`;
   const P=perfil(g), prop=!!PADS[g.id];
   return `<div class="pinfo" style="margin:6px 0"><b>${esVolante(g)?'🏎️':'🎮'} ${esc(nombrePad(g))}</b> <span class="muted">${prop?'(configurado por vos)':'(de fábrica)'}</span>
-    <div class="muted" style="margin-top:4px">${P.tipo==='volante'?'Volante dobla · acelerador y freno con los pedales':'Palanca o cruceta dobla · R2 acelera · L2 frena'} · <b>O</b> derrapa · <b>X</b> lanza · Triángulo vuelve a la pista · Options pausa</div>
+    <div class="muted" style="margin-top:4px">${P.tipo==='volante'?'Volante dobla · acelerador y freno con los pedales':'Palanca o cruceta dobla · R2 acelera · L2 frena'} · <b>O</b> derrapa · <b>X</b> lanza · ${P.tipo==='volante'?'Cuadrado':'R3'} mira atrás · Triángulo vuelve a la pista · Options pausa</div>
     ${P.tipo==='volante'?`<label style="margin:8px 0 2px">Sensibilidad del volante <span class="muted" id="sensTxt">${sensTxt(P.sens)}</span></label><input type="range" min="1" max="5" step=".25" value="${P.sens}" oninput="padSens(this.value)" style="width:100%">`:''}
     <div class="row" style="margin-top:8px"><button class="btn sm" onclick="padAsistente()">🧭 Configurar paso a paso</button>${prop?`<button class="btn sm gray" onclick="padFabrica()">↩️ De fábrica</button>`:''}</div></div>`;
 }

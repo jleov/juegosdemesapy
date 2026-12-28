@@ -388,6 +388,10 @@ function pasoHost(R, dt){
     if(R.arena && !quieto) moverObjArena(R, o, dt);
     else if(!quieto){
       if(o.t==='mainumby'){ const l=objetivoMainumby(R, o); if(!l){ R.objs.splice(q,1); continue; } o.a=l.pid; }
+      // el coco elige al kart más cercano en su camino (adelante, o atrás si lo tiró el primero) y se le va cerrando
+      if(o.t==='coco' && !o.a && o.edad>.15){ let mejor=null, md=1e9; const sg=o.vel<0?-1:1;
+        for(const k of R.karts){ if(k.pid===o.de || k.muerto || k.fantasma || k.fin!=null) continue; let df=((k.idx-o.f)%N+N)%N; if(sg<0) df=(N-df)%N; const m=df*T.paso; if(m>2 && m<55 && m<md){ md=m; mejor=k; } }
+        if(mejor) o.a=mejor.pid; }
       const obj=o.a ? R.porPid[o.a] : null;
       if(obj && obj.fin==null && Math.hypot(obj.x-o.x, obj.z-o.z)<22){ const dx=obj.x-o.x, dz=obj.z-o.z, dd=Math.hypot(dx,dz)||1, pas=Math.min(dd, o.vel*1.15*dt); o.x+=dx/dd*pas; o.z+=dz/dd*pas; o.y+=(obj.y+(o.t==='mainumby'?1:0)-o.y)*.3; o.f=obj.idx; o.lat=obj.lat||0; }
       else { o.f+=o.vel*dt/T.paso; if(obj){ const lo=obj.local ? (obj.lat||0) : detalle(T, obj.x, obj.z, obj.idx).lat; o.lat+=(lo-o.lat)*Math.min(1, dt*2.5); }

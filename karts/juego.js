@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 28;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 29;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -573,12 +573,12 @@ addEventListener('deviceorientation', e=>{
 });
 function leerEntrada(){
   const K=TECLAS; let dir=(K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+TOQUE.der-TOQUE.izq+TOQUE.joy;
-  M3.atrasCam(!!(K.KeyC||K.KeyB||TOQUE.atras));
   let gas=K.ArrowUp||K.KeyW||TOQUE.gas?1:0, freno=K.ArrowDown||K.KeyS||TOQUE.freno?1:0, derrape=K.Space||K.ShiftLeft||K.ShiftRight||TOQUE.derrape?1:0, usar=K.KeyX||K.KeyE||K.Enter||K.ControlLeft||TOQUE.usar?1:0;
   if(CFG.tilt && TILT.ok && tactil() && Math.abs(TILT.v)>.06) dir+=TILT.v;
   if(CFG.auto && tactil() && !freno) gas=1;
-  const inp={gas, freno, dir, derrape, usar};
+  const inp={gas, freno, dir, derrape, usar, atras:K.KeyC||K.KeyB||TOQUE.atras?1:0};
   if(typeof leerMando==='function') leerMando(inp);   // volante o mando (mando.js)
+  M3.atrasCam(!!inp.atras); HUD.gasMotor=inp.gas||0;
   inp.dir=Math.max(-1, Math.min(1, inp.dir)); return inp;
 }
 function volverPista(){ const k=R && R.porPid[NET.myPid]; if(k && k.local && !k.bot && R.t>0 && k.spin<=0 && k.hielo<=0 && k.parpadeo<=0){ recolocar(R, k); sfx.sel(); } }
@@ -632,7 +632,8 @@ function cuadro(dt, dibujar){
       if(M3.enPodio()){ M3.cuadroPodio(dt); motorSet(0,0,0,0,true); return; }
       if(!R.listo && !R.host) M3.paseo(R, R.reloj);
       M3.sync(R, cam, dt); hud(dt, cam);
-      if(yo) motorSet(yo.v, yo.drift, yo.boost>0||yo.viento>0, yo.fuera, false); else if(cam) motorSet(cam.v, cam.drift, cam.boost>0, false, false);
+      if(yo) motorSet(yo.v, yo.drift, yo.boost>0||yo.viento>0, yo.fuera, false, yo.muerto||yo.fin!=null?0:HUD.gasMotor, yo.aire>0); else if(cam) motorSet(cam.v, cam.drift, cam.boost>0, false, false, 0, cam.aire>0);
+      motorRivales(R, cam, dt);
     }
   } else if(R && dibujar && NET.mode==='local' && !deCostado()) motorSet(0,0,0,0,true);
   else if(dibujar && !R && $('#menu').classList.contains('on') && M3.listo && M3.enVitrina()) M3.cuadroVitrina(performance.now()/1000);
@@ -874,6 +875,7 @@ $('#btnSnd').textContent=SND.on?'🔊':'🔇';
 document.addEventListener('pointerdown', ()=>actx(), {once:true});
 /* el motor del kart: dos osciladores y ruido para el derrape */
 const MOTOR={g:null};
+document.addEventListener('visibilitychange', ()=>{ const c=SND.ctx; if(!c) return; if(document.hidden) c.suspend().catch(()=>{}); else if(SND.on) c.resume().catch(()=>{}); });
 function motorOn(){
   const c=actx(); if(!c || MOTOR.g) return;
   if(BUF.motor_bajo && BUF.motor_alto){
@@ -884,7 +886,11 @@ function motorOn(){
     const n=c.createBufferSource(); n.buffer=b; n.loop=true; const nf=c.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2200; nf.Q.value=4; const ng=c.createGain(); ng.gain.value=0;
     const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=13; lg.gain.value=0; lfo.connect(lg).connect(ng.gain); lfo.start();
     n.connect(nf).connect(ng).connect(salida()); n.start();
-    Object.assign(MOTOR,{grab:true, f, g, lo, hi, n, nf, ng, lfo, lg, o1:lo.s, o2:hi.s, marcha:0}); return;
+    // los motores de los 3 rivales más cerca: mismo sonido, con distancia, izquierda/derecha y efecto Doppler al pasar
+    const riv=[]; for(let i=0;i<3;i++){ const s=c.createBufferSource(); s.buffer=i%2?BUF.motor_alto:BUF.motor_bajo; s.loop=true; s.loopStart=0; const gg=c.createGain(); gg.gain.value=0;
+      const lf=c.createBiquadFilter(); lf.type='lowpass'; lf.frequency.value=1400; const pan=c.createStereoPanner ? c.createStereoPanner() : null;
+      s.connect(lf).connect(gg); if(pan){ gg.connect(pan).connect(salida()); } else gg.connect(salida()); s.start(c.currentTime+i*.13); riv.push({s, gg, lf, pan, pid:null, d:0}); }
+    Object.assign(MOTOR,{grab:true, f, g, lo, hi, n, nf, ng, lfo, lg, o1:lo.s, o2:hi.s, marcha:0, carga:0, riv}); return;
   }
   const o1=c.createOscillator(), o2=c.createOscillator(), f=c.createBiquadFilter(), g=c.createGain(); o1.type='sawtooth'; o2.type='square'; o2.detune.value=-1200; f.type='lowpass'; f.frequency.value=700; g.gain.value=0;
   o1.connect(f); o2.connect(f); f.connect(g).connect(c.destination); o1.start(); o2.start();
@@ -892,16 +898,21 @@ function motorOn(){
   const n=c.createBufferSource(); n.buffer=b; n.loop=true; const nf=c.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2200; nf.Q.value=1.2; const ng=c.createGain(); ng.gain.value=0; n.connect(nf).connect(ng).connect(c.destination); n.start();
   Object.assign(MOTOR,{o1,o2,f,g,n,nf,ng});
 }
-function motorSet(v, drift, turbo, fuera, callar){
+function motorSet(v, drift, turbo, fuera, callar, gas, aire){
   if(!MOTOR.g) return; const c=SND.ctx, t=c.currentTime, a=Math.abs(v);
   if(MOTOR.grab){
-    // marchas: dentro de cada marcha sube el tono, al pasar de marcha baja un poco
-    const cortes=[0,11,20,28,36,99]; let m=0; while(a>cortes[m+1]) m++; const fr=Math.min(1, (a-cortes[m])/(cortes[m+1]-cortes[m]||1));
-    if(m>MOTOR.marcha && SND.on && !callar) noise(.06,.05,0,900,'bandpass'); MOTOR.marcha=m;
-    const rpm=.62+fr*.55+m*.07+(turbo?.18:0)+(fuera&&a>5?.04:0), on=SND.on && !callar, mezcla=Math.min(1, a/30);
-    MOTOR.lo.s.playbackRate.setTargetAtTime(rpm, t, .07); MOTOR.hi.s.playbackRate.setTargetAtTime(rpm*.92, t, .07);
-    MOTOR.lo.gg.gain.setTargetAtTime(on?(1-mezcla*.75)*.5:0, t, .1); MOTOR.hi.gg.gain.setTargetAtTime(on?(.15+mezcla*.6)*.5:0, t, .1);
-    MOTOR.g.gain.setTargetAtTime(on?.16+Math.min(.1, a*.004):0, t, .08); MOTOR.f.frequency.setTargetAtTime(900+a*70+(turbo?1200:0), t, .1);
+    const on=SND.on && !callar; if(!on && MOTOR.riv) for(const r of MOTOR.riv){ r.gg.gain.setTargetAtTime(0, t, .05); r.pid=null; }
+    // carga = cuánto se pisa el acelerador (suavizado): con el kart quieto el motor igual se acelera, y en el aire gira libre
+    MOTOR.carga+=((gas||0)-MOTOR.carga)*.18; const cg=MOTOR.carga;
+    const ae=Math.max(a, cg*16*(a<16?1:0)+(aire?a*.15+6*cg:0));
+    // marchas: dentro de cada marcha sube el tono; al pasar de marcha baja de golpe y suena el cambio
+    const cortes=[0,11,20,28,36,99]; let m=0; while(ae>cortes[m+1]) m++; const fr=Math.min(1, (ae-cortes[m])/(cortes[m+1]-cortes[m]||1));
+    if(m>MOTOR.marcha && on && a>6) noise(.07,.06,0,700,'bandpass'); MOTOR.marcha=m;
+    const rpm=.66+fr*.5+m*.06+(turbo?.18:0)+(fuera&&a>5?.03:0), mezcla=Math.min(1, ae/30), tc=m>MOTOR.mPrev?.03:.08; MOTOR.mPrev=m;
+    MOTOR.lo.s.playbackRate.setTargetAtTime(rpm, t, tc); MOTOR.hi.s.playbackRate.setTargetAtTime(rpm*.97, t, tc);
+    MOTOR.lo.gg.gain.setTargetAtTime(on?(1-mezcla*.7)*.5:0, t, .1); MOTOR.hi.gg.gain.setTargetAtTime(on?(.12+mezcla*.6)*(.75+cg*.25)*.5:0, t, .1);
+    // sin acelerar suena más bajo y apagado (motor frenando); acelerando, más fuerte y brillante
+    MOTOR.g.gain.setTargetAtTime(on?.12+cg*.07+Math.min(.08, a*.003):0, t, .08); MOTOR.f.frequency.setTargetAtTime(650+ae*55+cg*800+(turbo?1200:0), t, .1);
     const dg = on ? (drift ? .09 : fuera && a>5 ? .045 : 0) : 0;
     MOTOR.ng.gain.setTargetAtTime(dg, t, .05); MOTOR.lg.gain.setTargetAtTime(drift&&on?.035:0, t, .05);
     MOTOR.nf.frequency.setTargetAtTime(drift?1900+a*20:fuera?600:1200, t, .1); MOTOR.nf.Q.setTargetAtTime(drift?6:1.2, t, .1);
@@ -912,7 +923,23 @@ function motorSet(v, drift, turbo, fuera, callar){
   MOTOR.g.gain.setTargetAtTime(SND.on && !callar ? .028+Math.min(.03, a*.0012) : 0, t, .08);
   MOTOR.ng.gain.setTargetAtTime(SND.on && !callar ? (drift ? .05 : fuera && a>5 ? .03 : turbo ? .025 : 0) : 0, t, .06); MOTOR.nf.frequency.setTargetAtTime(drift?2600:fuera?700:1200, t, .1);
 }
-function motorOff(){ if(!MOTOR.g) return; for(const k of ['o1','o2','n','lfo']) try{ MOTOR[k] && MOTOR[k].stop(); }catch(e){} try{ MOTOR.g.disconnect(); MOTOR.ng.disconnect(); }catch(e){} MOTOR.g=null; MOTOR.grab=false; }
+function motorRivales(R, yo, dt){
+  if(!MOTOR.riv || !yo || !SND.on) return; const c=SND.ctx, t=c.currentTime;
+  const cerca=R.karts.filter(q=>q!==yo && !q.muerto && !q.fantasma).map(q=>({q, d:Math.hypot(q.x-yo.x, q.z-yo.z)})).filter(o=>o.d<70).sort((a,b)=>a.d-b.d).slice(0,3);
+  const usados=new Set();
+  // cada voz sigue al mismo rival mientras siga cerca (así no salta el sonido)
+  for(const r of MOTOR.riv){ const o=r.pid && cerca.find(x=>x.q.pid===r.pid); if(o) usados.add(r.pid); else r.pid=null; }
+  for(const r of MOTOR.riv){ if(!r.pid){ const o=cerca.find(x=>!usados.has(x.q.pid)); if(o){ r.pid=o.q.pid; r.d=o.d; usados.add(r.pid); } }
+    const o=r.pid && cerca.find(x=>x.q.pid===r.pid);
+    if(!o){ r.gg.gain.setTargetAtTime(0, t, .15); continue; }
+    const q=o.q, a=Math.abs(q.v||0), vr=dt>0?(o.d-r.d)/dt:0; r.d=o.d;
+    const dop=Math.max(.8, Math.min(1.25, 1-Math.max(-40, Math.min(40, vr))*.006));   // se acerca: más agudo; se aleja: más grave
+    r.s.playbackRate.setTargetAtTime((.7+Math.min(1, a/36)*.75+(q.boost>0?.15:0))*dop, t, .08);
+    r.gg.gain.setTargetAtTime(.2/(1+o.d*.09)**1.4*(.5+Math.min(1, a/20)*.5), t, .1);
+    r.lf.frequency.setTargetAtTime(500+2600/(1+o.d*.05), t, .1);
+    if(r.pan){ const dx=q.x-yo.x, dz=q.z-yo.z, h=yo.h||0, lado=(dx*Math.cos(h)-dz*Math.sin(h))/(o.d||1); r.pan.pan.setTargetAtTime(Math.max(-.85, Math.min(.85, -lado)), t, .08); } }
+}
+function motorOff(){ if(!MOTOR.g) return; for(const k of ['o1','o2','n','lfo']) try{ MOTOR[k] && MOTOR[k].stop(); }catch(e){} if(MOTOR.riv) for(const r of MOTOR.riv) try{ r.s.stop(); r.gg.disconnect(); }catch(e){} MOTOR.riv=null; try{ MOTOR.g.disconnect(); MOTOR.ng.disconnect(); }catch(e){} MOTOR.g=null; MOTOR.grab=false; }
 
 /* ---------- música: una polca paraguaya de arpa, tocada en el momento (sin archivos) ---------- */
 const MUSIC_CREDIT = 'Música propia del juego: una polca de arpa que se toca en el momento.';

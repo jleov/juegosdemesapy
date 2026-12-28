@@ -334,7 +334,14 @@ const M3 = (() => {
   function etiqueta(k, nombre, cara){ const v=kart(k); const key=nombre+'|'+(cara?cara.length:0)+'|'+k.color; if(v.etKey===key) return; v.etKey=key; etiquetaKart(v, nombre, k.color, cara); }
   const OBJ3 = {
     mango(){ const b=new Obra(); b.esf(0,.35,0,.6,'#f6c21e',.5,7,1,1.5); b.caja(0,.3,.9,.3,.08,.9,'#f6d85a',0,.3); b.caja(.7,.3,-.4,.3,.08,.9,'#f6d85a',2.1,.3); b.caja(-.7,.3,-.4,.3,.08,.9,'#f6d85a',-2.1,.3); b.esf(0,.62,0,.14,'#6b4a2b'); return b.malla(); },
-    coco(){ const b=new Obra(); b.esf(0,.8,0,.8,'#6b4a2b',1,8); b.esf(.25,1.2,.55,.12,'#2a1a10'); b.esf(-.25,1.2,.55,.12,'#2a1a10'); b.esf(0,.95,.74,.12,'#2a1a10'); b.esf(0,1.5,0,.3,'#8a6a45',.4); return b.malla(); },
+    coco(){   // la bola gira sola (hija), la sombra queda en el piso
+      const raiz=new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({visible:false}));
+      const b=new Obra(); b.esf(0,0,0,.8,'#6b4a2b',1,10); b.esf(.25,.4,.55,.13,'#24160c'); b.esf(-.25,.4,.55,.13,'#24160c'); b.esf(0,.15,.74,.13,'#24160c'); b.esf(0,.7,0,.3,'#8a6a45',.4);
+      // vetas de fibra alrededor, para que se note que da vueltas
+      for(let i=0;i<10;i++){ const a=i/10*6.283; b.esf(Math.sin(a)*.79*.35, Math.cos(a)*.79, Math.sin(a)*.79*.94, .09, i%2?'#4a3018':'#9a7448', 1, 5); b.esf(-Math.sin(a)*.79*.9, Math.cos(a)*.3*.79, -Math.cos(a)*.79*.35+(i%3)*.01, .07, '#3e2814', 1, 5); }
+      const bola=b.malla(); bola.position.y=.8; raiz.add(bola);
+      const so=new THREE.Mesh(new THREE.CircleGeometry(.85, 16), new THREE.MeshBasicMaterial({color:'#000000', transparent:true, opacity:.3, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-40}));
+      so.rotation.x=-Math.PI/2; so.position.y=.06; raiz.add(so); return raiz; },
     guampa(){ const b=new Obra(); b.cil(0,0,0,.2,.16,.42,'#c8a070',8); b.cil(0,.42,0,.21,.21,.04,'#e8d27a',8); b.cil(0,.44,0,.17,.17,.02,'#6fb04a',8); b.cil(.06,.3,0,.025,.025,.5,'#d8dde6',4,0,-.35); return b.malla(); },
     trofeo(){ const b=new Obra(), o='#f2c14e', o2='#ffd96a'; b.caja(0,0,0,.42,.14,.42,'#6b4a2b'); b.cil(0,.14,0,.07,.11,.26,o,8); b.cil(0,.4,0,.34,.13,.44,o2,12); b.cil(0,.84,0,.36,.34,.05,o,12);
       b.esf(-.38,.66,0,.12,o,1,6,.7); b.esf(.38,.66,0,.12,o,1,6,.7); b.esf(0,.9,0,.09,'#fff3b0'); return b.malla(); },
@@ -411,14 +418,21 @@ const M3 = (() => {
     }
     for(const pid in vis) if(!R.karts.some(k=>k.pid===pid)){ esc.remove(vis[pid].g); vis[pid].tirar(); delete vis[pid]; }
     // objetos sueltos en la pista
-    const vivos={};
+    const vivos={}, EJE=new THREE.Vector3(), QR=new THREE.Quaternion();
     for(const o of R.objs){ vivos[o.id]=1; let m=objs[o.id]; if(!m){ m=objs[o.id]=(OBJ3[o.t]||OBJ3.coco)(); if(o.t==='guampa') m.scale.setScalar(2.4); if(o.t==='mainumby') m.scale.setScalar(1.3); esc.add(m); }
       if(o.t==='mainumby'){ const dx=o.x-m.position.x, dz=o.z-m.position.z; if(dx*dx+dz*dz>.0004) m.rotation.y=Math.atan2(dx, dz); m.position.set(o.x, o.y+Math.sin(t*14)*.15, o.z); m.rotation.z=Math.sin(t*30)*.12; continue; }
       if(o.t==='bache'){ const vuela=m.userData.py==null ? true : Math.abs(o.y-m.userData.py)>.0005; m.userData.py=o.y; m.position.set(o.x, o.y+(vuela?0:.13), o.z);
         if(vuela!==m.userData.vuela){ m.userData.vuela=vuela; m.children.forEach(c=>{ c.visible = c.userData.roca ? vuela : !vuela; });
           if(!vuela){ m.rotation.set(0, Math.random()*6.28, 0); for(let i=0;i<14;i++){ const a=Math.random()*6.28; emitir('polvo', o.x+Math.cos(a), o.y+.3, o.z+Math.sin(a), Math.cos(a)*6, 1.5+Math.random()*2, Math.sin(a)*6, '#8a7a62'); } } }
         if(vuela){ const r=m.children[0]; r.rotation.x+=dt*11; r.rotation.z+=dt*7; } continue; }
-      m.position.set(o.x, o.y, o.z); if(o.t!=='mango'){ m.rotation.y+=dt*6; if(o.t==='coco'||o.t==='guampa') m.rotation.x+=dt*9; } }
+      if(o.t==='coco'){   // rueda de verdad: gira según lo que avanza, rebota un poco, levanta polvo y pasto
+        const bola=m.children[0], so=m.children[1], dx=o.x-m.position.x, dz=o.z-m.position.z, d=Math.hypot(dx, dz);
+        if(m.userData.ya && d>1e-4 && d<8){ EJE.set(dz, 0, -dx).normalize(); QR.setFromAxisAngle(EJE, d/.8); bola.quaternion.premultiply(QR);
+          m.userData.bote=(m.userData.bote||0)+d*.55; const vel=d/Math.max(dt, 1e-3);
+          if(Math.random()<dt*22){ emitir('polvo', o.x-dx/d*.7+(Math.random()-.5)*.6, o.y+.15, o.z-dz/d*.7+(Math.random()-.5)*.6, -dx/d*vel*.06+(Math.random()-.5)*2, 1+Math.random()*1.5, -dz/d*vel*.06+(Math.random()-.5)*2, '#9a8a6a'); } }
+        m.userData.ya=1; m.position.set(o.x, o.y, o.z);
+        const bt=Math.abs(Math.sin(m.userData.bote||0)); bola.position.y=.8+bt*.32; so.scale.setScalar(1-bt*.25); so.material.opacity=.3-bt*.1; continue; }
+      m.position.set(o.x, o.y, o.z); if(o.t!=='mango'){ m.rotation.y+=dt*6; if(o.t==='guampa') m.rotation.x+=dt*9; } }
     for(const id in objs) if(!vivos[id]){ const o=objs[id]; esc.remove(o); o.traverse(x=>{ if(x.geometry) x.geometry.dispose(); if(x.material) x.material.dispose(); });
       if(o.userData.vuela===false){ for(let i=0;i<10;i++){ const a=Math.random()*6.28; emitir('agua', o.position.x+Math.cos(a)*.8, o.position.y+.3, o.position.z+Math.sin(a)*.8, Math.cos(a)*4, 3+Math.random()*3, Math.sin(a)*4); } }
       delete objs[id]; }
