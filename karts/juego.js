@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 34;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 35;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -833,7 +833,7 @@ SND.volMotor=1;
 function salida(){ const c=SND.ctx; if(!SND.bus){ const k=c.createDynamicsCompressor(); k.threshold.value=-18; k.knee.value=12; k.ratio.value=4; k.attack.value=.004; k.release.value=.22; k.connect(c.destination); SND.bus=k; } return SND.bus; }
 /* sonidos grabados (OpenGameArt, CC0): motor de carrera de domasx2 y choque de qubodup. Si no cargan, suena lo fabricado. */
 const GRAB={motor:'sonidos/motor.wav', choque:'sonidos/choque.mp3', bocina:'sonidos/bocina.mp3'}, BUF={};
-function cargarGrab(){ const c=SND.ctx; for(const k in GRAB) fetch(GRAB[k]+'?v=2').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a, ok, no))).then(b=>{ BUF[k]=b; if(k==='motor' && MOTOR.g && !MOTOR.yo.grab){ motorOff(); motorOn(); } }).catch(()=>{}); }
+function cargarGrab(){ const c=SND.ctx; for(const k in GRAB) fetch(GRAB[k]+"?v=3").then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a, ok, no))).then(b=>{ BUF[k]=b; if(k==='motor' && MOTOR.g && !MOTOR.yo.grab){ motorOff(); motorOn(); } }).catch(()=>{}); }
 function grab(k, v, rate, when){ if(!SND.on || !BUF[k]) return false; const c=actx(); const s=c.createBufferSource(), g=c.createGain(); s.buffer=BUF[k]; s.playbackRate.value=rate||1; g.gain.value=v; s.connect(g).connect(salida()); s.start(c.currentTime+(when||0)); return true; }
 function tone(f, d, type, v, when, f2){
   if(!SND.on) return; const c=actx(); if(!c) return;
@@ -886,7 +886,7 @@ function vozMotor(c, destino){
   if(BUF.motor){ const s=c.createBufferSource(); s.buffer=BUF.motor; s.loop=true; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=6000; f.Q.value=.6; const g=c.createGain(); g.gain.value=0;
     s.connect(f).connect(g).connect(destino); s.start(c.currentTime, Math.random()*BUF.motor.duration);
     return { grab:true, g, f, pg:{gain:{setTargetAtTime(){}}},
-      tono(hz, t, tc){ s.playbackRate.setTargetAtTime(Math.max(.55, .72+(hz-68)/165*.85), t, tc); },
+      tono(hz, t, tc){ s.playbackRate.setTargetAtTime(Math.max(.8, .88+(hz-68)/165*.36), t, tc); },
       parar(){ try{ s.stop(); }catch(e){} try{ g.disconnect(); }catch(e){} } }; }
 
   if(!CURVA){ CURVA=new Float32Array(1024); for(let i=0;i<1024;i++){ const x=i/511.5-1; CURVA[i]=Math.tanh(x*2.2)/Math.tanh(2.2); } }
@@ -923,7 +923,7 @@ function motorSet(v, drift, turbo, fuera, callar, gas, aire){
   // tono parejo que sube con la velocidad, como en los juegos de karts: de 68 Hz parado a unos 240 a fondo
   const hz=68+x*165+(turbo?32:0)+(fuera&&a>5?-6:0);
   MOTOR.yo.tono(hz, t, hz>MOTOR.hz?.09:.16); MOTOR.hz=hz;
-  MOTOR.yo.f.frequency.setTargetAtTime(MOTOR.yo.grab ? 2200+x*5000+cg*2500 : 700+x*2300+cg*700+(turbo?900:0), t, .08);
+  MOTOR.yo.f.frequency.setTargetAtTime(MOTOR.yo.grab ? 5000+x*6000+cg*3000 : 700+x*2300+cg*700+(turbo?900:0), t, .08);
   MOTOR.yo.pg.gain.setTargetAtTime(.34-x*.2, t, .1);   // parado se nota más el "rrrr"
   MOTOR.g.gain.setTargetAtTime(on?(MOTOR.yo.grab ? .55+cg*.3+x*.15 : .5+cg*.25+x*.15)*SND.volMotor:0, t, .08);
   const dg = on ? (drift ? .09 : fuera && a>5 ? .045 : 0) : 0;
