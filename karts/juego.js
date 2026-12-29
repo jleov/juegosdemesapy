@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 29;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 30;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -829,6 +829,7 @@ function renderVoice(){
 const SND={on:load('kg_snd')!==false, ctx:null};
 function actx(){ if(!SND.ctx){ try{ SND.ctx=new (window.AudioContext||window.webkitAudioContext)(); cargarGrab(); }catch(e){} } if(SND.ctx && SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
 /* todo pasa por un compresor: suena más parejo y no satura cuando hay muchos golpes juntos */
+SND.volMotor=1;
 function salida(){ const c=SND.ctx; if(!SND.bus){ const k=c.createDynamicsCompressor(); k.threshold.value=-18; k.knee.value=12; k.ratio.value=4; k.attack.value=.004; k.release.value=.22; k.connect(c.destination); SND.bus=k; } return SND.bus; }
 /* sonidos grabados (OpenGameArt, CC0): motor de carrera de domasx2 y choque de qubodup. Si no cargan, suena lo fabricado. */
 const GRAB={motor_bajo:'sonidos/motor_bajo.wav', motor_alto:'sonidos/motor_alto.wav', choque:'sonidos/choque.mp3', bocina:'sonidos/bocina.mp3'}, BUF={};
@@ -879,7 +880,9 @@ document.addEventListener('visibilitychange', ()=>{ const c=SND.ctx; if(!c) retu
 function motorOn(){
   const c=actx(); if(!c || MOTOR.g) return;
   if(BUF.motor_bajo && BUF.motor_alto){
-    const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1800; const g=c.createGain(); g.gain.value=0; f.connect(g).connect(salida());
+    const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2400; f.Q.value=.5; const g=c.createGain(); g.gain.value=0;
+    // realce de medios: en el parlante del celular los graves no se oyen, así el motor se escucha igual
+    const pres=c.createBiquadFilter(); pres.type='peaking'; pres.frequency.value=1100; pres.Q.value=.9; pres.gain.value=7; f.connect(pres).connect(g).connect(salida());
     const capa=b=>{ const s=c.createBufferSource(); s.buffer=b; s.loop=true; const gg=c.createGain(); gg.gain.value=0; s.connect(gg).connect(f); s.start(); return {s, gg}; };
     const lo=capa(BUF.motor_bajo), hi=capa(BUF.motor_alto);
     const b=c.createBuffer(1, c.sampleRate, c.sampleRate), ch=b.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;
@@ -910,9 +913,9 @@ function motorSet(v, drift, turbo, fuera, callar, gas, aire){
     if(m>MOTOR.marcha && on && a>6) noise(.07,.06,0,700,'bandpass'); MOTOR.marcha=m;
     const rpm=.66+fr*.5+m*.06+(turbo?.18:0)+(fuera&&a>5?.03:0), mezcla=Math.min(1, ae/30), tc=m>MOTOR.mPrev?.03:.08; MOTOR.mPrev=m;
     MOTOR.lo.s.playbackRate.setTargetAtTime(rpm, t, tc); MOTOR.hi.s.playbackRate.setTargetAtTime(rpm*.97, t, tc);
-    MOTOR.lo.gg.gain.setTargetAtTime(on?(1-mezcla*.7)*.5:0, t, .1); MOTOR.hi.gg.gain.setTargetAtTime(on?(.12+mezcla*.6)*(.75+cg*.25)*.5:0, t, .1);
+    MOTOR.lo.gg.gain.setTargetAtTime(on?(1-mezcla*.55)*.7:0, t, .1); MOTOR.hi.gg.gain.setTargetAtTime(on?(.25+mezcla*.65)*(.75+cg*.25)*.7:0, t, .1);
     // sin acelerar suena más bajo y apagado (motor frenando); acelerando, más fuerte y brillante
-    MOTOR.g.gain.setTargetAtTime(on?.12+cg*.07+Math.min(.08, a*.003):0, t, .08); MOTOR.f.frequency.setTargetAtTime(650+ae*55+cg*800+(turbo?1200:0), t, .1);
+    MOTOR.g.gain.setTargetAtTime(on?(.4+cg*.2+Math.min(.15, a*.005))*SND.volMotor:0, t, .08); MOTOR.f.frequency.setTargetAtTime(Math.min(9000, 1600+ae*75+cg*1400+(turbo?1500:0)), t, .1);
     const dg = on ? (drift ? .09 : fuera && a>5 ? .045 : 0) : 0;
     MOTOR.ng.gain.setTargetAtTime(dg, t, .05); MOTOR.lg.gain.setTargetAtTime(drift&&on?.035:0, t, .05);
     MOTOR.nf.frequency.setTargetAtTime(drift?1900+a*20:fuera?600:1200, t, .1); MOTOR.nf.Q.setTargetAtTime(drift?6:1.2, t, .1);
@@ -935,8 +938,8 @@ function motorRivales(R, yo, dt){
     const q=o.q, a=Math.abs(q.v||0), vr=dt>0?(o.d-r.d)/dt:0; r.d=o.d;
     const dop=Math.max(.8, Math.min(1.25, 1-Math.max(-40, Math.min(40, vr))*.006));   // se acerca: más agudo; se aleja: más grave
     r.s.playbackRate.setTargetAtTime((.7+Math.min(1, a/36)*.75+(q.boost>0?.15:0))*dop, t, .08);
-    r.gg.gain.setTargetAtTime(.2/(1+o.d*.09)**1.4*(.5+Math.min(1, a/20)*.5), t, .1);
-    r.lf.frequency.setTargetAtTime(500+2600/(1+o.d*.05), t, .1);
+    r.gg.gain.setTargetAtTime(.6*SND.volMotor/(1+o.d*.07)**1.3*(.5+Math.min(1, a/20)*.5), t, .1);
+    r.lf.frequency.setTargetAtTime(900+3600/(1+o.d*.05), t, .1);
     if(r.pan){ const dx=q.x-yo.x, dz=q.z-yo.z, h=yo.h||0, lado=(dx*Math.cos(h)-dz*Math.sin(h))/(o.d||1); r.pan.pan.setTargetAtTime(Math.max(-.85, Math.min(.85, -lado)), t, .08); } }
 }
 function motorOff(){ if(!MOTOR.g) return; for(const k of ['o1','o2','n','lfo']) try{ MOTOR[k] && MOTOR[k].stop(); }catch(e){} if(MOTOR.riv) for(const r of MOTOR.riv) try{ r.s.stop(); r.gg.disconnect(); }catch(e){} MOTOR.riv=null; try{ MOTOR.g.disconnect(); MOTOR.ng.disconnect(); }catch(e){} MOTOR.g=null; MOTOR.grab=false; }
