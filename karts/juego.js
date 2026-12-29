@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 33;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 34;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -832,8 +832,8 @@ function actx(){ if(!SND.ctx){ try{ SND.ctx=new (window.AudioContext||window.web
 SND.volMotor=1;
 function salida(){ const c=SND.ctx; if(!SND.bus){ const k=c.createDynamicsCompressor(); k.threshold.value=-18; k.knee.value=12; k.ratio.value=4; k.attack.value=.004; k.release.value=.22; k.connect(c.destination); SND.bus=k; } return SND.bus; }
 /* sonidos grabados (OpenGameArt, CC0): motor de carrera de domasx2 y choque de qubodup. Si no cargan, suena lo fabricado. */
-const GRAB={choque:'sonidos/choque.mp3', bocina:'sonidos/bocina.mp3'}, BUF={};
-function cargarGrab(){ const c=SND.ctx; for(const k in GRAB) fetch(GRAB[k]+'?v=2').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a, ok, no))).then(b=>{ BUF[k]=b; }).catch(()=>{}); }
+const GRAB={motor:'sonidos/motor.wav', choque:'sonidos/choque.mp3', bocina:'sonidos/bocina.mp3'}, BUF={};
+function cargarGrab(){ const c=SND.ctx; for(const k in GRAB) fetch(GRAB[k]+'?v=2').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a, ok, no))).then(b=>{ BUF[k]=b; if(k==='motor' && MOTOR.g && !MOTOR.yo.grab){ motorOff(); motorOn(); } }).catch(()=>{}); }
 function grab(k, v, rate, when){ if(!SND.on || !BUF[k]) return false; const c=actx(); const s=c.createBufferSource(), g=c.createGain(); s.buffer=BUF[k]; s.playbackRate.value=rate||1; g.gain.value=v; s.connect(g).connect(salida()); s.start(c.currentTime+(when||0)); return true; }
 function tone(f, d, type, v, when, f2){
   if(!SND.on) return; const c=actx(); if(!c) return;
@@ -882,6 +882,13 @@ const MOTOR={g:null};
 document.addEventListener('visibilitychange', ()=>{ const c=SND.ctx; if(!c) return; if(document.hidden) c.suspend().catch(()=>{}); else if(SND.on) c.resume().catch(()=>{}); });
 let CURVA=null;
 function vozMotor(c, destino){
+  // el sonido de motor grabado (sonidos/motor.wav): se repite sin parar y se acelera o frena para cambiar el tono
+  if(BUF.motor){ const s=c.createBufferSource(); s.buffer=BUF.motor; s.loop=true; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=6000; f.Q.value=.6; const g=c.createGain(); g.gain.value=0;
+    s.connect(f).connect(g).connect(destino); s.start(c.currentTime, Math.random()*BUF.motor.duration);
+    return { grab:true, g, f, pg:{gain:{setTargetAtTime(){}}},
+      tono(hz, t, tc){ s.playbackRate.setTargetAtTime(Math.max(.55, .72+(hz-68)/165*.85), t, tc); },
+      parar(){ try{ s.stop(); }catch(e){} try{ g.disconnect(); }catch(e){} } }; }
+
   if(!CURVA){ CURVA=new Float32Array(1024); for(let i=0;i<1024;i++){ const x=i/511.5-1; CURVA[i]=Math.tanh(x*2.2)/Math.tanh(2.2); } }
   const o1=c.createOscillator(), o2=c.createOscillator(), o3=c.createOscillator(); o1.type='sawtooth'; o2.type='sawtooth'; o3.type='square';
   const mez=c.createGain(); mez.gain.value=.22; const sat=c.createWaveShaper(); sat.curve=CURVA; sat.oversample='2x';
@@ -916,9 +923,9 @@ function motorSet(v, drift, turbo, fuera, callar, gas, aire){
   // tono parejo que sube con la velocidad, como en los juegos de karts: de 68 Hz parado a unos 240 a fondo
   const hz=68+x*165+(turbo?32:0)+(fuera&&a>5?-6:0);
   MOTOR.yo.tono(hz, t, hz>MOTOR.hz?.09:.16); MOTOR.hz=hz;
-  MOTOR.yo.f.frequency.setTargetAtTime(700+x*2300+cg*700+(turbo?900:0), t, .08);
+  MOTOR.yo.f.frequency.setTargetAtTime(MOTOR.yo.grab ? 2200+x*5000+cg*2500 : 700+x*2300+cg*700+(turbo?900:0), t, .08);
   MOTOR.yo.pg.gain.setTargetAtTime(.34-x*.2, t, .1);   // parado se nota más el "rrrr"
-  MOTOR.g.gain.setTargetAtTime(on?(.5+cg*.25+x*.15)*SND.volMotor:0, t, .08);
+  MOTOR.g.gain.setTargetAtTime(on?(MOTOR.yo.grab ? .55+cg*.3+x*.15 : .5+cg*.25+x*.15)*SND.volMotor:0, t, .08);
   const dg = on ? (drift ? .09 : fuera && a>5 ? .045 : 0) : 0;
   MOTOR.ng.gain.setTargetAtTime(dg, t, .05); MOTOR.lg.gain.setTargetAtTime(drift&&on?.035:0, t, .05);
   MOTOR.nf.frequency.setTargetAtTime(drift?1900+a*20:fuera?600:1200, t, .1); MOTOR.nf.Q.setTargetAtTime(drift?6:1.2, t, .1);
@@ -936,7 +943,7 @@ function motorRivales(R, yo, dt){
     const dop=Math.max(.8, Math.min(1.25, 1-Math.max(-40, Math.min(40, vr))*.006));   // se acerca: más agudo; se aleja: más grave
     r.v.tono((68+Math.min(1.15, a/34)*165+(q.boost>0?32:0))*r.f0*dop, t, .1);
     r.v.g.gain.setTargetAtTime(.35*SND.volMotor/(1+o.d*.1)**1.5*(.5+Math.min(1, a/20)*.5), t, .1);
-    r.v.f.frequency.setTargetAtTime(500+2400/(1+o.d*.05), t, .1);
+    r.v.f.frequency.setTargetAtTime(r.v.grab ? 900+4500/(1+o.d*.05) : 500+2400/(1+o.d*.05), t, .1);
     if(r.pan){ const dx=q.x-yo.x, dz=q.z-yo.z, h=yo.h||0, lado=(dx*Math.cos(h)-dz*Math.sin(h))/(o.d||1); r.pan.pan.setTargetAtTime(Math.max(-.85, Math.min(.85, -lado)), t, .08); } }
 }
 function motorOff(){ if(!MOTOR.g) return; MOTOR.yo.parar(); for(const k of ['n','lfo']) try{ MOTOR[k].stop(); }catch(e){} if(MOTOR.riv) for(const r of MOTOR.riv) r.v.parar(); MOTOR.riv=null; try{ MOTOR.ng.disconnect(); }catch(e){} MOTOR.g=null; }
