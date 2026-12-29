@@ -1,9 +1,11 @@
 // Salas con código. PeerJS solo presenta a los dos navegadores (igual que en los otros
 // juegos de la página); la partida va después por la conexión directa de Godot (scripts/red.gd).
 window.Salas = (() => {
-  const PREFIJO = 'senalcero27-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const PREFIJO = 'senalcero28-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
-  let avisar = () => {}, peer = null, con = null, vez = 0;
+  let avisar = () => {}, peer = null, vez = 0, ultimo = 1;
+  // El que crea la sala tiene un enlace por invitado (número 2, 3...); el invitado, solo el 1
+  const AFORO = 2, enlaces = new Map();
 
   // Respaldo del sitio para redes que no dejan conectar directo
   const hielo = () => Promise.race([
@@ -12,15 +14,34 @@ window.Salas = (() => {
     new Promise(r => setTimeout(r, 4000, null))
   ]).then(d => STUN.concat(((d && d.iceServers) || []).filter(s => s && s.urls)));
 
-  const cerrar = () => { vez++; if (peer) peer.destroy(); peer = con = null; };
+  const cerrar = () => { vez++; if (peer) peer.destroy(); peer = null; ultimo = 1; enlaces.clear(); };
 
+  const entra = (servidores, yo, n) => avisar('entra', JSON.stringify({hielo: {iceServers: servidores}, yo}), n);
+
+  // Lado de quien crea la sala
+  const recibir = (c, servidores, mia) => {
+    let n = 0;
+    c.on('open', () => {
+      if (mia !== vez) return;
+      if (enlaces.size >= AFORO) return rechazar(c);
+      n = ++ultimo;
+      enlaces.set(n, c);
+      c.send('ERES ' + n);
+      entra(servidores, 1, n);
+    });
+    c.on('data', d => { if (n && mia === vez && typeof d === 'string' && d.length < 100000) avisar('mensaje', d, n); });
+    c.on('close', () => { if (enlaces.get(n) === c) enlaces.delete(n); });
+  };
+  const rechazar = c => { c.send('LLENA'); setTimeout(() => c.close(), 500); };
+
+  // Lado del invitado
   const conectar = (c, servidores, mia) => {
-    c.on('open', () => { if (mia === vez) avisar('entra', JSON.stringify({iceServers: servidores})); });
     c.on('data', d => {
       if (mia !== vez || typeof d !== 'string' || d.length > 100000) return;
-      if (d === 'LLENA') avisar('error', 'La sala ya está completa'); else avisar('mensaje', d);
+      if (d === 'LLENA') avisar('error', 'La sala ya está completa');
+      else if (/^ERES \d+$/.test(d)) { enlaces.set(1, c); entra(servidores, +d.slice(5), 1); }
+      else avisar('mensaje', d, 1);
     });
-    c.on('close', () => { if (con === c) con = null; });
   };
 
   const abrir = async (id, listo, alFallar) => {
@@ -41,11 +62,7 @@ window.Salas = (() => {
     abrir(PREFIJO + codigo, (p, servidores, mia) => {
       if (abierta) return;  // volvió a conectarse con el servicio de salas
       abierta = true;
-      p.on('connection', c => {
-        if (con && con.open) return c.on('open', () => { c.send('LLENA'); setTimeout(() => c.close(), 500); });
-        con = c;
-        conectar(c, servidores, mia);
-      });
+      p.on('connection', c => recibir(c, servidores, mia));
       avisar('sala', codigo);
     }, e => {
       if (abierta) return;
@@ -60,8 +77,7 @@ window.Salas = (() => {
     abrir(undefined, (p, servidores, mia) => {
       if (pedida) return;
       pedida = true;
-      con = p.connect(PREFIJO + codigo, {reliable: true});
-      conectar(con, servidores, mia);
+      conectar(p.connect(PREFIJO + codigo, {reliable: true}), servidores, mia);
     }, e => {
       if (e.type === 'peer-unavailable') avisar('error', 'No existe la sala ' + codigo);
       else if (!pedida) avisar('error', 'No se pudo conectar. Revisa tu conexión');
@@ -70,10 +86,11 @@ window.Salas = (() => {
 
   return {
     invitacion: (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8),
-    escuchar: f => { avisar = (que, valor) => f(que, valor); },
+    escuchar: f => { avisar = (que, valor, n = 0) => f(que, valor, n); },
     crear: () => { crear(); },
     unirse: c => { unirse(c); },
     cerrar,
-    enviar: t => { if (con && con.open) con.send(t); }
+    enviar: (n, t) => { const c = enlaces.get(n); if (c && c.open) c.send(t); },
+    llena: n => { const c = enlaces.get(n); if (c && c.open) rechazar(c); }
   };
 })();
