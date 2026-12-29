@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 40;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 41;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -829,7 +829,7 @@ function renderVoice(){
 const SND={on:load('kg_snd')!==false, ctx:null};
 function actx(){ if(!SND.ctx){ try{ SND.ctx=new (window.AudioContext||window.webkitAudioContext)(); cargarGrab(); }catch(e){} } if(SND.ctx && SND.ctx.state==='suspended') SND.ctx.resume(); return SND.ctx; }
 /* todo pasa por un compresor: suena más parejo y no satura cuando hay muchos golpes juntos */
-SND.volMotor=.3;   // volumen del motor (1 = el máximo que tuvo); así se escuchan los demás efectos
+SND.volMotor=.15;   // volumen del motor (1 = el máximo que tuvo); así se escuchan los demás efectos
 function salida(){ const c=SND.ctx; if(!SND.bus){ const k=c.createDynamicsCompressor(); k.threshold.value=-18; k.knee.value=12; k.ratio.value=4; k.attack.value=.004; k.release.value=.22; k.connect(c.destination); SND.bus=k; } return SND.bus; }
 /* sonidos grabados (OpenGameArt, CC0): motor de carrera de domasx2 y choque de qubodup. Si no cargan, suena lo fabricado. */
 const GRAB={motor:'sonidos/motor.wav', choque:'sonidos/choque.mp3', bocina:'sonidos/bocina.mp3'}, BUF={};
