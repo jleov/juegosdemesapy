@@ -15,7 +15,7 @@ const genCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; fo
 let myToken=load('kg_token'); if(!myToken){ myToken=Math.random().toString(36).slice(2)+Date.now().toString(36); store('kg_token', myToken); }
 const NET={mode:null, peer:null, code:null, conns:{}, hostConn:null, myPid:null, obs:null, welcomed:false};
 let CHAT=[], V=null, R=null;
-const VERSION = 30;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
+const VERSION = 31;   // subir con cada cambio: los aparatos viejos se actualizan solos al entrar a una sala
 const me = () => NET.myPid || NET.obs;
 const VP = id => V && (V.players.find(p=>p.id===id) || (V.observers||[]).find(o=>o.id===id));
 const amHost = () => NET.mode==='local' || (V && V.hostPid===NET.myPid && NET.mode==='host');
@@ -915,7 +915,7 @@ function motorSet(v, drift, turbo, fuera, callar, gas, aire){
     MOTOR.lo.s.playbackRate.setTargetAtTime(rpm, t, tc); MOTOR.hi.s.playbackRate.setTargetAtTime(rpm*.97, t, tc);
     MOTOR.lo.gg.gain.setTargetAtTime(on?(1-mezcla*.55)*.7:0, t, .1); MOTOR.hi.gg.gain.setTargetAtTime(on?(.25+mezcla*.65)*(.75+cg*.25)*.7:0, t, .1);
     // sin acelerar suena más bajo y apagado (motor frenando); acelerando, más fuerte y brillante
-    MOTOR.g.gain.setTargetAtTime(on?(.4+cg*.2+Math.min(.15, a*.005))*SND.volMotor:0, t, .08); MOTOR.f.frequency.setTargetAtTime(Math.min(9000, 1600+ae*75+cg*1400+(turbo?1500:0)), t, .1);
+    MOTOR.g.gain.setTargetAtTime(on?(.6+cg*.2+Math.min(.15, a*.005))*SND.volMotor:0, t, .08); MOTOR.f.frequency.setTargetAtTime(Math.min(9000, 1600+ae*75+cg*1400+(turbo?1500:0)), t, .1);
     const dg = on ? (drift ? .09 : fuera && a>5 ? .045 : 0) : 0;
     MOTOR.ng.gain.setTargetAtTime(dg, t, .05); MOTOR.lg.gain.setTargetAtTime(drift&&on?.035:0, t, .05);
     MOTOR.nf.frequency.setTargetAtTime(drift?1900+a*20:fuera?600:1200, t, .1); MOTOR.nf.Q.setTargetAtTime(drift?6:1.2, t, .1);
@@ -938,7 +938,7 @@ function motorRivales(R, yo, dt){
     const q=o.q, a=Math.abs(q.v||0), vr=dt>0?(o.d-r.d)/dt:0; r.d=o.d;
     const dop=Math.max(.8, Math.min(1.25, 1-Math.max(-40, Math.min(40, vr))*.006));   // se acerca: más agudo; se aleja: más grave
     r.s.playbackRate.setTargetAtTime((.7+Math.min(1, a/36)*.75+(q.boost>0?.15:0))*dop, t, .08);
-    r.gg.gain.setTargetAtTime(.6*SND.volMotor/(1+o.d*.07)**1.3*(.5+Math.min(1, a/20)*.5), t, .1);
+    r.gg.gain.setTargetAtTime(.2*SND.volMotor/(1+o.d*.1)**1.5*(.5+Math.min(1, a/20)*.5), t, .1);
     r.lf.frequency.setTargetAtTime(900+3600/(1+o.d*.05), t, .1);
     if(r.pan){ const dx=q.x-yo.x, dz=q.z-yo.z, h=yo.h||0, lado=(dx*Math.cos(h)-dz*Math.sin(h))/(o.d||1); r.pan.pan.setTargetAtTime(Math.max(-.85, Math.min(.85, -lado)), t, .08); } }
 }

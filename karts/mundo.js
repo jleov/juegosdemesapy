@@ -182,7 +182,7 @@ const FLOTA = {velero:1, lancha:1};
    Cada tipo de decorado de arriba puede cambiarse por un modelo de Tripo: el modelo toma el tamaño del dibujado a mano
    y se pone en los mismos lugares (muchos iguales van juntos en una sola pasada a la placa de video).
    Si el archivo no está o no cargó todavía, queda el dibujado a mano. "solo" limita a ciertas pistas. */
-const TDECO = {palacio:{f:'palacio'}, panteon:{f:'panteon'}, basilica:{f:'caacupe'}, ruinaFachada:{f:'trinidad'}, puenteLejos:{f:'puente'}, iglesia:{f:'aregua', solo:['aregua']},
+const TDECO = {palacio:{f:'palacio'}, panteon:{f:'panteon'}, basilica:{f:'caacupe'}, ruinaFachada:{f:'trinidad'}, puenteLejos:{f:'puente', estirar:1}, iglesia:{f:'aregua', solo:['aregua']},
   puesto:{f:'frutillas', solo:['aregua']}, sombrilla:{f:'playa', solo:['encar'], max:8, rep:1}, cerroPiedra:{f:'cerrocora'}, paloBorracho:{f:'quebracho', solo:['chaco'], max:28, rep:1},
   cascada:{f:'salto'}, saltoMonday:{f:'salto'}, palmera:{f:'palmera', max:30, rep:1}, tribuna:{f:'tribuna'}, cartel:{f:'cartel_curva'}};
 const TDECO_ESP = {caja:1, cartel_meta:1};   // la caja de objetos y el arco de largada (poner 1 cuando estén)
@@ -208,9 +208,13 @@ function ponerTripo(G, lista){
   const M=new THREE.Matrix4(), Q=new THREE.Quaternion(), E=new THREE.Euler(), P=new THREE.Vector3(), S=new THREE.Vector3(), C=new THREE.Matrix4();
   for(const tipo in porTipo){ const L=porTipo[tipo], m=L[0].m, t=tamDeco(tipo), B=m.B, w=Math.max(B.max.x-B.min.x, B.max.z-B.min.z)||1, h=(B.max.y-B.min.y)||1;
     const k=Math.max(t.x, t.z)/w, ky=t.y/h, e=Math.min(k, ky*1.25)||1;   // que no quede ni más ancho ni mucho más alto que el original
-    const cx=(B.max.x+B.min.x)/2, cz=(B.max.z+B.min.z)/2, base=new THREE.Matrix4().makeTranslation(-cx, -B.min.y, -cz);
+    const cx=(B.max.x+B.min.x)/2, cz=(B.max.z+B.min.z)/2; let base=new THREE.Matrix4().makeTranslation(-cx, -B.min.y, -cz), ee=e;
+    // los largos y finos (el puente): se gira para que el largo quede igual que el dibujado a mano y se estira solo a lo largo
+    if(TDECO[tipo] && TDECO[tipo].estirar){ const mx=B.max.x-B.min.x, mz=B.max.z-B.min.z, kl=Math.max(t.x,t.z)/Math.max(mx,mz), ks=Math.max(Math.min(t.x,t.z)/Math.min(mx,mz), kl*.25), kh=Math.min(t.y/h, kl*.5);
+      const esc=new THREE.Matrix4().makeScale(mx>=mz?kl:ks, kh, mx>=mz?ks:kl), gir=new THREE.Matrix4().makeRotationY((t.z>t.x)!==(mz>mx)?Math.PI/2:0);
+      base=gir.multiply(esc).multiply(base); ee=1; }
     for(const p of m.partes){ const im=new THREE.InstancedMesh(p.geo, p.mat, L.length); im.frustumCulled=false; im.userData.tripo=1;
-      L.forEach((q,i)=>{ E.set(0,q.rot,0); Q.setFromEuler(E); P.set(q.x,q.y,q.z); S.setScalar(q.esc*e); M.compose(P,Q,S).multiply(base); C.multiplyMatrices(M, p.M); im.setMatrixAt(i, C); });
+      L.forEach((q,i)=>{ E.set(0,q.rot,0); Q.setFromEuler(E); P.set(q.x,q.y,q.z); S.setScalar(q.esc*ee); M.compose(P,Q,S).multiply(base); C.multiplyMatrices(M, p.M); im.setMatrixAt(i, C); });
       im.instanceMatrix.needsUpdate=true; G.add(im); } }
 }
 const LIBRE = {puenteLejos:1, saltoMonday:1, cascada:1, ruinaArco:1, sambaArco:1, muelle:1};
