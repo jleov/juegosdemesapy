@@ -1,7 +1,7 @@
 // Salas con código. PeerJS solo presenta a los dos navegadores (igual que en los otros
 // juegos de la página); la partida va después por la conexión directa de Godot (scripts/red.gd).
 window.Salas = (() => {
-  const PREFIJO = 'senalcero26-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const PREFIJO = 'senalcero27-', LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const STUN = [{urls: 'stun:stun.cloudflare.com:3478'}, {urls: 'stun:stun.l.google.com:19302'}];
   let avisar = () => {}, peer = null, con = null, vez = 0;
 
