@@ -13,6 +13,20 @@ window.Efectos = (() => {
       else if (t.includes('#define MAX_ATTRACTORS 32')) t = t.replace('#define MAX_ATTRACTORS 32', '#define MAX_ATTRACTORS 1').replace('#define MAX_COLLIDERS 32', '#define MAX_COLLIDERS 1');
       return poner.call(this, s, t);
     };
+    // Algunas tarjetas (AMD con Chrome o Brave) estiran a ratos los cuerpos en triángulos enormes
+    // si se dibujan de una vez: van por partes (con 60000 aún fallaba; múltiplo de 3) y se entrega
+    // cada cuerpo doblado antes de seguir.
+    const acabar = P.endTransformFeedback;
+    P.endTransformFeedback = function () { acabar.call(this); this.flush(); };
+    const PARTE = 12000;
+    for (const n of ['drawElements', 'drawElementsInstanced']) {
+      const dibujar = P[n];
+      P[n] = function (modo, cuantos, tipo, desde, copias) {
+        if (modo !== 4 || cuantos <= PARTE) return dibujar.call(this, modo, cuantos, tipo, desde, copias);
+        const mide = tipo === 0x1405 ? 4 : tipo === 0x1403 ? 2 : 1;
+        for (let i = 0; i < cuantos; i += PARTE) dibujar.call(this, modo, Math.min(PARTE, cuantos - i), tipo, desde + i * mide, copias);
+      };
+    }
   }
 
   const EXTENSIONES = ('EXT_clip_control EXT_color_buffer_float EXT_color_buffer_half_float EXT_conservative_depth EXT_depth_clamp ' +
