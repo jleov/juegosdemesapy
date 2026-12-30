@@ -35,7 +35,7 @@ a{color:#ffb48a}
 <script src="index.js"></script>
 <script>
 // Los archivos grandes van en partes (el alojamiento limita su tamaño): aquí se vuelven a unir
-const PARTES = {"index.pck":["pck-c1f74889-0.bin","pck-c1f74889-1.bin","pck-c1f74889-2.bin","pck-c1f74889-3.bin","pck-c1f74889-4.bin","pck-c1f74889-5.bin","pck-c1f74889-6.bin","pck-c1f74889-7.bin","pck-c1f74889-8.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
+const PARTES = {"index.pck":["pck-5aebc462-0.bin","pck-5aebc462-1.bin","pck-5aebc462-2.bin","pck-5aebc462-3.bin","pck-5aebc462-4.bin","pck-5aebc462-5.bin","pck-5aebc462-6.bin","pck-5aebc462-7.bin","pck-5aebc462-8.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
 const EFECTOS = "efectos-c4e7981b.bin";
 const pedir = window.fetch.bind(window);
 const bajar = async n => {
@@ -89,7 +89,7 @@ document.addEventListener('pointerlockchange', () => {
 window.addEventListener('beforeunload', e => { if (jugando) { e.preventDefault(); e.returnValue = ''; } });
 
 const texto = document.getElementById('texto'), barra = document.querySelector('#barra i');
-const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":82103672,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":82047448,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Solo en pruebas locales: ?args=--trio,--mision=0
 const args = new URLSearchParams(location.search).get('args');
 if (args && location.hostname === 'localhost') ajustes.args = ['--', ...args.split(',')];
