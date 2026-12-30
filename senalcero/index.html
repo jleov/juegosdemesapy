@@ -31,20 +31,29 @@ a{color:#ffb48a}
 </div>
 <script src="peerjs.min.js?v=ad5d8870"></script>
 <script src="salas.js?v=12024207"></script>
-<script src="efectos.js?v=dab05f77"></script>
+<script src="efectos.js?v=3e36c3d3"></script>
 <script src="index.js"></script>
 <script>
 // Los archivos grandes van en partes (el alojamiento limita su tamaño): aquí se vuelven a unir
-const PARTES = {"index.pck":["pck-6a507511-0.bin","pck-6a507511-1.bin","pck-6a507511-2.bin","pck-6a507511-3.bin","pck-6a507511-4.bin","pck-6a507511-5.bin","pck-6a507511-6.bin","pck-6a507511-7.bin","pck-6a507511-8.bin","pck-6a507511-9.bin","pck-6a507511-10.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
-const EFECTOS = "efectos-bd357bce.bin";
+const PARTES = {"index.pck":["pck-ef4a355b-0.bin","pck-ef4a355b-1.bin","pck-ef4a355b-2.bin","pck-ef4a355b-3.bin","pck-ef4a355b-4.bin","pck-ef4a355b-5.bin","pck-ef4a355b-6.bin","pck-ef4a355b-7.bin","pck-ef4a355b-8.bin","pck-ef4a355b-9.bin","pck-ef4a355b-10.bin","pck-ef4a355b-11.bin","pck-ef4a355b-12.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
+const EFECTOS = "efectos-afebe7d6.bin";
 const pedir = window.fetch.bind(window);
 const bajar = async n => {
   for (let i = 0; ; i++) {
+    // Si pasa 20 s sin llegar nada, se corta y se vuelve a pedir
+    const corte = new AbortController(); let reloj;
+    const sigue = () => { clearTimeout(reloj); reloj = setTimeout(() => corte.abort(), 20000); };
     try {
-      const r = await pedir(n);
+      sigue();
+      const r = await pedir(n, {signal: corte.signal, cache: i ? 'reload' : 'default'});
       if (!r.ok) throw new Error("Falta " + n + " (" + r.status + ")");
-      return new Uint8Array(await r.arrayBuffer());
-    } catch (e) { if (i >= 2) throw e; }
+      const lee = r.body.getReader(), trozos = []; let largo = 0;
+      for (let t; !(t = await lee.read()).done;) { sigue(); trozos.push(t.value); largo += t.value.length; }
+      const todo = new Uint8Array(largo); let donde = 0;
+      for (const t of trozos) { todo.set(t, donde); donde += t.length; }
+      return todo;
+    } catch (e) { console.warn('Descarga', n, i, e); if (i >= 3) throw e; }
+    finally { clearTimeout(reloj); }
   }
 };
 // Se bajan todas, tres a la vez como mucho, mientras se preparan los efectos
@@ -89,7 +98,7 @@ document.addEventListener('pointerlockchange', () => {
 window.addEventListener('beforeunload', e => { if (jugando) { e.preventDefault(); e.returnValue = ''; } });
 
 const texto = document.getElementById('texto'), barra = document.querySelector('#barra i');
-const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":102015420,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":117798728,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Solo en pruebas locales: ?args=--trio,--mision=0
 const args = new URLSearchParams(location.search).get('args');
 if (args && location.hostname === 'localhost') ajustes.args = ['--', ...args.split(',')];
