@@ -57,16 +57,24 @@ function matPeluca(W){
   if(W.mat) return W.mat;
   const m=W.mat=new THREE.MeshStandardMaterial({map:W.map, bumpMap:W.map, bumpScale:.012, roughness:.45, metalness:.05, side:THREE.DoubleSide, vertexColors:true}); m.userData.fijo=true;
   m.onBeforeCompile=s=>{
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMe; varying vec4 vMe; varying vec3 vPp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMe=aMe; vPp=position;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMe; varying vec3 vPp;')
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMe; attribute vec2 aAg; varying vec4 vMe; varying vec2 vAg; varying vec3 vPp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMe=aMe; vPp=position; vAg=aAg;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMe; varying vec3 vPp; varying vec2 vAg; float gPelo;')
       .replace('#include <color_fragment>',`{ float g=diffuseColor.r/.7, a=atan(vPp.x,vPp.z); vec3 b=vColor;
         float st=smoothstep(.15,.6,sin(a*23.+sin(a*7.)*1.6+vPp.y*.6)*.6+sin(a*61.+vPp.y)*.4); b=mix(b,vMe.rgb,vMe.a*st);
-        diffuseColor.rgb=b*mix(.5,1.,clamp(g,0.,1.))*(1.+max(0.,g-1.)*1.1)+vec3(.03,.028,.027)*smoothstep(.95,1.4,g); if(!gl_FrontFacing) diffuseColor.rgb*=.5; }`); };
+        diffuseColor.rgb=b*mix(.5,1.,clamp(g,0.,1.))*(1.+max(0.,g-1.)*1.1)+vec3(.03,.028,.027)*smoothstep(.95,1.4,g); if(!gl_FrontFacing) diffuseColor.rgb*=.5;
+        gPelo=g; float w=vAg.y; diffuseColor.rgb*=mix(1.,mix(.35,1.,clamp(g*g,0.,1.)),w*.7);
+        float an=atan(vPp.x,vPp.z), al=smoothstep(-1.6,.5,vPp.y), es=vAg.x*(.45+.4*al+.5*sin(an*34.+sin(vPp.y*5.+an*9.)*1.5)*sin(vPp.y*7.+an*13.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.87,.92)*mix(.75,1.,clamp(g,0.,1.)),smoothstep(.2,.75,es)*.92); }`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.24,vAg.y*(1.-vAg.x));')
+      // brillo de pelo mojado: rayas de luz a lo largo de los mechones
+      .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`{ vec3 N=normalize(normal), V2=normalize(vViewPosition), up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), T=normalize(up-N*dot(up,N)+N*(gPelo-1.)*.35);
+        vec3 H1=normalize(normalize(vec3(.35,.75,.6))+V2), H2=normalize(normalize(vec3(-.6,.3,.7))+V2); float a1=dot(T,H1), a2=dot(T,H2), hebra=smoothstep(.75,1.25,gPelo);
+        float br=pow(max(0.,1.-a1*a1),60.)*.9+pow(max(0.,1.-a2*a2),90.)*.5; outgoingLight+=vec3(.95,.98,1.)*br*(.15+hebra)*vAg.y*(1.-vAg.x)*.6*(gl_FrontFacing?1.:0.); }
+      gl_FragColor = vec4( outgoingLight, diffuseColor.a );`); };
   return m;
 }
 function mallaPeluca(M, c, e){
-  const W=e.W, F=ajustarPeluca(M,W), n=F.Y.length, H=c.hair, P=new Float32Array(F.A), C=new Float32Array(n*3), ME=new Float32Array(n*4), id=W.id;
-  const col=H.map(h=>col01(hairCol(h)).map(v=>v*1.06)), tip=H.map(h=>h.tip&&h.tA>.05?col01(mix(hairCol(h),h.tip,Math.min(1,h.tA))).map(v=>v*1.06):null), me=H.map(h=>h.mech&&h.mA>.05?[...col01(h.mech),Math.min(1,h.mA)]:[0,0,0,0]);
+  const W=e.W, F=ajustarPeluca(M,W), n=F.Y.length, H=c.hair, P=new Float32Array(F.A), C=new Float32Array(n*3), ME=new Float32Array(n*4), AG=new Float32Array(n*2), id=W.id, puntas=[], hayE=H.some(h=>h.foam>.05), celdas=new Map();
+  const col=H.map(h=>col01(hairCol(h)).map(v=>v*1.06*(1-.3*h.wet))), tip=H.map(h=>h.tip&&h.tA>.05?col01(mix(hairCol(h),h.tip,Math.min(1,h.tA))).map(v=>v*1.06*(1-.45*h.wet)):null), me=H.map(h=>h.mech&&h.mA>.05?[...col01(h.mech),Math.min(1,h.mA)]:[0,0,0,0]);
   const rec=e.modo==='recogido', largo=e.modo==='largo', corto=e.modo==='corto', fle=e.modo==='flequillo', y0=rec?CUELGA[c.st]:.12;
   // dónde termina cada mechón (los de adelante caen al costado: cuentan con los de al lado)
   const yE=H.map((h,s)=>alturaFin(c,s,Math.max(.05,h.L*LMAX*curlShrink(h.cu)))); if(largo) for(const [a,b] of [[3,2],[4,1],[13,14],[12,15]]) if(!isFringe(c,b) && Math.abs(yE[a]-yE[b])<.6) yE[a]=Math.min(yE[a],yE[a]*.6+yE[b]*.4);
@@ -79,8 +87,11 @@ function mallaPeluca(M, c, e){
     else if(rec && y0!=null && y<y0){ const q=Math.max(suave01(1.14,1.36,F.R[i]),suave01(-.55,-.8,y)); t=(y0-y)/(y0-F.abajo); y+=q*((y0-(y0-yT)*t)-y); t*=q; }
     else if(corto){ const g=clamp((L('L')-.045)/.115,0,1.75), r0=F.RS[i]*1.012, r=F.R[i]*F.RS[i], k=(r0+Math.max(0,r-r0)*g)/r; x*=k; y*=k; z*=k; t=clamp((F.R[i]-1.05)*4,0,1); }
     else if(fle && y<.72){ const u=(.72-y)/.55; t=u; y=.72-u*.55*clamp(Lf/.2,.35,1); }
-    if(largo||fle){ if(y<-.8 || F.EL[i]<30 || fle){ /* el pelo mojado se pega, el frizz lo abre */ } }
-    const wet=L('wet'), fz=L('frizz')*(1-wet*.8); if(!rec){ const k=1-.035*wet*suave01(1.03,1.2,F.R[i]); x*=k; z*=k; }
+    const wet=L('wet'), fz=L('frizz')*(1-wet*.8); // mojado: pierde volumen, se pega a la cabeza y se junta en mechones con punta
+    if(!rec && wet>.02){ const rs=F.RS[i]*1.03, r=Math.hypot(x,y,z), pe=wet*(1-L('foam')*.7);
+      if(y>-.35 && r>rs){ const k=(rs+(r-rs)*(1-.5*pe))/r; x*=k; y*=k; z*=k; } else if(y<=-.35){ const k=1-.16*pe*suave01(-.2,-.7,y)-.04*pe; x*=k; z*=k; }
+      const ya=Math.atan2(x,z)/D2R, an=corto?15:8.5, cel=Math.floor(ya/an), ce=(cel+.5+(hsh(cel+60,3,9)-.5)*.5)*an, ju=pe*(corto?.45:.12+.68*suave01(.1,1,t))*(F.EL[i]>60?.2:1), gi=(ce-ya)*ju*D2R, co=Math.cos(gi), si=Math.sin(gi), xx=x*co+z*si; z=z*co-x*si; x=xx;
+      if(largo) y-=(hsh(cel+60,5,2)-.35)*.16*pe*suave01(.5,1,t); }
     if(fz>.15){ const d=fz*(rec?.012:.026), j=id[i]; x+=(hsh(j,1,3)-.5)*d; y+=(hsh(j,2,3)-.5)*d; z+=(hsh(j,3,3)-.5)*d; }
     // hombros, pecho y espalda: que no se metan adentro
     if(y<-.86){ const zf=cuerpoZ(M,x,y,1), zb=cuerpoZ(M,x,y,-1); if(zf!=null&&zb!=null&&zf>zb){ const m=.035+.03*hsh(id[i],5,5); if(z>zb-m && z<zf+m) z = z>(zf+zb)/2 ? zf+m : zb-m; } }
@@ -88,24 +99,52 @@ function mallaPeluca(M, c, e){
     const ta=tip[a], tb=tip[b], u=(ta||tb)?suave01(rec&&y0==null?9:.5,.82,t):0;
     for(let k=0;k<3;k++){ let v=ca[k]+(cb[k]-ca[k])*w; if(u>0){ const q=(ta||ca)[k]*(1-w)+(tb||cb)[k]*w; v+=(q-v)*u; } C[i*3+k]=v; }
     const s=w<.5?a:b; ME.set(me[s],i*4);
-    if(H[s].foam>.08 && id[i]===i && F.R[i]>1.03 && y>-1.5 && hsh(i,7,7)<780/n) foam.push([x,y,z,(.035+H[s].foam*.055)*(.6+.8*hsh(i,8,1))]);
+    const fo=L('foam'); AG[i*2]=fo; AG[i*2+1]=wet; if(wet>.35 && fo<.4 && id[i]===i && !tapa[i] && (t>.8||(corto&&y<.2)) && hsh(i,4,8)<.05) puntas.push([x,y,z,wet]);
     if(e.cl){ const v=F.EL[i]>52?e.mas:e.cl[Math.round(f)%16]; tapa[i]=v===e.k?0:1; }
     if(fle) tapa[i]=(Math.abs(F.Y[i])>50||y<-.35||z<.1)?1:0;
   }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(P,3)); g.setAttribute('normal',W.g.attributes.normal.clone()); g.setAttribute('uv',W.g.attributes.uv.clone()); g.setAttribute('color',new THREE.BufferAttribute(C,3)); g.setAttribute('aMe',new THREE.BufferAttribute(ME,4));
   let I=W.g.index.array; if(e.cl||fle){ const J=[]; for(let t=0;t<I.length;t+=3) if(tapa[I[t]]+tapa[I[t+1]]+tapa[I[t+2]]<2) J.push(I[t],I[t+1],I[t+2]); I=new Uint32Array(J); } else I=I.slice(); g.setIndex(new THREE.BufferAttribute(I,1));
   const mt=matPeluca(W); mt.roughness=clamp(.56-avg(H.map(h=>h.shine))*.24-avg(H.map(h=>h.wet))*.22,.2,.6);
-  const m=new THREE.Mesh(g,mt); m.userData.k='pelo'; m.userData.peluca=true; return {m, foam};
+  g.setAttribute('aAg',new THREE.BufferAttribute(AG,2));
+  // montoncitos de espuma: uno por celda, así tapan parejo sin amontonarse
+  if(hayE) for(let q=0;q<n && foam.length<1700;q++){ const i=(q*7919)%n; if(id[i]!==i || tapa[i] || F.R[i]<1.02) continue; const fo=AG[i*2], x=P[i*3], y=P[i*3+1], z=P[i*3+2]; if(fo<.06) continue;
+    const alto=suave01(-1.7,.2,y), k=Math.floor(x/.075)+'|'+Math.floor(y/.075)+'|'+Math.floor(z/.075); const ve=(celdas.get(k)||0)+1; celdas.set(k,ve); if(ve!==(alto<.55?5:2)) continue;   /* en pelitos sueltos no se junta espuma */ const man=.5+.5*Math.sin(x*5.3+z*4.1+1)*Math.sin(y*4.6+x*2.2); if(hsh(i,7,7)>fo*(alto*1.05*(fo+(1-fo)*1.7*man*man)+(1-alto)*.75*man)+.02) continue; const chico=hsh(i,8,1), ra=(.022+fo*.075)*(.5+.95*chico*chico)*(.62+.55*alto); if(ra>.026) foam.push([x,y,z,ra,i]); }
+  const m=new THREE.Mesh(g,mt); m.userData.k='pelo'; m.userData.peluca=true; return {m, foam, puntas};
 }
 // arma el cabello; false: que lo dibuje el de siempre mientras baja
 function ponerPeluca(M, c){
   let L=null; try{ L=elegirPelucas(c); }catch(e){ console.error(e); } if(!L) return false;
-  const foam=[]; for(const e of L){ const r=mallaPeluca(M,c,e); G3.dyn.add(r.m); foam.push(...r.foam); }
+  const foam=[], puntas=[]; for(const e of L){ const r=mallaPeluca(M,c,e); G3.dyn.add(r.m); foam.push(...r.foam); puntas.push(...r.puntas); }
   casquete(M,c,L.length>0 && avg(c.hair.map(h=>h.L))>.09);
-  if(foam.length) espumaPelo(foam);
+  if(foam.length) espumaPelo(foam); gotasPelo(puntas);
   return true;
 }
-function espumaPelo(l){ const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8), mat('#ffffff',{roughness:.25}), l.length), m4=new THREE.Matrix4(); l.forEach((p,i)=>{ const r=p[3]; m4.makeScale(r,r,r); m4.setPosition(p[0]*1.02,p[1]*1.01,p[2]*1.02); im.setMatrixAt(i,m4); }); G3.dyn.add(im); }
+// espuma cremosa: montoncitos irregulares con burbujitas, y alguna burbuja transparente
+function texBurbujas(){ if(PEL.tb) return PEL.tb; const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d'); x.fillStyle='#f6f8fb'; x.fillRect(0,0,256,256);
+  for(let i=0;i<900;i++){ const a=hsh(i,1,1)*256, b=hsh(i,2,1)*256, r=2+Math.pow(hsh(i,3,1),3)*11; x.fillStyle='rgba(255,255,255,.5)'; x.strokeStyle='rgba(120,150,190,.6)'; x.lineWidth=1.1; x.beginPath(); x.arc(a,b,r,0,7); x.fill(); x.stroke(); x.fillStyle='#fff'; x.beginPath(); x.arc(a-r*.3,b-r*.35,r*.28,0,7); x.fill(); }
+  PEL.tb=new THREE.CanvasTexture(cv); PEL.tb.wrapS=PEL.tb.wrapT=THREE.RepeatWrapping; return PEL.tb; }
+function espumaPelo(l){
+  if(!PEL.gE){ const g=PEL.gE=new THREE.SphereGeometry(1,14,10), P=g.attributes.position; for(let i=0;i<P.count;i++){ const a=P.getX(i), b=P.getY(i), c=P.getZ(i), k=1+.13*Math.sin(a*4.1+1)*Math.sin(b*4.7)+.1*Math.sin(c*6.3+b*3); P.setXYZ(i,a*k,b*k,c*k); } g.computeVertexNormals();
+    PEL.mE=new THREE.MeshStandardMaterial({color:'#c9d1de', map:texBurbujas(), bumpMap:texBurbujas(), bumpScale:.006, roughness:.62, emissive:'#c4d2e6', emissiveIntensity:.23}); PEL.mE.userData.fijo=true;
+    // la luz se calcula casi como si fuera una sola superficie: así los montoncitos se funden en crema
+    PEL.mE.onBeforeCompile=s=>{ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRad; varying float vAlt;').replace('#include <begin_vertex>','#include <begin_vertex>\n{ vec4 q=instanceMatrix*vec4(position,1.); vec3 ce=instanceMatrix[3].xyz; vRad=normalize(normalMatrix*vec3(q.x,q.y*.45+.12,q.z)); vAlt=dot(normalize(q.xyz-ce),normalize(vec3(ce.x,ce.y*.4+.25,ce.z))); }');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRad; varying float vAlt;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vRad),.66));').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.8,.85,.93),vec3(1.05),smoothstep(-.25,.75,vAlt));'); };
+    PEL.mB=new THREE.MeshStandardMaterial({color:'#e6f4ff', roughness:.04, metalness:.1, transparent:true, opacity:.42, depthWrite:false}); PEL.mB.userData.fijo=true; }
+  const o=new THREE.Object3D(), pone=(mt,L,f)=>{ const im=new THREE.InstancedMesh(PEL.gE,mt,L.length); im.userData.fijo=true; L.forEach((p,j)=>{ f(p); o.updateMatrix(); im.setMatrixAt(j,o.matrix); }); im.frustumCulled=false; G3.dyn.add(im); };
+  pone(PEL.mE,l,p=>{ const r=p[3], h=p[4], d=Math.hypot(p[0],p[1]*.4,p[2])||1, s=r*.35/d; o.position.set(p[0]*(1+s),p[1]+r*.12,p[2]*(1+s)); o.rotation.set(hsh(h,1,2)*6,hsh(h,2,2)*6,hsh(h,3,2)*6); o.scale.set(r*(.9+.4*hsh(h,4,2)),r*(.8+.3*hsh(h,5,2)),r); });
+  const B=l.filter(p=>hsh(p[4],6,2)<.07); if(B.length) pone(PEL.mB,B,p=>{ const r=.02+.04*hsh(p[4],9,2), d=Math.hypot(p[0],p[1]*.4,p[2])||1, s=(p[3]*1.2+r*.5)/d; o.position.set(p[0]*(1+s),p[1]+p[3]*.5,p[2]*(1+s)); o.rotation.set(0,0,0); o.scale.setScalar(r); });
+}
+// gotas que se juntan en las puntas y caen
+function gotasPelo(L){
+  PEL.gotas=null; if(!L.length) return; const k=Math.max(1,L.length/46), S=[]; for(let i=0;i<L.length;i+=k) S.push(L[Math.floor(i)]);
+  if(!PEL.gG){ PEL.gG=new THREE.SphereGeometry(1,10,8); const P=PEL.gG.attributes.position; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y>0){ const q=1-y*.75; P.setXYZ(i,P.getX(i)*q,y*1.9,P.getZ(i)*q); } } PEL.gG.computeVertexNormals(); PEL.mG=new THREE.MeshStandardMaterial({color:'#bfe3ff', roughness:.03, metalness:.15, emissive:'#5f93b8', emissiveIntensity:.35, transparent:true, opacity:.8}); PEL.mG.userData.fijo=true; }
+  const im=new THREE.InstancedMesh(PEL.gG,PEL.mG,S.length); im.userData.fijo=true; im.frustumCulled=false; G3.dyn.add(im); PEL.gotas={im,S}; animarAgua(PEL.tA||0);
+}
+function animarAgua(t){
+  PEL.tA=t; const G=PEL.gotas; if(!G || !G.im.parent) return; const m=PEL.mt4||(PEL.mt4=new THREE.Matrix4());
+  G.S.forEach((p,i)=>{ const T=1.3+hsh(i,1,6)*2.2+(1-p[3])*4, u=((t+hsh(i,2,6)*T)%T), ca=.75, cr=T-ca, r=.017+.012*hsh(i,3,6); let y=p[1]-.01, s; if(u<cr) s=r*(.25+.75*u/cr); else { const q=u-cr; y-=3.6*q*q; s=r*(1-suave01(.55,.75,q)); } m.makeScale(s,s*1.15,s); m.setPosition(p[0],y,p[2]); G.im.setMatrixAt(i,m); }); G.im.instanceMatrix.needsUpdate=true;
+}
 // los clientes sin muñeca (los abuelos): la cabeza de siempre, con la capa
 const MVIEJO={id:'viejo', viejo:true, D:{sex:'f',f:{}}, K:Array.from({length:36},()=>new Array(14).fill(1))};
 const CAPA=[[-1.36,.36],[-1.5,.7],[-1.72,1.25],[-2.05,1.62],[-2.5,1.74],[-3.4,1.78]];

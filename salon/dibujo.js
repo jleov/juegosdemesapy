@@ -10,7 +10,7 @@ function hairBase(c){
   let r=0,g=0,b=0,n=0; for(const h of c.hair){ if(h.L<.03) continue; const [x,y,z]=hexRgb(hairCol(h)); r+=x; g+=y; b+=z; n++; }
   return n ? rgbHex(r/n,g/n,b/n) : c.hair[0].col;
 }
-function hairCol(h){ let c=h.col; if(h.dirt>.05) c=mix(c,'#7d6a4a',h.dirt*.3); if(h.wet>.05) c=shade(c,-.28*h.wet); return c; }
+function hairCol(h){ let c=h.col; if(h.dirt>.05) c=mix(c,'#7d6a4a',h.dirt*.3); if(h.wet>.05) c=shade(c,-.42*h.wet); return c; }
 const browCol = c => c.age==='mayor' ? '#8d8a85' : shade(c.orig.col,-.35);
 
 /* ---------- pelo ---------- */
@@ -42,19 +42,19 @@ function drawStrand(ctx, c, st){
   strokeStrand(ctx, pts, 0, n, shade(col,-.22), .13);
   strokeStrand(ctx, pts, 0, tipFrom, col, .1);
   if(tipFrom<n) strokeStrand(ctx, pts, tipFrom, n, tipCol, .1);
-  if(h.shine>.2 || h.wet>.5){ ctx.globalAlpha=Math.min(.6,h.shine*.5+h.wet*.25); strokeStrand(ctx, pts, 1, Math.min(n, tipFrom), shade(col,.45), .02); ctx.globalAlpha=1; }
+  if(h.wet>.35 && h.foam<.4){   // mojado: brillo finito, y la gota en la punta
+    ctx.globalAlpha=Math.min(.75,h.wet*.7); if(st.j%2===0) strokeStrand(ctx, pts, 1, n, shade(h.col,.55), .012); const q=pts[pts.length-1]; if(st.j%3===0 && q){ ctx.fillStyle='#bfe3ff'; ellP(ctx,q[0]*VX,q[1]-.035,.018,.034); ctx.fill(); } ctx.globalAlpha=1; }
+  else if(h.shine>.2){ ctx.globalAlpha=Math.min(.6,h.shine*.5+h.wet*.25); strokeStrand(ctx, pts, 1, Math.min(n, tipFrom), shade(col,.45), .02); ctx.globalAlpha=1; }
 }
 function drawFoam(ctx, c, list, front){
-  for(const st of list){
-    const h=c.hair[st.s]; if(h.foam<.05 || st.j%2) continue;
-    if(front && st.z<-.2) continue;
-    const n=Math.min(st.pts.length, 18);
-    ctx.globalAlpha=Math.min(1,h.foam*1.3);
-    for(let i=0;i<n;i+=3){ const p=st.pts[i], r=.04+hsh(st.s,st.j,i)*.05;
-      ctx.fillStyle='#ffffff'; ellP(ctx,p[0]*VX+(hsh(i,st.s,1)-.5)*.08,p[1]+(hsh(i,st.j,2)-.5)*.08,r,r); ctx.fill();
-      ctx.strokeStyle='#cfe6f5'; ctx.lineWidth=.008; ctx.stroke(); }
-    ctx.globalAlpha=1;
-  }
+  // espuma cremosa: primero la sombra, después el blanco y arriba las burbujitas
+  const B=[]; for(const st of list){ const h=c.hair[st.s]; if(h.foam<.05 || (front && st.z<-.2)) continue;
+    st.pts.forEach((p,i)=>{ const y=p[1], alto=clamp((y+1.3)/1.5,0,1), q=hsh(st.s*7+st.j,i,3); if(q>h.foam*(.25+.75*alto)) return; B.push([p[0]*VX+(hsh(i,st.s,1)-.5)*.1, y+(hsh(i,st.j,2)-.5)*.1, (.035+.085*h.foam*hsh(st.s,st.j,i+5))*(.6+.5*alto), q]); }); }
+  // la coronilla, donde nacen los mechones
+  if(list.length) for(let k=0;k<150;k++){ const yaw=(list[0].z>=0?-90:90)+180*hsh(k,1,11), el=(list[0].z>=0?38:15)+50*hsh(k,2,11), h=c.hair[((Math.round(yaw/22.5)%16)+16)%16]; if(hsh(k,3,11)>h.foam) continue; const d=unitDir(yaw,el), n=1.04/Math.hypot(d[0]/HEAD.sx,d[1]/HEAD.sy,d[2]/HEAD.sz); B.push([d[0]*n*VX,d[1]*n,(.05+.07*hsh(k,4,11))*(.5+.5*h.foam)]); }
+  ctx.fillStyle='#b9c9dc'; for(const p of B){ ellP(ctx,p[0],p[1]-p[2]*.22,p[2]*1.06,p[2]*1.02); ctx.fill(); }
+  ctx.fillStyle='#f3f7fc'; for(const p of B){ ellP(ctx,p[0],p[1],p[2],p[2]*.95); ctx.fill(); }
+  ctx.lineWidth=.007; B.forEach((p,i)=>{ if(i%3) return; ctx.strokeStyle='rgba(140,170,205,.7)'; ctx.fillStyle='#ffffff'; ellP(ctx,p[0]+p[2]*.2,p[1]+p[2]*.15,p[2]*.4,p[2]*.4); ctx.fill(); ctx.stroke(); });
 }
 // la trenza que da la vuelta a la cabeza, o la parte de arriba atada (media cola)
 function drawCorona2D(ctx, c, front){

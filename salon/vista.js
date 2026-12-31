@@ -257,7 +257,9 @@ function spawnFx(h, a){
   const sx=PTR.x, sy=PTR.y;
   if(a.tool==='tijera' || a.tool==='maquina'){ const col=hairBase(c); for(let i=0;i<5;i++) FX.push({k:'hair', x:sx+(Math.random()-.5)*20, y:sy, vx:(Math.random()-.5)*60, vy:20+Math.random()*40, r:Math.random()*6, col, t:0, life:1.4}); }
   else if(a.tool==='secador' || a.tool==='secunas') for(let i=0;i<3;i++) FX.push({k:'air', x:sx-30, y:sy+(Math.random()-.5)*30, vx:120, vy:0, t:0, life:.5});
-  else if(a.tool==='laca' || a.tool==='enjuagar') for(let i=0;i<6;i++) FX.push({k:'drop', x:sx+(Math.random()-.5)*30, y:sy+(Math.random()-.5)*30, vx:(Math.random()-.5)*40, vy:a.tool==='enjuagar'?90:10, col:a.tool==='enjuagar'?'#6fb7e8':'#e8eef5', t:0, life:.6});
+  else if(a.tool==='enjuagar'){ for(let i=0;i<18;i++) FX.push({k:'agua', x:sx+(Math.random()-.5)*46, y:sy-10+Math.random()*20, vx:(Math.random()-.5)*30, vy:150+Math.random()*120, t:0, life:.55}); for(let i=0;i<4;i++) FX.push({k:'drop', x:sx+(Math.random()-.5)*40, y:sy, vx:(Math.random()-.5)*190, vy:-70-Math.random()*60, col:'#cfeaff', g:420, r:2, t:0, life:.55}); }
+  else if(a.tool==='champu') for(let i=0;i<3;i++) FX.push({k:'burb', x:sx+(Math.random()-.5)*70, y:sy+(Math.random()-.5)*30, vx:(Math.random()-.5)*26, vy:-26-Math.random()*36, r:3+Math.random()*8, t:0, life:1.5+Math.random()});
+  else if(a.tool==='laca') for(let i=0;i<6;i++) FX.push({k:'drop', x:sx+(Math.random()-.5)*30, y:sy+(Math.random()-.5)*30, vx:(Math.random()-.5)*40, vy:10, col:'#e8eef5', t:0, life:.6});
   else if(a.tool==='diseno' || a.tool==='acc' || a.tool==='limpieza') for(let i=0;i<8;i++) FX.push({k:'star', x:sx, y:sy, vx:(Math.random()-.5)*160, vy:(Math.random()-.5)*160, t:0, life:.6});
 }
 
@@ -285,10 +287,12 @@ function drawOverlay(dt){
   if(cv.width!==Math.round(W*dpr) || cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
   const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
   for(let i=FX.length-1;i>=0;i--){ const f=FX[i]; f.t+=dt; if(f.t>f.life){ FX.splice(i,1); continue; }
-    f.x+=f.vx*dt; f.y+=f.vy*dt; if(f.k==='hair') f.vy+=200*dt; const a=1-f.t/f.life; ctx.globalAlpha=a;
+    f.x+=f.vx*dt; f.y+=f.vy*dt; if(f.k==='hair') f.vy+=200*dt; if(f.g) f.vy+=f.g*dt; const a=1-f.t/f.life; ctx.globalAlpha=a;
     if(f.k==='hair'){ ctx.strokeStyle=f.col; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x+Math.cos(f.r+f.t*6)*9,f.y+Math.sin(f.r+f.t*6)*9); ctx.stroke(); }
     else if(f.k==='air'){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x+18,f.y); ctx.stroke(); }
-    else if(f.k==='drop'){ ctx.fillStyle=f.col; ctx.beginPath(); ctx.arc(f.x,f.y,3,0,7); ctx.fill(); }
+    else if(f.k==='drop'){ ctx.fillStyle=f.col; ctx.beginPath(); ctx.arc(f.x,f.y,f.r||3,0,7); ctx.fill(); }
+    else if(f.k==='agua'){ ctx.strokeStyle=f.vx>0?'#8fcdf8':'#e4f4ff'; ctx.globalAlpha=Math.min(1,a*1.3); ctx.lineWidth=2.4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x-f.vx*.06,f.y-f.vy*.1); ctx.stroke(); }
+    else if(f.k==='burb'){ const x=f.x+Math.sin(f.t*5+f.r)*4, r=f.r; ctx.globalAlpha=Math.min(1,a*1.6); const q=ctx.createRadialGradient(x-r*.3,f.y-r*.3,r*.1,x,f.y,r); q.addColorStop(0,'rgba(255,255,255,.75)'); q.addColorStop(.6,'rgba(214,236,255,.22)'); q.addColorStop(1,'rgba(190,170,240,.6)'); ctx.fillStyle=q; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,f.y,r,0,7); ctx.fill(); ctx.stroke(); }
     else { ctx.fillStyle='#ffd84a'; ctx.font='14px sans-serif'; ctx.fillText('✦',f.x,f.y); }
   }
   ctx.globalAlpha=1;

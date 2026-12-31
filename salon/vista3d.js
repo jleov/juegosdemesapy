@@ -195,7 +195,7 @@ function placeCam(){
 }
 function draw3D(t){
   const c=curClient(); if(!c) return;
-  poner3D(c, zone(), t, talking()); placeCam(); dibujarHerr(t); RD.render(SC, CAMERA);
+  poner3D(c, zone(), t, talking()); placeCam(); if(zone()==='cab') animarAgua(t); dibujarHerr(t); RD.render(SC, CAMERA);
 }
 // arma la escena con este cliente (también la usan las fotos del espejo)
 function poner3D(c, z, t, talk){
