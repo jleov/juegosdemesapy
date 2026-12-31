@@ -186,6 +186,13 @@ body.v3d .side > #hud{position:static;transform:none;width:auto;box-shadow:0 4px
   .v3d .camctl button{width:34px;height:34px;font-size:15px}
   .v3d #hud{position:static;transform:none;width:100%;margin-top:6px}
 }
+/* mesa 3D (mesa3d.js): el dibujo va en un lienzo y el tablero de la página queda escondido */
+.gl3 .stage{perspective:none;position:relative;width:var(--B);height:var(--B);overflow:hidden}
+.gl3 #board{position:absolute;left:0;top:0;transform:none;visibility:hidden;pointer-events:none}
+.gl3 #board *{pointer-events:none!important;visibility:hidden!important;animation:none!important}
+#c3d{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.gl3 #c3d{display:block}
+@media (max-width:900px){ .gl3 .stage{height:calc(var(--B) * .96)} }
 #diceLayer{grid-area:2/2/11/11;position:relative;pointer-events:none;z-index:6;overflow:visible}
 #diceLayer .cup{position:absolute;transform-origin:50% 60%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
 #diceLayer .d3{position:absolute;left:0;top:0;perspective:600px;opacity:0}
@@ -362,6 +369,11 @@ body > #comm{display:none !important}   /* el chat solo se muestra dentro de la 
   border:6px solid rgba(255,255,255,.85);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 6px,transparent 6px 14px);animation:flipout .5s .35s ease-in forwards;z-index:1;pointer-events:none;letter-spacing:2px}
 .cardback.cc{background-color:#d96f16}.cardback.ca{background-color:#1648a8}
 .cardback .ci{font-size:56px}.cardback small{opacity:.8;font-size:10px}
+/* tarjetas con ñandutí y filete dorado, iguales a las de la mesa 3D */
+.bigcard,.cardback{border:7px solid #fffaf0!important;outline:2px solid #ffe6a6;outline-offset:-15px}
+.bigcard.cc,.cardback.cc{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2'%3E%3Cpath d='M0 0L95 0M0 0L92 25M0 0L82 47M0 0L67 67M0 0L48 82M0 0L25 92M0 0L0 95M0 0L-25 92M0 0L-47 82M0 0L-67 67M0 0L-82 47M0 0L-92 25M0 0L-95 0M0 0L-92 -25M0 0L-82 -47M0 0L-67 -67M0 0L-48 -82M0 0L-25 -92M0 0L-0 -95M0 0L25 -92M0 0L48 -82M0 0L67 -67M0 0L82 -48M0 0L92 -25'/%3E%3Ccircle r='20'/%3E%3Ccircle r='40'/%3E%3Ccircle r='58'/%3E%3Ccircle r='84'/%3E%3Ccircle r='95'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(0)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(15)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(30)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(45)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(60)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(75)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(90)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(105)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(120)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(135)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(150)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(165)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(180)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(195)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(210)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(225)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(240)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(255)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(270)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(285)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(300)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(315)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(330)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(345)'/%3E%3C/g%3E%3C/svg%3E") center/112% no-repeat,linear-gradient(160deg,#f39a35,#c4560a)!important}
+.bigcard.ca,.cardback.ca{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.2'%3E%3Cpath d='M0 0L95 0M0 0L92 25M0 0L82 47M0 0L67 67M0 0L48 82M0 0L25 92M0 0L0 95M0 0L-25 92M0 0L-47 82M0 0L-67 67M0 0L-82 47M0 0L-92 25M0 0L-95 0M0 0L-92 -25M0 0L-82 -47M0 0L-67 -67M0 0L-48 -82M0 0L-25 -92M0 0L-0 -95M0 0L25 -92M0 0L48 -82M0 0L67 -67M0 0L82 -48M0 0L92 -25'/%3E%3Ccircle r='20'/%3E%3Ccircle r='40'/%3E%3Ccircle r='58'/%3E%3Ccircle r='84'/%3E%3Ccircle r='95'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(0)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(15)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(30)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(45)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(60)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(75)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(90)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(105)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(120)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(135)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(150)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(165)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(180)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(195)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(210)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(225)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(240)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(255)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(270)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(285)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(300)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(315)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(330)'/%3E%3Cellipse cx='70' rx='13' ry='5' transform='rotate(345)'/%3E%3C/g%3E%3C/svg%3E") center/112% no-repeat,linear-gradient(160deg,#2f6ad8,#0f2f86)!important}
+.bigcard p{background:rgba(0,0,0,.24)}
 .bigcard.flipin{animation:flipin .5s .85s ease-out both}
 @keyframes flipout{from{transform:rotateY(0)}to{transform:rotateY(90deg)}}
 @keyframes flipin{from{transform:rotateY(-90deg)}to{transform:none}}
@@ -568,6 +580,7 @@ body.spy #voiceBar, body.spy .tabs [data-tab=chat], body.spy #feedChat, body.spy
         <button onclick="camTilt(8)" title="Inclinar más">⤓</button>
         <button onclick="camZoom(.08)" title="Acercar">＋</button>
         <button onclick="camZoom(-.08)" title="Alejar">－</button>
+        <button onclick="VIEW.zoom=.82; applyView(); saveView()" title="Ver la mesa completa">⤢</button>
         <button id="camFollow" onclick="camFollowToggle()" title="La cámara sigue al jugador del turno">🎥</button>
       </div>
     </div>
@@ -2254,6 +2267,7 @@ document.addEventListener('pointerup', e=>{
   if(moved<12) return;
   const cell=document.elementsFromPoint(e.clientX, e.clientY).find(el=>el.classList && el.classList.contains('cell'));
   if(cell) cellClick(+cell.id.slice(1));
+  else if(window.M3on && M3.on()){ const i=M3.casillaDe(e); if(i>=0){ window.__noClick=Date.now(); cellClick(i); } }
 });
 let LIFT_DOWN=null;
 function cellClick(i){
@@ -2519,6 +2533,7 @@ const cubeHTML=()=>`<div class="cube">${[1,2,3,4,5,6].map(n=>`<div class="face f
 // dado 3D quieto sobre la mesa, mostrando arriba el número que salió (un poco girado para que se vea natural)
 const die3HTML=(n,k)=>{ const [rx,ry]=FACE_ROT[n]; return `<div class="die3" style="transform:translateZ(1.5em) rotateZ(${k?9:-7}deg)"><div class="cube" style="transform:rotateX(${rx}deg) rotateY(${ry}deg)">${[1,2,3,4,5,6].map(m=>`<div class="face f${m}">${pipsHTML(m)}</div>`).join('')}</div></div>`; };
 function animateDice(r){
+  if(window.M3on && M3.tirar(r)){ SFX.roll(); setTimeout(()=>{ if(Date.now()>=diceShowAt) renderCenter(); }, DICE_SHOW_MS+80); return; }
   const layer=$('#diceLayer'), spot=$('#diceSpot');
   if(!layer || !spot){ return; }
   // posiciones dentro del centro del tablero (sirve igual con el tablero plano o inclinado en 3D)
@@ -2700,7 +2715,7 @@ function showBank(refresh){
 
 // --- vista 2D / 3D (cada jugador elige la suya; se guarda en su dispositivo) ---
 const VIEW = Object.assign({mode:'2d', tilt:50, spin:0, zoom:.82, follow:true}, load('bnq_view')||{});
-function saveView(){ store('bnq_view', {mode:VIEW.mode, tilt:VIEW.tilt, zoom:VIEW.zoom, follow:VIEW.follow}); }
+function saveView(){ store('bnq_view', {mode:VIEW.mode, tilt:VIEW.tilt, zoom:VIEW.zoom, follow:VIEW.follow, mesa:VIEW.mesa}); }
 function applyView(){
   document.body.classList.toggle('v3d', VIEW.mode==='3d');
   const b=$('#board');
@@ -2708,6 +2723,16 @@ function applyView(){
   const btn=$('#btnView'); if(btn) btn.textContent = VIEW.mode==='3d' ? '🗺️ Vista 2D' : '🧊 Vista 3D';
   const f=$('#camFollow'); if(f) f.classList.toggle('on', VIEW.follow);
   placeHud();
+  if(VIEW.mode==='3d') cargarMesa3D(); if(window.M3on!=null) M3.ver();
+}
+// la mesa 3D (three.js + piezas de Tripo) se baja recién cuando alguien elige la vista 3D
+let mesa3D=null;
+function cargarMesa3D(){
+  if(mesa3D) return mesa3D;
+  const js=u=>new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=u; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
+  return mesa3D=js('three.min.js').then(()=>Promise.all([js('GLTFLoader.js'),js('meshopt_decoder.js')])).then(()=>js('mesa3d.js?v=1')).then(()=>M3.init())
+    .then(()=>{ window.M3on=true; if(!VIEW.mesa){ VIEW.mesa=1; VIEW.tilt=innerWidth<900?24:36; VIEW.zoom=.82; saveView(); } if(S && S.phase!=='lobby'){ renderTokens(); renderCenter(); } })
+    .catch(e=>{ console.warn('mesa 3D:', e); });   // sin WebGL o sin conexión: sigue la vista 3D sencilla
 }
 // en PC el panel de botones del 3D va arriba de la columna derecha (no tapa el tablero); en celular, abajo del tablero
 function placeHud(){
@@ -2720,11 +2745,11 @@ window.addEventListener('resize', placeHud);
 function toggleView(){
   VIEW.mode = VIEW.mode==='3d' ? '2d' : '3d'; saveView(); applyView(); setZoom(1);
   if(S && S.phase!=='lobby'){ renderTokens(); renderCenter(); camFollow(true); }
-  toast(VIEW.mode==='3d' ? '🧊 Vista 3D: arrastrá el tablero para girarlo. Botones de cámara arriba a la derecha.' : '🗺️ Vista 2D (plana).');
+  toast(VIEW.mode==='3d' ? '🧊 Vista 3D: arrastrá para girar la mesa y pellizcá con 2 dedos para acercarte.' : '🗺️ Vista 2D (plana).');
 }
 function camSpin(d){ VIEW.follow=false; VIEW.spin+=d; applyView(); saveView(); }
 function camTilt(d){ VIEW.tilt=Math.max(15, Math.min(65, VIEW.tilt+d)); applyView(); saveView(); }
-function camZoom(d){ VIEW.zoom=Math.max(.5, Math.min(1.3, +(VIEW.zoom+d).toFixed(2))); applyView(); saveView(); }
+function camZoom(d){ VIEW.zoom=Math.max(.5, Math.min(window.M3on?2.4:1.3, +(VIEW.zoom+(window.M3on?d*2:d)).toFixed(2))); applyView(); saveView(); }
 function camFollowToggle(){ VIEW.follow=!VIEW.follow; saveView(); applyView(); if(VIEW.follow) camFollow(true); }
 // la cámara gira para que el lado del tablero donde está la ficha del turno quede adelante
 function camFollow(force){
@@ -2740,7 +2765,8 @@ function camFollow(force){
   const stage=$('#stage');
   stage.addEventListener('pointerdown', e=>{ if(VIEW.mode!=='3d') return; drag={x:e.clientX, y:e.clientY, spin:VIEW.spin, tilt:VIEW.tilt, moved:false}; });
   window.addEventListener('pointermove', e=>{
-    if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if(!drag) return; if(window.__pellizco3){ drag=null; return; }
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
     if(!drag.moved && Math.hypot(dx,dy)<8) return;
     if(!drag.moved){ drag.moved=true; VIEW.follow=false; $('#board').classList.add('dragging'); }
     VIEW.spin=drag.spin+dx*0.35; VIEW.tilt=Math.max(15, Math.min(65, drag.tilt+dy*0.15)); applyView();
@@ -3453,6 +3479,10 @@ function renderCardOverlay(){
   const key=c.id+':'+(mine||hostCanClose)+':'+idle;
   if(r.dataset.id===key) return;
   const isNew = !r.dataset.id || !r.dataset.id.startsWith(c.id+':');
+  if(isNew && window.M3on && M3.on()){   // en la mesa 3D, primero la tarjeta vuela desde el mazo
+    if(r.dataset.vuela!==String(c.id)){ r.dataset.vuela=c.id; r.dataset.lista=''; r.innerHTML=''; M3.sacar(c.deck); setTimeout(()=>{ r.dataset.lista=c.id; if(S) renderCardOverlay(); }, 700); }
+    if(r.dataset.lista!==String(c.id)) return;
+  }
   r.dataset.id=key;
   // sacada a mano: primero se ve el dorso y la tarjeta se da vuelta
   const flip = isNew && c.flip;
