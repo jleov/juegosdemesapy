@@ -2730,7 +2730,7 @@ let mesa3D=null;
 function cargarMesa3D(){
   if(mesa3D) return mesa3D;
   const js=u=>new Promise((ok,no)=>{ const e=document.createElement('script'); e.src=u; e.onload=ok; e.onerror=no; document.head.appendChild(e); });
-  return mesa3D=js('three.min.js').then(()=>Promise.all([js('GLTFLoader.js'),js('meshopt_decoder.js')])).then(()=>js('mesa3d.js?v=1')).then(()=>M3.init())
+  return mesa3D=js('three.min.js').then(()=>Promise.all([js('GLTFLoader.js'),js('meshopt_decoder.js')])).then(()=>js('mesa3d.js?v=2')).then(()=>M3.init())
     .then(()=>{ window.M3on=true; if(!VIEW.mesa){ VIEW.mesa=1; VIEW.tilt=innerWidth<900?24:36; VIEW.zoom=.82; saveView(); } if(S && S.phase!=='lobby'){ renderTokens(); renderCenter(); } })
     .catch(e=>{ console.warn('mesa 3D:', e); });   // sin WebGL o sin conexión: sigue la vista 3D sencilla
 }
