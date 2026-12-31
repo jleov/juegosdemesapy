@@ -89,7 +89,7 @@ function fitP(M, p, pegado){
   const r=Math.hypot(p[0],p[1],p[2])||1, yaw=Math.atan2(p[0],p[2])/D2R, el=Math.asin(clamp(p[1]/r,-1,1))/D2R, k=kDe(M,yaw,pegado?el:Math.max(el,-8))*1.012;
   return pegado || el>=-8 ? [p[0]*k,p[1]*k,p[2]*k] : [p[0]*k, p[1]-(k-1)*.14, p[2]*k];
 }
-function cuerpoZ(M, x, y, sg){ const G=sg>0?M.ZF:M.ZB, fx=clamp((x+1.86)/.12,0,M.GX-1.001), fy=clamp((-.85-y)/.1,0,M.GY-1.001), i=Math.floor(fx), j=Math.floor(fy); let s=0, w=0;
+function cuerpoZ(M, x, y, sg){ if(M.viejo) return capaZ(x,y,sg); const G=sg>0?M.ZF:M.ZB, fx=clamp((x+1.86)/.12,0,M.GX-1.001), fy=clamp((-.85-y)/.1,0,M.GY-1.001), i=Math.floor(fx), j=Math.floor(fy); let s=0, w=0;
   for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){ const v=G[(j+b)*M.GX+i+a]; if(Math.abs(v)>8) continue; const q=(a?fx-i:1-fx+i)*(b?fy-j:1-fy+j); s+=v*q; w+=q; } return w>.05 ? s/w : null; }
 // una hebra entera: cráneo arriba y apoyada en los hombros, el pecho o la espalda abajo
 function fitPts(M, pts, alto){
@@ -107,7 +107,7 @@ const munLista = c => { const D=dollOf(c); return D && MU3.m[c.doll] || null; };
 function strands3(c){
   const M=munLista(c), base=hairStrands(c); if(!M) return base;
   if(H3.k===base && H3.M===M) return H3.l;
-  H3.k=base; H3.M=M; const su=c.st==='suelto';
+  H3.k=base; H3.M=M; const su=cae(c.st);
   // cada mechón a una altura apenas distinta, para que no se pisen
   return H3.l=base.map(s=>Object.assign({},s,{pts:fitPts(M,(su?suave(s.pts,3):s.pts).map((p,i)=>{ const k=(su?1:.98)+.0055*((s.s*NSTR+s.j)*3%7)-(i<5?.055*(1-i/5):0); return [p[0]*k,p[1]*k,p[2]*k,p[3]]; }),.05+.035*((s.j*7+s.s*3)%5)/4)}));
 }
@@ -217,8 +217,9 @@ const col01 = h => hexRgb(h).map(v=>v/255);
 function mallaPelo(o, mt){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(o.P,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(o.N,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(o.U,2)); g.setAttribute('color',new THREE.Float32BufferAttribute(o.C,3)); g.setIndex(o.I); const m=new THREE.Mesh(g,mt); m.userData.k='pelo'; return m; }
 const nuevo = () => ({P:[],N:[],U:[],C:[],I:[],u0:0});
 function buildHairMun(M, c){
+  if(ponerPeluca(M,c)) return;   // cabello de Tripo (peinados.js)
   const list=strands3(c), o=nuevo(), mt=MU3.mPelo||(MU3.mPelo=matPelo()); mt.roughness=clamp(.55-avg(c.hair.map(h=>h.shine))*.3-avg(c.hair.map(h=>h.wet))*.2,.18,.6);
-  const suelto=c.st==='suelto', coloDe=(st,br,L)=>{ const h=c.hair[st.s]; let b=hairCol(h); if(h.mech && h.mA>.05 && st.j%2===1) b=mix(b,h.mech,Math.min(1,h.mA)*.9);
+  const suelto=cae(c.st), coloDe=(st,br,L)=>{ const h=c.hair[st.s]; let b=hairCol(h); if(h.mech && h.mA>.05 && st.j%2===1) b=mix(b,h.mech,Math.min(1,h.mA)*.9);
     const bc=col01(b), tc=h.tip&&h.tA>.05?col01(mix(b,h.tip,Math.min(1,h.tA))):bc; return u=>{ const k=br*(.84+.24*Math.min(1,u*L/.5)), t=clamp((u-.42)/.3,0,1); return [0,1,2].map(i=>(bc[i]+(tc[i]-bc[i])*t)*k); }; };
   const pocos=(P,cu)=>{ if(P.length<30||cu>1.2) return P; return P.filter((p,i)=>i<22||i%2===0||i===P.length-1); };
   const punta=(w,L)=>u=>w*Math.min(1,.2+u*L*4)*(1-.35*u*u)*(u>.9?1-(u-.9)*8.5:1)+.003;
@@ -234,17 +235,7 @@ function buildHairMun(M, c){
     const fz=suelto?h.frizz*(1-h.wet*.8):0; if(fz>.12) for(let k=0;k<Math.round(fz*5);k++){ const a=Math.floor(hsh(st.s,st.j,k+20)*(pts.length-1)), p=pts[a], d=[hsh(k,st.s,st.j)-.5,hsh(k,st.j,st.s)-.35,hsh(st.j,k,st.s)-.5], R=[0,1,2,3].map(z=>[p[0]*(1.01+z*.012)+d[0]*.05*z,p[1]+d[1]*.05*z,p[2]*(1.01+z*.012)+d[2]*.05*z]); tubo(o,R,coloDe(st,1,L),u=>.006*(1-u)+.0015,.3); }
   }
   if(o.P.length) G3.dyn.add(mallaPelo(o, mt));
-  // pelo pegado al cráneo
-  const amt=avg(c.hair.map(h=>Math.min(1,h.L/.06)));
-  if(amt>.03){
-    const g=new THREE.SphereGeometry(1.02,72,40,0,Math.PI*2,0,Math.PI*.64), P=g.attributes.position, C=[], U=g.attributes.uv;
-    for(let i=0;i<P.count;i++){ let x=P.getX(i), y=P.getY(i), z=P.getZ(i), yaw=Math.atan2(x,z)/D2R, el=Math.asin(clamp(y/1.02,-1,1))/D2R; const ay=Math.abs(yaw), lin=(ay<60?36-ay*.1+(ay<14?-(14-ay)*.12:0):ay<78?30-(ay-60)*1.75:ay<112?-1.5+Math.sin((ay-78)/34*Math.PI)*13  :-1.5-Math.min(26,(ay-112)*.62))+hsh(Math.round(yaw),3,3)*1.6;
-      if(el<lin){ const k=Math.cos(lin*D2R)*1.02, f=k/Math.max(.001,Math.hypot(x,z)); x*=f; z*=f; y=Math.sin(lin*D2R)*1.02; }
-      const p=fitP(M,[x*HEAD.sx,y*HEAD.sy,z*HEAD.sz],true); P.setXYZ(i,p[0],p[1],p[2]); U.setXY(i,(yaw+180)/360*9,el/90*1.1);
-      const s=((Math.round(yaw/22.5)%16)+16)%16, h=c.hair[s], q=col01(hairCol(h)), k=.9; C.push(q[0]*k,q[1]*k,q[2]*k); }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.computeVertexNormals();
-    const mc=MU3.mCap||(MU3.mCap=matPelo()); mc.roughness=.6; mc.transparent=amt<.6; mc.opacity=amt<.6?.45+amt*.5:1; mc.needsUpdate=true; const m=new THREE.Mesh(g,mc); m.userData.k='pelo'; G3.dyn.add(m);
-  }
+  casquete(M,c,false);
   // cola, trenzas, moño y rodete
   const base=hairBase(c), bc=col01(base), tips=c.hair.filter(h=>h.tip&&h.tA>.2), tc=tips.length>5?col01(tips[0].tip):bc, me=c.hair.filter(h=>h.mech&&h.mA>.2), mc=me.length>3?col01(me[0].mech):bc, rul=clamp(avg(c.hair.map(h=>h.cu)),0,2);
   const goma=(p,r)=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(r,r*.3,10,28), mat('#d61f8a',{roughness:.4})); t.position.set(p[0],p[1],p[2]); return t; };
@@ -266,6 +257,19 @@ function buildHairMun(M, c){
   // espuma
   const foam=[]; for(const st of list){ const h=c.hair[st.s]; if(h.foam<.08) continue; for(let i=st.j%3;i<Math.min(st.pts.length,26);i+=3) foam.push([st.pts[i],(.05+h.foam*.07)*(.6+.8*hsh(i,st.s,st.j))]); }
   if(foam.length){ const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8), mat('#ffffff',{roughness:.25}), foam.length), m4=new THREE.Matrix4(); foam.forEach(([p,r],i)=>{ m4.makeScale(r,r,r); m4.setPosition(p[0]*1.04,p[1]*1.02,p[2]*1.04); im.setMatrixAt(i,m4); }); G3.dyn.add(im); }
+}
+// pelo pegado al cráneo (bajo: hay un peinado encima, se nota menos)
+function casquete(M, c, bajo){
+  const amt=avg(c.hair.map(h=>Math.min(1,h.L/.06)));
+  if(amt>.03){
+    const g=new THREE.SphereGeometry(1.02,72,40,0,Math.PI*2,0,Math.PI*.64), P=g.attributes.position, C=[], U=g.attributes.uv;
+    for(let i=0;i<P.count;i++){ let x=P.getX(i), y=P.getY(i), z=P.getZ(i), yaw=Math.atan2(x,z)/D2R, el=Math.asin(clamp(y/1.02,-1,1))/D2R; const ay=Math.abs(yaw), lin=(ay<60?36-ay*.1+(ay<14?-(14-ay)*.12:0):ay<78?30-(ay-60)*1.75:ay<112?-1.5+Math.sin((ay-78)/34*Math.PI)*13  :-1.5-Math.min(26,(ay-112)*.62))+hsh(Math.round(yaw),3,3)*1.6+(bajo?5:0);
+      if(el<lin){ const k=Math.cos(lin*D2R)*1.02, f=k/Math.max(.001,Math.hypot(x,z)); x*=f; z*=f; y=Math.sin(lin*D2R)*1.02; }
+      const p=fitP(M,[x*HEAD.sx,y*HEAD.sy,z*HEAD.sz],true); P.setXYZ(i,p[0],p[1],p[2]); U.setXY(i,(yaw+180)/360*9,el/90*1.1);
+      const s=((Math.round(yaw/22.5)%16)+16)%16, h=c.hair[s], q=col01(hairCol(h)), k=bajo?.62:.9; C.push(q[0]*k,q[1]*k,q[2]*k); }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.computeVertexNormals();
+    const mc=MU3.mCap||(MU3.mCap=matPelo()); mc.roughness=.6; mc.transparent=amt<.6; mc.opacity=amt<.6?.45+amt*.5:1; mc.needsUpdate=true; const m=new THREE.Mesh(g,mc); m.userData.k='pelo'; G3.dyn.add(m);
+  }
 }
 // mechón redondo (para trenzas, colas y moños, que se ven de todos lados)
 function tuboLibre(out, pts, colDe, radio){ const n=pts.length, W=10, base=out.P.length/3; let sx=1, sy=0, sz=0, largo=0;
@@ -312,7 +316,7 @@ function unasMun(c){
 function foto3D(c, w, h, z, cam){
   if(!window.THREE || !R3.ok || (z==='cab' ? !munLista(c) : !MU3.hand)) return null;
   const pr=RD.getPixelRatio(), sz=RD.getSize(new THREE.Vector2()), as=CAMERA.aspect, y=CAM3.cab.yaw; if(!cam) CAM3.cab.yaw=0;
-  R3.keys.foto=true; poner3D(c,z,1,false); R3.keys.foto=false; RD.setPixelRatio(1); RD.setSize(w*2,h*2,false); CAMERA.aspect=w/h; CAMERA.updateProjectionMatrix();
+  R3.keys.foto=true; poner3D(c,z,1,false); ocultarHerr(); R3.keys.foto=false; RD.setPixelRatio(1); RD.setSize(w*2,h*2,false); CAMERA.aspect=w/h; CAMERA.updateProjectionMatrix();
   const k=cam||(z==='manos'?{p:[0,5.4,2.6],t:[0,0,-.1]}:{p:[.9,-.1,6.3],t:[0,-.42,0]}); CAMERA.position.set(...k.p); CAMERA.lookAt(...k.t); RD.render(SC,CAMERA); const u=RD.domElement.toDataURL('image/jpeg',.88);
   CAM3.cab.yaw=y; RD.setPixelRatio(pr); RD.setSize(sz.x,sz.y,false); CAMERA.aspect=as; CAMERA.updateProjectionMatrix(); return u;
 }

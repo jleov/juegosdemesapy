@@ -56,10 +56,18 @@ function drawFoam(ctx, c, list, front){
     ctx.globalAlpha=1;
   }
 }
+// la trenza que da la vuelta a la cabeza, o la parte de arriba atada (media cola)
+function drawCorona2D(ctx, c, front){
+  const n=c.st==='corona'?15:front?0:7;
+  for(let k=0;k<n;k++){ const u=k/(n-1), a=c.st==='corona'?Math.PI*(.04+.92*u):0, x=(c.st==='corona'?Math.cos(a)*.8:(u-.5)*1.3)*VX, y=c.st==='corona'?(front?.18:-.05)+Math.sin(a)*.72:.42-Math.sin(u*Math.PI)*.16, s=((Math.round(Math.atan2(x*VX,front?.5:-.5)/D2R/22.5)%16)+16)%16, b=hairCol(c.hair[s]);
+    ctx.save(); ctx.translate(x,y); ctx.rotate((c.st==='corona'?a+Math.PI/2:0)+(k%2?.55:-.55)); ctx.fillStyle=shade(b,-.35); ctx.beginPath(); ctx.ellipse(0,0,.135,.085,0,0,7); ctx.fill(); ctx.fillStyle=k%2?b:shade(b,.1); ctx.beginPath(); ctx.ellipse(0,.008,.115,.062,0,0,7); ctx.fill(); ctx.restore(); }
+  if(c.st==='media' && !front){ ctx.fillStyle='#d6246e'; ellP(ctx,0,.26,.09,.07); ctx.fill(); }
+}
 function drawTail(ctx, c, tp){
   const base=hairBase(c), mechs=c.hair.filter(h=>h.mech&&h.mA>.2), tips=c.hair.filter(h=>h.tip&&h.tA>.2);
   const mc=mechs.length>3?mechs[0].mech:null, tc=tips.length>5?tips[0].tip:null;
   ctx.lineCap='round'; ctx.lineJoin='round';
+  if(tp.bun && c.st==='corona') return;   // va alrededor de la cabeza (drawCorona2D)
   if(tp.bun){
     const [x,y]=[tp.p[0]*VX,tp.p[1]];
     ctx.fillStyle=shade(base,-.3); ellP(ctx,x,y,tp.r*1.06,tp.r); ctx.fill();
@@ -317,6 +325,7 @@ function drawScene(ctx, W, H, c, o){
   drawCap(ctx,c,front);
   for(const st of fr) drawStrand(ctx,c,st);
   for(const tp of tails) if(tz(tp)*dz>=0) drawTail(ctx,c,tp);
+  if(c.st==='corona' || c.st==='media') drawCorona2D(ctx,c,front);
   drawFoam(ctx,c,front?fr:fr,true);
   drawAcc(ctx,c,front);
   ctx.setTransform(1,0,0,1,0,0);

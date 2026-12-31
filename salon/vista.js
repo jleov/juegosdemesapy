@@ -107,7 +107,7 @@ function renderCtrl(){
   const el=$('#ctrl');
   if(V.phase!=='play' || !c){ el.innerHTML = V.phase==='review' ? `<div class="msgline">🪞 El cliente se está mirando al espejo…</div>${amHost()?'':''}` : V.phase==='over' ? `<div class="msgline">🏁 Se terminó el día.</div>` : ''; return; }
   const cats=CATS.map(k=>`<button class="cat ${UI.cat===k.id?'on':''}" onclick="pickCat('${k.id}')"><span>${k.e}</span>${k.n}</button>`).join('');
-  let tools=toolsOf(UI.cat).map(id=>{ const t=TOOLS[id]; return `<button class="tool ${UI.tool===id?'on':''}" onclick="pickTool('${id}')" title="${esc(t.d)}"><span>${t.e}</span>${t.n}</button>`; }).join('');
+  let tools=toolsOf(UI.cat).map(id=>{ const t=TOOLS[id]; return `<button class="tool ${UI.tool===id?'on':''}" onclick="pickTool('${id}')" title="${esc(t.d)}"><span>${icHerr(id,t.e)}</span>${t.n}</button>`; }).join('');
   if(UI.cat==='peinado') tools+=`<span class="sep"></span>`+Object.keys(STYLES).map(st=>`<button class="tool sty ${c.st===st?'on':''}" ${ed?'':'disabled'} onclick="doTool({tool:'peinar',st:'${st}'})"><span>${STYLES[st].split(' ')[0]}</span>${STYLES[st].split(' ').slice(1).join(' ')}</button>`).join('');
   if(UI.cat==='acc') tools=Object.keys(ACC).map(id=>`<button class="tool ${c.acc.includes(id)?'on':''}" ${ed?'':'disabled'} onclick="doTool({tool:'acc',acc:'${id}'})"><span>${ACC[id].e}</span>${ACC[id].n}</button>`).join('');
   let pal='';
@@ -159,7 +159,9 @@ const REGOK={labial:['labios'], sombra:['ojoI','ojoD'], rubor:['mejI','mejD'], d
 const REGHINT={labial:'El labial va en los labios 💄', sombra:'La sombra va sobre los ojos 👁️', rubor:'El rubor va en las mejillas 🌸', delineador:'El delineador va en los ojos', rimel:'El rímel va en las pestañas', pinza:'La pinza es para las cejas', lapiz:'El lápiz es para las cejas', pepinos:'Los pepinos van en los ojos 🥒', espuma:'La espuma va en la barba', navaja:'La navaja es para la barba y el bigote', recortar:'La recortadora es para la barba y el bigote'};
 function occluded2D(p){ if(ell(p[0],p[1],0,0,HEAD.sx,HEAD.sy)) return true; if(p[1]<-1.38) return Math.abs(p[0])<1.75; if(p[1]<-.7 && Math.abs(p[0])<.34) return true; return false; }
 function hairHits(c, near){
-  const res={};
+  const res={}; let cerca=near.d ? near.r : 0;
+  // en 3D el pelo tiene más volumen que las hebras de la cuenta: se busca la más cercana
+  if(near.d){ let m=9; for(const st of strands3(c)) for(const p of st.pts) m=Math.min(m,near.d(p)); if(m>.75) return res; cerca=Math.max(cerca,m+.06); near=(d=>p=>d(p)<cerca)(near.d); }
   for(const st of (VIEW.mode==='3d' ? strands3(c) : hairStrands(c))) for(const p of st.pts){ if(!near(p)) continue; const cur=res[st.s]; if(cur==null || p[3]<cur) res[st.s]=p[3]; }
   return res;
 }
@@ -172,13 +174,14 @@ function toolAct(h){
   if(T.on==='pelo'){
     const r = UI.tool==='tijera' ? (h.p3 && munLista(c) ? .12 : .07) : UI.tool==='maquina' ? .13 : .17, dz=h.front?1:-1;
     const near = h.p3 ? p=>Math.hypot(p[0]-h.p3[0],p[1]-h.p3[1],p[2]-h.p3[2])<r*1.25 : p=>Math.hypot(p[0]-h.x,p[1]-h.y)<r && !(p[2]*dz<0 && occluded2D(p));
+    if(h.p3){ near.d=p=>Math.hypot(p[0]-h.p3[0],p[1]-h.p3[1],p[2]-h.p3[2]); near.r=r*1.25; }
     const hs=hairHits(c, near); let secs=Object.keys(hs).map(Number);
     if(UI.tool==='tijera') a.secs=secs.map(s=>[s, +(hs[s]/(kOf(isFringe(c,s))*curlShrink(c.hair[s].cu))).toFixed(3)]);
     else {
       if(UI.tool==='puntas') secs=secs.filter(s=>hs[s]>visLen(c,s)*.55);
       if(c.st!=='suelto' && UI.tool!=='maquina'){ const tails=h.p3?tails3(c):tailPaths(c); let hit=false;
         for(const tp of tails) for(const p of tp.pts){ if(tp.bun ? (h.p3 ? Math.hypot(p[0]-h.p3[0],p[1]-h.p3[1],p[2]-h.p3[2])<tp.r*1.3 : Math.hypot(p[0]-h.x,p[1]-h.y)<tp.r) : near(p)) hit=true; }
-        if(hit) secs=[...Array(NSEC).keys()]; }
+        if(hit || (h.p3 && Math.hypot(h.p3[0]/HEAD.sx,h.p3[1]/HEAD.sy,h.p3[2]/HEAD.sz)>1.32)) secs=[...Array(NSEC).keys()]; }
       a.secs=secs;
     }
     return a.secs.length ? a : null;
@@ -291,14 +294,14 @@ function drawOverlay(dt){
   ctx.globalAlpha=1;
   const T=TOOLS[UI.tool];
   if(PTR.in && T && V.phase==='play' && UI.tool!=='mirar' && matchMedia('(hover:hover)').matches){
-    ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(T.e, PTR.x+16, PTR.y-16);
+    ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; if(!(VIEW.mode==='3d' && HE3.yo)) icono2D(ctx,UI.tool,T.e,PTR.x+16,PTR.y-16,46);
     if(T.on==='pelo' && VIEW.mode==='2d' && LAST2D){ const r=(UI.tool==='tijera'?.07:UI.tool==='maquina'?.13:.17)*LAST2D.sc; ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(PTR.x,PTR.y,r,0,7); ctx.stroke(); }
   }
   // cursores de los demás
   const key=viewKey(), z=zone();
   for(const pid in CUR){ const k=CUR[pid]; if(Date.now()-k.at>3000 || k.key!==key || k.z!==z || !k.p) continue;
     const s=projectPt(k.p, k.z); if(!s) continue; const p=VP(pid); const col=(p&&p.color)||'#fff';
-    ctx.font='24px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText((TOOLS[k.tool]||{e:'👆'}).e, s[0], s[1]);
+    ctx.font='24px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; if(!(VIEW.mode==='3d' && HE3.otros && HE3.otros[pid])) icono2D(ctx,k.tool,(TOOLS[k.tool]||{e:'👆'}).e,s[0],s[1],42);
     ctx.font='bold 11px system-ui,sans-serif'; const nm=p?p.name:''; const w=ctx.measureText(nm).width+10;
     ctx.fillStyle=col; ctx.fillRect(s[0]-w/2, s[1]+15, w, 16); ctx.fillStyle='#fff'; ctx.fillText(nm, s[0], s[1]+23); }
   // globito del cliente

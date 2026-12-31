@@ -1,6 +1,6 @@
 // Service worker mínimo: permite instalar el Salón de Belleza PY como app.
-const CACHE = 'salon-v3';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './peerjs.min.js', './three.min.js', './modelo.js', './reglas.js', './juego.js', './dibujo.js', './vista.js', './vista3d.js', './munecas.js', './GLTFLoader.js'];
+const CACHE = 'salon-v4';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './peerjs.min.js', './three.min.js', './modelo.js', './reglas.js', './juego.js', './dibujo.js', './vista.js', './vista3d.js', './munecas.js', './GLTFLoader.js', './meshopt_decoder.js', './peinados.js', './herramientas.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

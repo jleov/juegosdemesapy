@@ -100,7 +100,9 @@ const ACC={
   vincha:{e:'🇵🇾', n:'Vincha tricolor'}, corona:{e:'👑', n:'Corona de 15 años'}, piri:{e:'👒', n:'Sombrero pirí'},
   lentes:{e:'🕶️', n:'Lentes'}, aros:{e:'💎', n:'Aros'}, collar:{e:'📿', n:'Collar de ñandutí'}, monio:{e:'🎀', n:'Moño'},
 };
-const STYLES={suelto:'💇 Suelto', cola:'🐴 Cola', trenza:'🥨 Trenza', trenzas:'👧 Dos trenzas', mono:'🍩 Moño alto', rodete:'🧶 Rodete'};
+const STYLES={suelto:'💇 Suelto', cola:'🐴 Cola', trenza:'🥨 Trenza', trenzas:'👧 Dos trenzas', mono:'🍩 Moño alto', rodete:'🧶 Rodete', media:'🎀 Media cola', colitas:'🐰 Dos colitas', lateral:'🌾 Trenza al costado', corona:'👑 Trenza corona'};
+// media cola: el pelo cae suelto (en 2D se dibuja como suelto, con la parte de arriba atada)
+const cae = st => st==='suelto'||st==='media';
 
 /* ---------- cara: zonas (vista de frente, medidas de la cabeza) ---------- */
 const SPOTS=[[-.42,-.05],[.47,-.32],[.2,.48],[-.15,-.62],[.55,.08],[-.55,-.35],[.05,.3]];
@@ -184,13 +186,15 @@ function drape(p){   // el pelo que cae sobre los hombros se va para adelante (s
 }
 function withT(pts){ const t=[0]; for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i]; t.push(t[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])); } return {pts, t}; }
 // punto de reunión del pelo para cada peinado
-const GATHER={cola:[180,28,1.06], trenza:[180,-18,1.04], mono:[180,62,1.0], rodete:[180,8,1.0]};
+const GATHER={cola:[180,28,1.06], trenza:[180,-18,1.04], mono:[180,62,1.0], rodete:[180,8,1.0], corona:[180,34,1.0], lateral:[128,-22,1.05]};
 function gatherOf(st, s, j){
   if(st==='trenzas'){ const y=sec2yaw(s)+(j-2)*4; return y<0||y===-180 ? [-104,-12,1.06] : [104,-12,1.06]; }
+  if(st==='colitas'){ const y=sec2yaw(s)+(j-2)*4; return y<0||y===-180 ? [-104,30,1.06] : [104,30,1.06]; }
   return GATHER[st];
 }
 const PATHS={};
 function hairPath(st, s, j, fringe){
+  if(st==='media') st='suelto';
   const key=st+'|'+s+'|'+j+'|'+(fringe?1:0); if(PATHS[key]) return PATHS[key];
   const yaw0=sec2yaw(s)+(j-2)*4.2, front=Math.abs(sec2yaw(s))<=45;
   const elR = front ? 40-Math.abs(sec2yaw(s))*.1 : 57;
@@ -221,7 +225,7 @@ function hairPath(st, s, j, fringe){
   }
   return PATHS[key]=withT(pts);
 }
-const isFringe = (c, s) => c.st==='suelto' && isFrontSec(s) && c.hair[s].L<.22;
+const isFringe = (c, s) => cae(c.st) && isFrontSec(s) && c.hair[s].L<.22;
 const kOf = fringe => fringe ? FR_K : LMAX;
 const curlShrink = cu => 1-.1*clamp(cu,0,2);
 // largo del pelo de un mechón que se ve (en unidades del camino)
@@ -230,9 +234,9 @@ function hsh(a,b,c){ let h=(a*374761393+b*668265263+c*2147483647)|0; h=(h^(h>>>1
 // los puntos de una hebra (con rulos y frizz), cortados donde termina el pelo
 function strandPts(c, s, j){
   const fr=isFringe(c,s), P=hairPath(c.st, s, j, fr), sec=c.hair[s];
-  const Lv = c.st==='suelto' ? visLen(c,s) : P.t[P.t.length-1];
+  const Lv = cae(c.st) ? visLen(c,s) : P.t[P.t.length-1];
   const out=[], cu=clamp(sec.cu,0,2), A=cu<1 ? cu*.07 : .07+(cu-1)*.05, w=cu<1.4 ? 5.5 : 5.5+(cu-1.4)*14;
-  const yaw=sec2yaw(s)*D2R, sx=Math.cos(yaw), sz=-Math.sin(yaw), fz=c.st==='suelto' ? sec.frizz*(1-sec.wet*.8) : 0, ph=j*1.7+s;
+  const yaw=sec2yaw(s)*D2R, sx=Math.cos(yaw), sz=-Math.sin(yaw), fz=cae(c.st) ? sec.frizz*(1-sec.wet*.8) : 0, ph=j*1.7+s;
   for(let i=0;i<P.pts.length;i++){
     let t=P.t[i], p=P.pts[i];
     if(t>Lv){
@@ -240,9 +244,9 @@ function strandPts(c, s, j){
       const a=P.pts[i-1], k=(Lv-P.t[i-1])/(t-P.t[i-1]||1);
       p=[a[0]+(p[0]-a[0])*k, a[1]+(p[1]-a[1])*k, a[2]+(p[2]-a[2])*k]; t=Lv;
     }
-    const ramp=Math.min(1,t/.5), off=A*Math.sin(w*t+ph)*ramp*(c.st==='suelto'?1:0);
+    const ramp=Math.min(1,t/.5), off=A*Math.sin(w*t+ph)*ramp*(cae(c.st)?1:0);
     const jx=fz ? (hsh(s,j,i)-.5)*.09*fz*ramp : 0, jy=fz ? (hsh(s+40,j,i)-.5)*.07*fz*ramp : 0;
-    const vol=(sec.wet>.5?-.02:0)+(c.st==='suelto'?A*.5*Math.cos(w*t+ph)*ramp:0);
+    const vol=(sec.wet>.5?-.02:0)+(cae(c.st)?A*.5*Math.cos(w*t+ph)*ramp:0);
     out.push([p[0]+sx*off+jx+p[0]*vol, p[1]+jy, p[2]+sz*off+p[2]*vol, t]);
     if(t>=Lv) break;
   }
@@ -250,31 +254,32 @@ function strandPts(c, s, j){
 }
 // cuánto pelo sobra para la cola, trenza o moño
 function tailLen(c){
-  if(c.st==='suelto') return 0;
+  if(cae(c.st)) return 0;
   const l=[]; for(let s=0;s<NSEC;s++){ const P=hairPath(c.st,s,2,false); l.push(Math.max(0, c.hair[s].L*LMAX*curlShrink(c.hair[s].cu)-P.t[P.t.length-1])); }
   return avg(l);
 }
 function styleOk(c, st){
   if(st==='suelto') return null;
+  if(st==='media') return avg(c.hair.map(h=>h.L))<.3 ? 'El pelo es muy corto para una media cola.' : null;
   let short=0; for(let s=0;s<NSEC;s++){ const P=hairPath(st,s,2,false); if(c.hair[s].L*LMAX < P.t[P.t.length-1]+.25) short++; }
-  if(short>3) return st==='mono'||st==='rodete' ? 'El pelo es muy corto para un moño.' : st==='cola' ? 'El pelo es muy corto para una cola.' : 'El pelo es muy corto para trenzar.';
+  if(short>3) return st==='mono'||st==='rodete' ? 'El pelo es muy corto para un moño.' : st==='cola'||st==='colitas' ? 'El pelo es muy corto para una cola.' : 'El pelo es muy corto para trenzar.';
   return null;
 }
 // el recorrido de la cola, trenza(s) o moño (para dibujar y para apuntar)
 function tailPaths(c){
-  const st=c.st; if(st==='suelto') return [];
+  const st=c.st; if(cae(st)) return [];
   const tl=tailLen(c);
-  if(st==='mono'||st==='rodete'){ const g=GATHER[st], p=sph(g[0],g[1],g[2]+.1); return [{bun:true, p, r:.2+Math.min(.28, Math.sqrt(tl)*.16), pts:[p]}]; }
-  const gs = st==='trenzas' ? [[-104,-12,1.06],[104,-12,1.06]] : [GATHER[st]];
+  if(st==='mono'||st==='rodete'||st==='corona'){ const g=GATHER[st], p=sph(g[0],g[1],g[2]+.1); return [{bun:true, p, r:.2+Math.min(.28, Math.sqrt(tl)*.16), pts:[p]}]; }
+  const gs = st==='trenzas' ? [[-104,-12,1.06],[104,-12,1.06]] : st==='colitas' ? [[-104,30,1.06],[104,30,1.06]] : [GATHER[st]];
   return gs.map(g=>{
     const p0=sph(g[0],g[1],g[2]+.02), pts=[p0]; let p=p0;
-    const n=Math.max(2, Math.round(tl/.07)), out = st==='trenzas' ? [p0[0]>0?.06:-.06,0,.32] : [0,0,-.2];
+    const n=Math.max(2, Math.round(tl/.07)), out = st==='trenzas' ? [p0[0]>0?.06:-.06,0,.32] : st==='colitas' ? [p0[0]>0?.3:-.3,0,.05] : st==='lateral' ? [.12,0,.85] : [0,0,-.2];
     for(let i=1;i<=n;i++){
       const u=Math.min(1,i/5);
       p=drape([p[0]+out[0]*u/5*(i<=5?1:0), p[1]-.07*(st==='cola'&&i<4?.4:1), p[2]+out[2]*(i<=5?1/5:0)]);
       pts.push(p);
     }
-    return {braid:st!=='cola', pts, w:st==='cola'?.2:.15};
+    return {braid:st!=='cola'&&st!=='colitas', pts, w:st==='cola'?.2:st==='colitas'?.17:.15};
   });
 }
 

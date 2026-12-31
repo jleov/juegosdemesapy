@@ -68,6 +68,7 @@ function clearGroup(g){ while(g.children.length){ const m=g.children.pop(); m.tr
 function buildHair(c){
   clearGroup(G3.dyn);
   const MU=munLista(c); if(MU) return buildHairMun(MU, c);
+  if(ponerPeluca(MVIEJO, c)) return;
   const list=hairStrands(c), P=[], C=[], I=[]; let v=0;
   const col=new THREE.Color();
   for(const st of list){
@@ -130,11 +131,13 @@ function buildAcc(c){
   add.a='peineta'; if(A.includes('peineta')){ const cv=document.createElement('canvas'); cv.width=cv.height=256; const x=cv.getContext('2d'); x.setTransform(128/.5,0,0,-128/.5,128,128); nanduti(x,0,0,.48,'#ffffff');
     const p=add(new THREE.Mesh(new THREE.CircleGeometry(.5,32,0,Math.PI), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), transparent:true, side:THREE.DoubleSide}))); p.position.set(0,.9,-.35); p.rotation.x=-.35; }
   add.a='vincha'; if(A.includes('vincha')) ['#d52b1e','#ffffff','#0038a8'].forEach((col,k)=>{ const t=add(new THREE.Mesh(new THREE.TorusGeometry(1.04,.035,8,48,Math.PI*.72), mat(col))); t.scale.set(HEAD.sx,HEAD.sy,1); t.rotation.z=Math.PI*.14; t.position.z=.28-k*.075; });
-  add.a='corona'; if(A.includes('corona')){ const g=add(new THREE.Group()); g.position.set(0,.88,.25); g.rotation.x=-.35;
+  add.a='corona'; if(A.includes('corona') && accGlb('coronita')){ const g=add(new THREE.Group()), m=accGlb('coronita'); m.rotation.y=-Math.PI/2; m.scale.setScalar(1.25); m.position.set(0,-.28,-.42); g.add(m); g.position.set(0,.98,.22); g.rotation.x=-.12; }
+  else if(A.includes('corona')){ const g=add(new THREE.Group()); g.position.set(0,.88,.25); g.rotation.x=-.35;
     const r=new THREE.Mesh(new THREE.TorusGeometry(.42,.03,8,32,Math.PI), mat('#e8c34a',{metalness:.6,roughness:.3})); g.add(r);
     for(let k=0;k<5;k++){ const a=Math.PI*(k+.5)/5, cn=new THREE.Mesh(new THREE.ConeGeometry(.05,k===2?.3:.2,8), mat('#e8c34a',{metalness:.6,roughness:.3})); cn.position.set(Math.cos(a)*.42,Math.sin(a)*.42+.1,0); g.add(cn);
       const gem=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6), mat(k===2?'#e5578c':'#6ec6f0',{metalness:.2,roughness:.2})); gem.position.set(Math.cos(a)*.42,Math.sin(a)*.42,.03); g.add(gem); } }
-  add.a='piri'; if(A.includes('piri')){ const straw=mat('#e2c27a',{roughness:.9}); const b=add(new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.03,48), straw)); b.position.y=.8;
+  add.a='piri'; if(A.includes('piri') && accGlb('piri')){ const m=add(accGlb('piri')); m.scale.set(3.1,2.9,3.1); m.position.set(0,.58,-.02); }
+  else if(A.includes('piri')){ const straw=mat('#e2c27a',{roughness:.9}); const b=add(new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.03,48), straw)); b.position.y=.8;
     const cr=add(new THREE.Mesh(new THREE.CylinderGeometry(.68,.78,.55,40), straw)); cr.position.y=1.08;
     ['#d52b1e','#ffffff','#0038a8'].forEach((col,k)=>{ const bd=add(new THREE.Mesh(new THREE.CylinderGeometry(.785-k*.01,.785-k*.01,.05,40,1,true), mat(col))); bd.position.y=.86+k*.05; }); }
   add.a='lentes'; if(A.includes('lentes')) for(const sx of [-1,1]){ const r=add(new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,24), mat('#111'))); r.position.set(sx*.33,.05,.98);
@@ -192,7 +195,7 @@ function placeCam(){
 }
 function draw3D(t){
   const c=curClient(); if(!c) return;
-  poner3D(c, zone(), t, talking()); placeCam(); RD.render(SC, CAMERA);
+  poner3D(c, zone(), t, talking()); placeCam(); dibujarHerr(t); RD.render(SC, CAMERA);
 }
 // arma la escena con este cliente (también la usan las fotos del espejo)
 function poner3D(c, z, t, talk){

@@ -27,6 +27,7 @@
 <script>if(!window.Peer) document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
+<script src="meshopt_decoder.js"></script>
 <script src="../ice.js"></script>
 <style>
 :root{--cream:#fbf4e4;--ink:#1d1d1d;--muted:#6b6b6b;--red:#d52b1e;--blue:#0038a8;--gold:#f2c14e;--green:#2a9d3f}
@@ -133,6 +134,7 @@ body>.side{display:none}
 .cat span,.tool span{font-size:20px;line-height:1.2}
 .cat.on{background:#e6398c}
 .tool{background:#fff;color:#3a1f3a}
+.hic{width:34px;height:34px;object-fit:contain;display:block;margin:1px auto 0}
 .tool.on{background:#ffe08a;box-shadow:0 0 0 2px #e6398c}
 .tool:disabled{opacity:.45}
 .sep{flex:none;width:2px;background:rgba(255,255,255,.3);margin:0 3px}
@@ -400,13 +402,15 @@ body>.side{display:none}
 <div id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
 
-<script src="modelo.js?v=2"></script>
+<script src="modelo.js?v=3"></script>
 <script src="reglas.js?v=2"></script>
 <script src="juego.js?v=1"></script>
-<script src="dibujo.js?v=1"></script>
-<script src="vista.js?v=2"></script>
-<script src="vista3d.js?v=2"></script>
-<script src="munecas.js?v=1"></script>
+<script src="dibujo.js?v=2"></script>
+<script src="vista.js?v=3"></script>
+<script src="vista3d.js?v=3"></script>
+<script src="munecas.js?v=2"></script>
+<script src="peinados.js?v=1"></script>
+<script src="herramientas.js?v=1"></script>
 <script src="../dueno-link.js?v=2"></script>
 <script src="../inicio.js?v=2"></script>
 <script>window.INICIO={enJuego:()=>!!NET.mode, preguntar:()=>leaveClick(), salida:'leaveToMenu', sonidos:['#btnSnd','.btnMusic'], ocultar:['[onclick="leaveClick()"]'], barra:'.topbar'};</script>
