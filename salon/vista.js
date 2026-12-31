@@ -4,7 +4,7 @@
    herramientas), el pedido, el espejo con el puntaje y el panel lateral.
    La vista 3D está en vista3d.js.
    ===================================================================== */
-const PREF=Object.assign({vista:'2d'}, load('salon_pref')||{});
+const PREF=Object.assign({vista:'3d'}, load('salon_pref')||{});
 const savePref = () => store('salon_pref', PREF);
 const UI={cat:'lavado', tool:'champu', col:{tinte:PAL.tinte[2][1], labial:PAL.labial[0][1], sombra:PAL.sombra[0][1], rubor:PAL.rubor[0][1], esmalte:PAL.esmalte[0][1]}, des:'py', side:'front', watch:null, pedOpen:true};
 const VIEW={mode: PREF.vista==='3d' ? '3d' : '2d'};
@@ -142,6 +142,7 @@ function listoClick(){
 function doMyAct(a){ if(NET.mode==='local'){ const r=act(actor(), a); if(typeof r==='string') toast(r); return; } doAct(a); }
 function newClientModal(){
   modal(`<h2>🆕 Otro cliente</h2><p class="muted">¿A quién atendemos ahora?</p>
+    <b>💖 Muñecas 3D</b>${tarjetasMun('otraMuneca')}<b>👥 Otros clientes</b>
     <div class="pick2">
       <button class="btn big" onclick="closeModal();doMyAct({type:'newClient',sex:'f'})">👩 Una señora</button>
       <button class="btn big" onclick="closeModal();doMyAct({type:'newClient',sex:'f',age:'joven'})">👧 Una chica</button>
@@ -159,7 +160,7 @@ const REGHINT={labial:'El labial va en los labios 💄', sombra:'La sombra va so
 function occluded2D(p){ if(ell(p[0],p[1],0,0,HEAD.sx,HEAD.sy)) return true; if(p[1]<-1.38) return Math.abs(p[0])<1.75; if(p[1]<-.7 && Math.abs(p[0])<.34) return true; return false; }
 function hairHits(c, near){
   const res={};
-  for(const st of hairStrands(c)) for(const p of st.pts){ if(!near(p)) continue; const cur=res[st.s]; if(cur==null || p[3]<cur) res[st.s]=p[3]; }
+  for(const st of (VIEW.mode==='3d' ? strands3(c) : hairStrands(c))) for(const p of st.pts){ if(!near(p)) continue; const cur=res[st.s]; if(cur==null || p[3]<cur) res[st.s]=p[3]; }
   return res;
 }
 // h = {zone, x, y, front, p3}   (p3: el punto 3D donde apuntó, en el modelo)
@@ -169,13 +170,13 @@ function toolAct(h){
   if(T.cat==='unas' && h.zone!=='manos') return null;
   if(T.cat!=='unas' && h.zone==='manos') return null;
   if(T.on==='pelo'){
-    const r = UI.tool==='tijera' ? .07 : UI.tool==='maquina' ? .13 : .17, dz=h.front?1:-1;
+    const r = UI.tool==='tijera' ? (h.p3 && munLista(c) ? .12 : .07) : UI.tool==='maquina' ? .13 : .17, dz=h.front?1:-1;
     const near = h.p3 ? p=>Math.hypot(p[0]-h.p3[0],p[1]-h.p3[1],p[2]-h.p3[2])<r*1.25 : p=>Math.hypot(p[0]-h.x,p[1]-h.y)<r && !(p[2]*dz<0 && occluded2D(p));
     const hs=hairHits(c, near); let secs=Object.keys(hs).map(Number);
     if(UI.tool==='tijera') a.secs=secs.map(s=>[s, +(hs[s]/(kOf(isFringe(c,s))*curlShrink(c.hair[s].cu))).toFixed(3)]);
     else {
       if(UI.tool==='puntas') secs=secs.filter(s=>hs[s]>visLen(c,s)*.55);
-      if(c.st!=='suelto' && UI.tool!=='maquina'){ const tails=tailPaths(c); let hit=false;
+      if(c.st!=='suelto' && UI.tool!=='maquina'){ const tails=h.p3?tails3(c):tailPaths(c); let hit=false;
         for(const tp of tails) for(const p of tp.pts){ if(tp.bun ? (h.p3 ? Math.hypot(p[0]-h.p3[0],p[1]-h.p3[1],p[2]-h.p3[2])<tp.r*1.3 : Math.hypot(p[0]-h.x,p[1]-h.y)<tp.r) : near(p)) hit=true; }
         if(hit) secs=[...Array(NSEC).keys()]; }
       a.secs=secs;
@@ -367,11 +368,12 @@ function events(){
   EV.n=V.n; EV.phase=V.phase;
 }
 function snapshot(c, w, h){
+  const f=VIEW.mode==='3d' && foto3D(c,w,h,'cab'); if(f) return f;
   const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
   drawScene(cv.getContext('2d'), w, h, c, {side:'front', zone:'cab', t:1, bg:true});
   return cv.toDataURL('image/jpeg', .85);
 }
-function handsShot(c, w, h){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; drawScene(cv.getContext('2d'), w, h, c, {side:'front', zone:'manos', t:1, bg:true}); return cv.toDataURL('image/jpeg', .8); }
+function handsShot(c, w, h){ const f=VIEW.mode==='3d' && foto3D(c,w,h,'manos'); if(f) return f; const cv=document.createElement('canvas'); cv.width=w; cv.height=h; drawScene(cv.getContext('2d'), w, h, c, {side:'front', zone:'manos', t:1, bg:true}); return cv.toDataURL('image/jpeg', .8); }
 let REVKEY='';
 function reviewModal(){
   const r=V.res||{}, keys=Object.keys(V.cl), duel=isDuel(V);
@@ -497,6 +499,7 @@ function showRules(){
   <li><b>💍 Accesorios:</b> flor de lapacho o de mburucuyá, peineta y collar de ñandutí, vincha tricolor, corona de 15, sombrero pirí, lentes, aros y moño.</li></ul>
   <h3>👥 Entre dos</h3><p><b>Juntos:</b> atienden al mismo cliente al mismo tiempo; cada uno ve con qué herramienta anda el otro. <b>Duelo:</b> el mismo cliente para cada uno y gana el que lo deja mejor (los que miran votan 👍). En un solo aparato, el duelo es por turnos.</p>
   <h3>⚠️ Cuidado</h3><p>Si cortás o teñís sin que te lo pidan, el cliente se enoja. No lo mandes con el pelo mojado, con espuma, con la mascarilla o los pepinos puestos, ni con el esmalte fresco.</p>
+  <h3>💖 Muñecas 3D</h3><p>Arami, Panambi, Jasy y Mateo son muñecos en 3D: se giran para peinarlos por todos lados, y también se maquillan y se les pintan las uñas. Los elegís en el menú o con 🆕 Otro cliente, y también vienen con pedidos.</p>
   <h3>🧊 2D y 3D</h3><p>Con el botón 🧊 se cambia a 3D: se gira el cliente arrastrando con el botón derecho, con dos dedos o con ✋.</p>
   </div><button class="btn wide" onclick="closeModal()">Entendido</button>`);
 }

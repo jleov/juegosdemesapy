@@ -26,6 +26,7 @@
 <script src="peerjs.min.js"></script>
 <script>if(!window.Peer) document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
 <script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
 <script src="../ice.js"></script>
 <style>
 :root{--cream:#fbf4e4;--ink:#1d1d1d;--muted:#6b6b6b;--red:#d52b1e;--blue:#0038a8;--gold:#f2c14e;--green:#2a9d3f}
@@ -246,6 +247,7 @@ body>.side{display:none}
 .arte .va{animation:arteva 2.6s ease-in-out infinite alternate}
 @keyframes arteva{to{transform:translateX(14px)}}
 @media (prefers-reduced-motion:reduce){.arte::before,.arte *{animation:none!important}}
+.muns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}.mun{border:2px solid #f3a9cf;background:#fff;border-radius:14px;padding:0 0 7px;overflow:hidden;cursor:pointer;color:#5a1438;font:inherit;line-height:1.2}.mun:hover,.mun:focus-visible{border-color:#e6398c;box-shadow:0 4px 12px rgba(230,57,140,.35)}.mun img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#fbd9e8;margin-bottom:5px}.mun b{display:block;font-size:14px}.mun small{display:block;font-size:11px;padding:0 5px;color:#8a4a6a}.nuevo{background:#e6398c;color:#fff;font-size:11px;padding:2px 7px;border-radius:9px;vertical-align:middle}@media(max-width:480px){.muns{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -270,6 +272,11 @@ body>.side{display:none}
     <input type="text" id="myName" maxlength="16" placeholder="Ej.: Lili" autocomplete="nickname">
     <label>Tu ficha</label>
     <div class="tokens" id="tokens"></div>
+  </div>
+  <div class="box">
+    <h3>💖 Muñecas 3D <span class="nuevo">NUEVO</span></h3>
+    <p class="muted" style="margin:0 0 8px">Elegí una y peinala, maquillala y pintale las uñas. ¡Se gira para verla de todos lados!</p>
+    <div id="menuMun"></div>
   </div>
   <div class="box">
     <h3>💇 Atender en este aparato</h3>
@@ -393,12 +400,13 @@ body>.side{display:none}
 <div id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="toast"></div>
 
-<script src="modelo.js?v=1"></script>
-<script src="reglas.js?v=1"></script>
+<script src="modelo.js?v=2"></script>
+<script src="reglas.js?v=2"></script>
 <script src="juego.js?v=1"></script>
 <script src="dibujo.js?v=1"></script>
-<script src="vista.js?v=1"></script>
-<script src="vista3d.js?v=1"></script>
+<script src="vista.js?v=2"></script>
+<script src="vista3d.js?v=2"></script>
+<script src="munecas.js?v=1"></script>
 <script src="../dueno-link.js?v=2"></script>
 <script src="../inicio.js?v=2"></script>
 <script>window.INICIO={enJuego:()=>!!NET.mode, preguntar:()=>leaveClick(), salida:'leaveToMenu', sonidos:['#btnSnd','.btnMusic'], ocultar:['[onclick="leaveClick()"]'], barra:'.topbar'};</script>

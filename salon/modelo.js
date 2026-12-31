@@ -328,6 +328,16 @@ const PEDIDOS=[
   {who:'Celeste', e:'🎤', sex:'f', hc:'rubio', L:.7, story:'Canta guaranias en el Festival del Takuare\'ẽ en Guarambaré.',
     tasks:[T('color',{col:'#a8141f'}),T('rizo',{cu:1}),T('acc',{id:'collar'}),T('labios',{col:'#c8102e'}),T('rimel')]},
 ];
+PEDIDOS.push(
+  {who:'Arami', e:'🌸', doll:'arami', sex:'f', hc:'castOsc', L:.75, story:'Es modelo y hoy desfila en la pasarela del Paseo La Galería.',
+    tasks:[T('lavar'),T('secar'),T('peinado',{st:'cola'}),T('sombra',{col:'#d4a73a'}),T('labios',{col:'#c8102e'}),T('unas',{col:'#d0142c'})]},
+  {who:'Panambi', e:'🦋', doll:'panambi', sex:'f', hc:'rubio', L:.85, story:'Tiene una sesión de fotos entre las flores de lapacho del Parque Ñu Guasu.',
+    tasks:[T('puntas',{col:'#ef7aa9'}),T('rizo',{cu:1}),T('acc',{id:'lapacho'}),T('sombra',{col:'#e58fb0'}),T('labios',{col:'#e5578c'}),T('unas',{col:'#f2649a',des:'flor',n:4})]},
+  {who:'Jasy', e:'🌙', doll:'jasy', sex:'f', hc:'negro', L:.6, cu:2, story:'Canta esta noche en la playa de San Bernardino y quiere brillar como la luna.',
+    tasks:[T('mechas',{col:'#c48a3e'}),T('delineado'),T('rimel'),T('labios',{col:'#6d0f2a'}),T('acc',{id:'aros'}),T('unas',{col:'#d6ac3c',des:'brillos',n:10})]},
+  {who:'Mateo', e:'😎', doll:'mateo', sex:'m', hc:'castano', L:.32, story:'Va a pedirle casamiento a su novia en la Costanera: quiere quedar impecable.',
+    tasks:[T('lavar'),T('secar'),T('corte',{tipo:'clasico'}),T('afeitar'),T('cejas')]},
+);
 const CHARLA=[
   '¿Viste que va a llover? Dicen que entra el viento sur 🌧️','Mi nuera me dijo que acá atienden bien 😊','Hace un calor de 40 grados afuera 🥵',
   'Mba\'éichapa? ¡Todo bien por acá!','Pasame un tereré, che amiga 🧉','¿Vas a ir a la Expo este año?','Mi novio es de Cerro, pero yo soy de Olimpia 😂',
@@ -350,6 +360,8 @@ const SAY={
 
 function rint(n){ return Math.floor(Math.random()*n); }
 const pickR = a => a[rint(a.length)];
+// piel y ojos de las muñecas 3D (los modelos y las medidas están en munecas.js)
+const DOLLC={arami:['#e0a66c','#8a4a1c'], panambi:['#f0bd97','#1f7fd0'], jasy:['#a5673a','#8a8f1e'], mateo:['#bd8152','#4a2614']};
 function newClient(tpl){
   tpl=tpl||{};
   const sex=tpl.sex||(Math.random()<.72?'f':'m'), age=tpl.age||'adulta';
@@ -360,14 +372,16 @@ function newClient(tpl){
   const hair=[];
   for(let s=0;s<NSEC;s++){
     let L=L0*(1+(Math.random()-.5)*.1);
-    if(sex==='m' && isFrontSec(s)) L=Math.min(L,.2);
+    if(tpl.lf) L = Math.abs(sec2yaw(s))<=45 ? tpl.lf : L0;   // corte de varón con raya: adelante más largo
+    else if(sex==='m' && isFrontSec(s)) L=Math.min(L,.2);
     hair.push({L:+L.toFixed(3), col:hc, mech:null, mA:0, tip:null, tA:0, cu:cu0, dirt, foam:0, wet:0, frizz:.45+Math.random()*.2, shine:.15});
   }
   const old=Math.random()<.6, oc=pickR(PAL.esmalte)[1];
   const nails=[]; for(let n=0;n<10;n++) nails.push({L:.45+Math.random()*.25, col:old?oc:null, a:old?.9:0, chip:old?.55+Math.random()*.3:0, des:null, wet:0});
   const spots=[]; SPOTS.forEach((p,i)=>{ if(Math.random()<.5) spots.push(i); });
-  const c={sex, age, name:tpl.who||pickR(sex==='f'?NAMES_F:NAMES_M), e:tpl.e||(sex==='f'?'👩':'👨'),
-    skin:tpl.skin||pickR(SKINS), eye:pickR(EYES), hair, st:'suelto',
+  const did=tpl.doll!==undefined ? tpl.doll : age==='mayor' ? null : sex==='m' ? 'mateo' : pickR(['arami','panambi','jasy']);
+  const c={sex, age, doll:did, name:tpl.who||pickR(sex==='f'?NAMES_F:NAMES_M), e:tpl.e||(sex==='f'?'👩':'👨'),
+    skin:tpl.skin||(DOLLC[did]||[])[0]||pickR(SKINS), eye:(DOLLC[did]||[])[1]||pickR(EYES), hair, st:'suelto',
     brow:[.82,.82], bmess:[.6,.6], bdef:[0,0],
     mk:{lip:null, lipA:0, sh:null, shA:[0,0], bl:'#f08aa0', blA:[0,0], ln:[0,0], rm:[0,0]},
     face:{mask:{fr:0,mi:0,md:0,na:0,me:0}, maskMax:0, spots, spots0:spots.length, glow:0, pep:false, red:0},
@@ -565,3 +579,6 @@ function evalClient(c, req, libre){
   return {tasks, extra, score:+score.toFixed(3), stars, pay, tip, say};
 }
 const gs = n => 'Gs. '+String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+// cliente con una de las muñecas 3D
+const DOLLT={arami:{who:'Arami',e:'🌸',sex:'f',hc:'castOsc',L:.75}, panambi:{who:'Panambi',e:'🦋',sex:'f',hc:'rubio',L:.88}, jasy:{who:'Jasy',e:'🌙',sex:'f',hc:'negro',L:.62,cu:2}, mateo:{who:'Mateo',e:'😎',sex:'m',hc:'castano',L:.13,lf:.27}};
+const dollTpl = id => Object.assign({doll:id, age:'adulta'}, DOLLT[id]);

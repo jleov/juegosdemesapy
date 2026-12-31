@@ -149,7 +149,7 @@ function act(pid, a){
     }
     case 'newClient': {   // en el modo libre: otro cliente cuando quieran
       if(!isLibre(S) || (S.phase!=='play' && S.phase!=='review')) return;
-      S.n++; S.cl={all:newClient({sex:a.sex==='m'?'m':a.sex==='f'?'f':undefined, age:a.age==='mayor'?'mayor':a.age==='joven'?'joven':undefined})};
+      S.n++; S.cl={all:newClient(a.doll && DOLLC[a.doll] ? dollTpl(a.doll) : {sex:a.sex==='m'?'m':a.sex==='f'?'f':undefined, age:a.age==='mayor'?'mayor':a.age==='joven'?'joven':undefined})};
       S.phase='play'; S.res=null; S.say={}; speak('all','¡Hola! Hacé lo que quieras conmigo 😄', true); commit(); return;
     }
     case 'next': {
