@@ -53,28 +53,39 @@ function elegirPelucas(c){
   if([0,1,15].some(s=>isFringe(c,s)&&H[s].L>.04)){ const W=pedirPeluca('flequillo'); if(W) out.push({W, modo:'flequillo'}); }
   return out;
 }
+// cuánto se nota lo mojado: también un pelo a medio secar tiene que verse húmedo
+const hum = w => w<=.02 ? 0 : Math.min(1,Math.pow(w,.6));
+// lo que las herramientas le hacen al pelo mientras lo tocan (yo y un compañero):
+// uAg: punto y fuerza; uAd: hacia afuera (o para dónde sopla); uAt: 1 agarra, 2 sopla, 3 enrosca
+const AGARRE={uAg:{value:[new THREE.Vector4(),new THREE.Vector4()]}, uAd:{value:[new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,1)]}, uAt:{value:[0,0]}, uAs:{value:[.3,.3]}, uTi:{value:0}};
+const GLSL_AG=`
+  vLk=0.; vCo=0.; for(int i=0;i<2;i++){ float f=uAg[i].w; if(f<.01) continue; vec3 G=uAg[i].xyz, o=uAd[i], d=transformed-G, tn=normalize(cross(vec3(0.,1.,0.),o)); float la=dot(d,tn), fr=dot(d,o), h=d.y;
+    if(uAt[i]==2.){ float m=f*(1.-smoothstep(.25,1.05,length(d)))*smoothstep(.75,-.1,transformed.y); float q=sin(uTi*17.+position.x*9.+position.y*5.)*.5+sin(uTi*27.+position.z*13.-position.y*8.)*.35; transformed+=o*m*(.16+.09*q)+vec3(0.,1.,0.)*m*(.05+.05*q)+tn*m*.05*sin(uTi*21.+position.y*11.); }
+    else { float an=uAt[i]==3.?.62:1., m=f*(1.-smoothstep(.1*an,.2*an,abs(la)))*smoothstep(-.5,-.28,fr); if(m<.001) continue; float s=uAs[i]; vLk=max(vLk,m*step(.2,s));
+      if(uAt[i]==3. && h<.0){ vCo=max(vCo,m*smoothstep(0.,-.05,h)); }
+      else { float a=h>0. ? 1.-smoothstep(0.,.8,h) : 1.-.5*smoothstep(0.,1.6,-h), pl=exp(-h*h*40.); transformed+=o*(m*a*s-fr*m*max(pl,.55*a)*.92)-tn*la*m*pl*.25; } } }`;
 function matPeluca(W){
   if(W.mat) return W.mat;
   const m=W.mat=new THREE.MeshStandardMaterial({map:W.map, bumpMap:W.map, bumpScale:.012, roughness:.45, metalness:.05, side:THREE.DoubleSide, vertexColors:true}); m.userData.fijo=true;
-  m.onBeforeCompile=s=>{
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMe; attribute vec2 aAg; varying vec4 vMe; varying vec2 vAg; varying vec3 vPp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMe=aMe; vPp=position; vAg=aAg;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMe; varying vec3 vPp; varying vec2 vAg; float gPelo;')
-      .replace('#include <color_fragment>',`{ float g=diffuseColor.r/.7, a=atan(vPp.x,vPp.z); vec3 b=vColor;
+  m.onBeforeCompile=s=>{ Object.assign(s.uniforms,AGARRE);
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aMe; attribute vec2 aAg; uniform vec4 uAg[2]; uniform vec3 uAd[2]; uniform float uAt[2]; uniform float uAs[2]; uniform float uTi; varying float vLk; varying float vCo; varying vec4 vMe; varying vec2 vAg; varying vec3 vPp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMe=aMe; vPp=position; vAg=aAg;'+GLSL_AG);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMe; varying vec3 vPp; varying vec2 vAg; varying float vLk; varying float vCo; float gPelo;')
+      .replace('#include <color_fragment>',`{ if(vCo>.3) discard;   /* esta parte del mechón está enroscada en la buclera */ float g=diffuseColor.r/.7, a=atan(vPp.x,vPp.z); vec3 b=vColor;
         float st=smoothstep(.15,.6,sin(a*23.+sin(a*7.)*1.6+vPp.y*.6)*.6+sin(a*61.+vPp.y)*.4); b=mix(b,vMe.rgb,vMe.a*st);
         diffuseColor.rgb=b*mix(.5,1.,clamp(g,0.,1.))*(1.+max(0.,g-1.)*1.1)+vec3(.03,.028,.027)*smoothstep(.95,1.4,g); if(!gl_FrontFacing) diffuseColor.rgb*=.5;
-        gPelo=g; float w=vAg.y; diffuseColor.rgb*=mix(1.,mix(.35,1.,clamp(g*g,0.,1.)),w*.7);
+        gPelo=g; float w=vAg.y; diffuseColor.rgb*=1.+.45*smoothstep(.55,.95,vLk)-.55*smoothstep(.02,.2,vLk)*(1.-smoothstep(.35,.7,vLk));   /* el mechón agarrado se despega del resto */ diffuseColor.rgb*=mix(1.,mix(.35,1.,clamp(g*g,0.,1.)),w*.7);
         float an=atan(vPp.x,vPp.z), al=smoothstep(-1.6,.5,vPp.y), es=vAg.x*(.45+.4*al+.5*sin(an*34.+sin(vPp.y*5.+an*9.)*1.5)*sin(vPp.y*7.+an*13.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.87,.92)*mix(.75,1.,clamp(g,0.,1.)),smoothstep(.2,.75,es)*.92); }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.24,vAg.y*(1.-vAg.x));')
       // brillo de pelo mojado: rayas de luz a lo largo de los mechones
       .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`{ vec3 N=normalize(normal), V2=normalize(vViewPosition), up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), T=normalize(up-N*dot(up,N)+N*(gPelo-1.)*.35);
         vec3 H1=normalize(normalize(vec3(.35,.75,.6))+V2), H2=normalize(normalize(vec3(-.6,.3,.7))+V2); float a1=dot(T,H1), a2=dot(T,H2), hebra=smoothstep(.75,1.25,gPelo);
-        float br=pow(max(0.,1.-a1*a1),60.)*.9+pow(max(0.,1.-a2*a2),90.)*.5; outgoingLight+=vec3(.95,.98,1.)*br*(.15+hebra)*vAg.y*(1.-vAg.x)*.6*(gl_FrontFacing?1.:0.); }
+        float br=pow(max(0.,1.-a1*a1),60.)*.9+pow(max(0.,1.-a2*a2),90.)*.5; outgoingLight+=vec3(.95,.98,1.)*br*(.15+hebra)*vAg.y*(1.-vAg.x)*.7*(gl_FrontFacing?1.:0.); }
       gl_FragColor = vec4( outgoingLight, diffuseColor.a );`); };
   return m;
 }
 function mallaPeluca(M, c, e){
-  const W=e.W, F=ajustarPeluca(M,W), n=F.Y.length, H=c.hair, P=new Float32Array(F.A), C=new Float32Array(n*3), ME=new Float32Array(n*4), AG=new Float32Array(n*2), id=W.id, puntas=[], hayE=H.some(h=>h.foam>.05), celdas=new Map();
-  const col=H.map(h=>col01(hairCol(h)).map(v=>v*1.06*(1-.3*h.wet))), tip=H.map(h=>h.tip&&h.tA>.05?col01(mix(hairCol(h),h.tip,Math.min(1,h.tA))).map(v=>v*1.06*(1-.45*h.wet)):null), me=H.map(h=>h.mech&&h.mA>.05?[...col01(h.mech),Math.min(1,h.mA)]:[0,0,0,0]);
+  const W=e.W, F=ajustarPeluca(M,W), n=F.Y.length, H=c.hair, P=new Float32Array(F.A), C=new Float32Array(n*3), ME=new Float32Array(n*4), AG=new Float32Array(n*2), id=W.id, puntas=[], perlas=[], hayE=H.some(h=>h.foam>.05), celdas=new Map();
+  const col=H.map(h=>col01(hairCol(h)).map(v=>v*1.06*(1-.36*hum(h.wet)))), tip=H.map(h=>h.tip&&h.tA>.05?col01(mix(hairCol(h),h.tip,Math.min(1,h.tA))).map(v=>v*1.06*(1-.5*hum(h.wet))):null), me=H.map(h=>h.mech&&h.mA>.05?[...col01(h.mech),Math.min(1,h.mA)]:[0,0,0,0]);
   const rec=e.modo==='recogido', largo=e.modo==='largo', corto=e.modo==='corto', fle=e.modo==='flequillo', y0=rec?CUELGA[c.st]:.12;
   // dónde termina cada mechón (los de adelante caen al costado: cuentan con los de al lado)
   const yE=H.map((h,s)=>alturaFin(c,s,Math.max(.05,h.L*LMAX*curlShrink(h.cu)))); if(largo) for(const [a,b] of [[3,2],[4,1],[13,14],[12,15]]) if(!isFringe(c,b) && Math.abs(yE[a]-yE[b])<.6) yE[a]=Math.min(yE[a],yE[a]*.6+yE[b]*.4);
@@ -87,7 +98,7 @@ function mallaPeluca(M, c, e){
     else if(rec && y0!=null && y<y0){ const q=Math.max(suave01(1.14,1.36,F.R[i]),suave01(-.55,-.8,y)); t=(y0-y)/(y0-F.abajo); y+=q*((y0-(y0-yT)*t)-y); t*=q; }
     else if(corto){ const g=clamp((L('L')-.045)/.115,0,1.75), r0=F.RS[i]*1.012, r=F.R[i]*F.RS[i], k=(r0+Math.max(0,r-r0)*g)/r; x*=k; y*=k; z*=k; t=clamp((F.R[i]-1.05)*4,0,1); }
     else if(fle && y<.72){ const u=(.72-y)/.55; t=u; y=.72-u*.55*clamp(Lf/.2,.35,1); }
-    const wet=L('wet'), fz=L('frizz')*(1-wet*.8); // mojado: pierde volumen, se pega a la cabeza y se junta en mechones con punta
+    const wet=hum(L('wet')), fz=L('frizz')*(1-wet*.8); // mojado: pierde volumen, se pega a la cabeza y se junta en mechones con punta
     if(!rec && wet>.02){ const rs=F.RS[i]*1.03, r=Math.hypot(x,y,z), pe=wet*(1-L('foam')*.7);
       if(y>-.35 && r>rs){ const k=(rs+(r-rs)*(1-.5*pe))/r; x*=k; y*=k; z*=k; } else if(y<=-.35){ const k=1-.16*pe*suave01(-.2,-.7,y)-.04*pe; x*=k; z*=k; }
       const ya=Math.atan2(x,z)/D2R, an=corto?15:8.5, cel=Math.floor(ya/an), ce=(cel+.5+(hsh(cel+60,3,9)-.5)*.5)*an, ju=pe*(corto?.45:.12+.68*suave01(.1,1,t))*(F.EL[i]>60?.2:1), gi=(ce-ya)*ju*D2R, co=Math.cos(gi), si=Math.sin(gi), xx=x*co+z*si; z=z*co-x*si; x=xx;
@@ -100,6 +111,7 @@ function mallaPeluca(M, c, e){
     for(let k=0;k<3;k++){ let v=ca[k]+(cb[k]-ca[k])*w; if(u>0){ const q=(ta||ca)[k]*(1-w)+(tb||cb)[k]*w; v+=(q-v)*u; } C[i*3+k]=v; }
     const s=w<.5?a:b; ME.set(me[s],i*4);
     const fo=L('foam'); AG[i*2]=fo; AG[i*2+1]=wet; if(wet>.35 && fo<.4 && id[i]===i && !tapa[i] && (t>.8||(corto&&y<.2)) && hsh(i,4,8)<.05) puntas.push([x,y,z,wet]);
+    if(wet>.5 && fo<.3 && id[i]===i && !tapa[i] && F.R[i]>1.04 && hsh(i,9,4)<170/n) perlas.push([x,y,z,(wet-.4)*(.6+.8*hsh(i,2,9))]);
     if(e.cl){ const v=F.EL[i]>52?e.mas:e.cl[Math.round(f)%16]; tapa[i]=v===e.k?0:1; }
     if(fle) tapa[i]=(Math.abs(F.Y[i])>50||y<-.35||z<.1)?1:0;
   }
@@ -110,14 +122,14 @@ function mallaPeluca(M, c, e){
   // montoncitos de espuma: uno por celda, así tapan parejo sin amontonarse
   if(hayE) for(let q=0;q<n && foam.length<1700;q++){ const i=(q*7919)%n; if(id[i]!==i || tapa[i] || F.R[i]<1.02) continue; const fo=AG[i*2], x=P[i*3], y=P[i*3+1], z=P[i*3+2]; if(fo<.06) continue;
     const alto=suave01(-1.7,.2,y), k=Math.floor(x/.075)+'|'+Math.floor(y/.075)+'|'+Math.floor(z/.075); const ve=(celdas.get(k)||0)+1; celdas.set(k,ve); if(ve!==(alto<.55?5:2)) continue;   /* en pelitos sueltos no se junta espuma */ const man=.5+.5*Math.sin(x*5.3+z*4.1+1)*Math.sin(y*4.6+x*2.2); if(hsh(i,7,7)>fo*(alto*1.05*(fo+(1-fo)*1.7*man*man)+(1-alto)*.75*man)+.02) continue; const chico=hsh(i,8,1), ra=(.022+fo*.075)*(.5+.95*chico*chico)*(.62+.55*alto); if(ra>.026) foam.push([x,y,z,ra,i]); }
-  const m=new THREE.Mesh(g,mt); m.userData.k='pelo'; m.userData.peluca=true; return {m, foam, puntas};
+  const m=new THREE.Mesh(g,mt); m.userData.k='pelo'; m.userData.peluca=true; return {m, foam, puntas, perlas};
 }
 // arma el cabello; false: que lo dibuje el de siempre mientras baja
 function ponerPeluca(M, c){
   let L=null; try{ L=elegirPelucas(c); }catch(e){ console.error(e); } if(!L) return false;
-  const foam=[], puntas=[]; for(const e of L){ const r=mallaPeluca(M,c,e); G3.dyn.add(r.m); foam.push(...r.foam); puntas.push(...r.puntas); }
+  const foam=[], puntas=[], perlas=[]; for(const e of L){ const r=mallaPeluca(M,c,e); G3.dyn.add(r.m); foam.push(...r.foam); puntas.push(...r.puntas); perlas.push(...r.perlas); }
   casquete(M,c,L.length>0 && avg(c.hair.map(h=>h.L))>.09);
-  if(foam.length) espumaPelo(foam); gotasPelo(puntas);
+  if(foam.length) espumaPelo(foam); gotasPelo(puntas); perlasPelo(perlas);
   return true;
 }
 // espuma cremosa: montoncitos irregulares con burbujitas, y alguna burbuja transparente
@@ -136,6 +148,7 @@ function espumaPelo(l){
   const B=l.filter(p=>hsh(p[4],6,2)<.07); if(B.length) pone(PEL.mB,B,p=>{ const r=.02+.04*hsh(p[4],9,2), d=Math.hypot(p[0],p[1]*.4,p[2])||1, s=(p[3]*1.2+r*.5)/d; o.position.set(p[0]*(1+s),p[1]+p[3]*.5,p[2]*(1+s)); o.rotation.set(0,0,0); o.scale.setScalar(r); });
 }
 // gotas que se juntan en las puntas y caen
+function perlasPelo(L){ if(!L.length || !PEL.gG) return; const im=new THREE.InstancedMesh(PEL.gG,PEL.mG,L.length), m=new THREE.Matrix4(); im.userData.fijo=true; im.frustumCulled=false; L.forEach((p,i)=>{ const r=.021*p[3], d=Math.hypot(p[0],p[1]*.4,p[2])||1, s=1+.012/d; m.makeScale(r,r*1.3,r); m.setPosition(p[0]*s,p[1],p[2]*s); im.setMatrixAt(i,m); }); G3.dyn.add(im); }
 function gotasPelo(L){
   PEL.gotas=null; if(!L.length) return; const k=Math.max(1,L.length/46), S=[]; for(let i=0;i<L.length;i+=k) S.push(L[Math.floor(i)]);
   if(!PEL.gG){ PEL.gG=new THREE.SphereGeometry(1,10,8); const P=PEL.gG.attributes.position; for(let i=0;i<P.count;i++){ const y=P.getY(i); if(y>0){ const q=1-y*.75; P.setXYZ(i,P.getX(i)*q,y*1.9,P.getZ(i)*q); } } PEL.gG.computeVertexNormals(); PEL.mG=new THREE.MeshStandardMaterial({color:'#bfe3ff', roughness:.03, metalness:.15, emissive:'#5f93b8', emissiveIntensity:.35, transparent:true, opacity:.8}); PEL.mG.userData.fijo=true; }

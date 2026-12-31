@@ -10,7 +10,7 @@ function hairBase(c){
   let r=0,g=0,b=0,n=0; for(const h of c.hair){ if(h.L<.03) continue; const [x,y,z]=hexRgb(hairCol(h)); r+=x; g+=y; b+=z; n++; }
   return n ? rgbHex(r/n,g/n,b/n) : c.hair[0].col;
 }
-function hairCol(h){ let c=h.col; if(h.dirt>.05) c=mix(c,'#7d6a4a',h.dirt*.3); if(h.wet>.05) c=shade(c,-.42*h.wet); return c; }
+function hairCol(h){ let c=h.col; if(h.dirt>.05) c=mix(c,'#7d6a4a',h.dirt*.3); if(h.wet>.05) c=shade(c,-.44*Math.pow(h.wet,.6)); return c; }
 const browCol = c => c.age==='mayor' ? '#8d8a85' : shade(c.orig.col,-.35);
 
 /* ---------- pelo ---------- */

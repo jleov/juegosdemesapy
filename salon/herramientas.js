@@ -29,16 +29,26 @@ function pedirHerr(f){
 // objeto con la punta en 0, el mango hacia +Y y la cara hacia +Z
 function armarHerr(t){
   const h=herrDe(t), x=h&&pedirHerr(h.f); if(!x) return null;
-  const U={uC:{value:new THREE.Color('#fff')}, uP:{value:new THREE.Vector3(...h.p)}, uL:{value:0}, uR:{value:h.rojo||0}};
+  const U={uC:{value:new THREE.Color('#fff')}, uP:{value:new THREE.Vector3(...h.p)}, uL:{value:0}, uR:{value:h.rojo||0}, uCi:{value:0}};
   const m=new THREE.MeshStandardMaterial({map:x.map, roughness:.38, metalness:.08, side:THREE.DoubleSide});
   if(h.col) m.onBeforeCompile=s=>{ Object.assign(s.uniforms,U); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPh;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPh=position;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPh; uniform vec3 uC,uP; uniform float uL,uR;').replace('#include <map_fragment>',`#include <map_fragment>
       if(uL>0.){ vec3 q=diffuseColor.rgb; float mx=max(q.r,max(q.g,q.b)), k=1.-smoothstep(uL*.9,uL,distance(vPh,uP)); if(uR>.5) k*=smoothstep(.12,.3,q.r-max(q.g,q.b)); diffuseColor.rgb=mix(q,uC*(.45+.65*mx),k); }`); };
+  // la planchita se cierra sobre el mechón: la chapa de arriba gira en la bisagra
+  if(h.f==='planchita') m.onBeforeCompile=s=>{ s.uniforms.uCi=U.uCi; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uCi;').replace('#include <begin_vertex>','#include <begin_vertex>\nif(position.y>.075+(position.z+.3)*.13 && position.z>-.32){ float a=uCi*.17, dy=position.y-.09, dz=position.z+.3; transformed.y=.09+dy*cos(a)-dz*sin(a); transformed.z=-.3+dy*sin(a)+dz*cos(a); }'); };
   const o=new THREE.Mesh(x.g,m); o.userData.fijo=true; o.position.set(-h.p[0],-h.p[1],-h.p[2]);
   const Y=new THREE.Vector3(...h.d).normalize(), Z=new THREE.Vector3(...h.c), X=new THREE.Vector3().crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y);
   const gira=new THREE.Group(); gira.add(o); gira.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)).invert(); const g=new THREE.Group(); g.add(gira); g.scale.setScalar(h.s*1.12);
   const r=new THREE.Group(); r.add(g); r.userData={h,U,g}; return r;
 }
+// qué le hace al pelo: 1 agarra el mechón, 2 lo sopla, 3 lo enrosca; sale: cuánto lo separa de la cabeza; pone: dónde va el mechón en la herramienta
+const AGARRA={planchita:{tipo:1, sale:.5, pone:[.065,.14,0]}, buclera:{tipo:3, sale:.42, pone:[0,.24,0]}, ondas:{tipo:3, sale:.42, pone:[0,.24,0]}, peine:{tipo:1, sale:.1, f:.8}, tijera:{tipo:1, sale:.17, f:.9}, secador:{tipo:2}};
+// si se toca al lado del pelo (la cara, el hombro), la herramienta va al mechón más cercano
+function alMechon(t, p){ const c=curClient(); if(!p || !c || !AGARRA[t] || !AGARRA[t].pone || c.st!=='suelto') return p; let m=.75, q=null; for(const st of strands3(c)){ const N=st.pts.length; for(let i=1;i<N;i++){ const a=st.pts[i], d=Math.hypot(a[0]-p.x,(a[1]-p.y)*2,a[2]-p.z); if(d<m){ m=d; q=a; } } } return q && m>.14 ? new THREE.Vector3(q[0],q[1],q[2]) : p; }
+// el mechón enroscado en el tubo de la buclera
+function rulo(u, c, p, k){
+  let r=u.rulo; if(!r){ const G=[]; for(let j=0;j<3;j++) G.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:60},(_,i)=>{ const v=i/59, a=v*Math.PI*2*4.2+j*.5, R=.066+.012*(j%2)+.004*Math.sin(a*3); return new THREE.Vector3(Math.cos(a)*R,.1+v*.26+j*.016,Math.sin(a)*R); })),110,.019,6)); const W=PEL.m.lacio; r=u.rulo=new THREE.Group(); const m=new THREE.MeshStandardMaterial({roughness:.42, map:W?W.map:null, bumpMap:W?W.map:null, bumpScale:.01}); if(m.map){ G.forEach(g=>{ const U=g.attributes.uv; for(let i=0;i<U.count;i++) U.setXY(i,.3+U.getY(i)*.12,.25+U.getX(i)*.5); }); } G.forEach(g=>r.add(new THREE.Mesh(g,m))); u.g.add(r); }
+  const s=((Math.round(Math.atan2(p.x,p.z)/D2R/22.5)%16)+16)%16, q=col01(hairCol(c.hair[s])); r.children[0].material.color.setRGB(Math.min(1,q[0]*2),Math.min(1,q[1]*2),Math.min(1,q[2]*2)); r.visible=k>.15; r.children.forEach(m=>m.geometry.setDrawRange(0,Math.floor(m.geometry.index.count*clamp((k-.15)/.7,0,1)/3)*3)); }
 const colHerr = (t,col) => t==='espuma' ? '#ffffff' : col || null;
 // pone una herramienta en el punto p, mirando a la cámara
 function mostrarHerr(quien, t, col, p, t0, usando){
@@ -56,22 +66,31 @@ function mostrarHerr(quien, t, col, p, t0, usando){
   const Y=R.clone().multiplyScalar(dr*H.sg).addScaledVector(A,da).addScaledVector(F,.42).normalize(), X=new THREE.Vector3().crossVectors(Y,F).normalize(), Z=new THREE.Vector3().crossVectors(X,Y);
   o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)); u.g.rotation.y=mv==='enrosca'?giro:0; u.g.rotation.z=mv==='corta'?giro:0; const e=h.s*1.12; u.g.scale.set(e*(mv==='corta'?escX:escX),e,e);
   o.position.copy(H.p).addScaledVector(R,corre).addScaledVector(A,sube).addScaledVector(F,.05+(h.lejos||0)*.5); if(h.lejos) o.position.addScaledVector(Y,h.lejos*.6);
+  const ag=AGARRA[t]; if(ag && zone()==='cab'){ const n=quien==='yo'?0:1, bor=ag.pone?suave01(.25,.6,Math.abs(H.p.clone().project(CAMERA).x)):0, sale=(ag.sale||0)*(1-.55*bor), rad=new THREE.Vector3(H.p.x,0,H.p.z).normalize(), O=ag.tipo===2 ? new THREE.Vector3(-Y.x,0,-Y.z).normalize() : rad.addScaledVector(new THREE.Vector3(F.x,0,F.z),.45).addScaledVector(new THREE.Vector3(R.x,0,R.z),ag.pone?lado*.75*(1-bor):0).normalize();
+    const G=AGARRE.uAg.value[n], pg=H.pg||(H.pg=H.p.clone()); pg.lerp(H.p,H.v<.1?1:.4); H.O=H.O?H.O.lerp(O,.3).normalize():O; const y=clamp(pg.y,-2.2,.75); G.set(pg.x,y,pg.z,k*(ag.f||1)); AGARRE.uAd.value[n].copy(H.O); AGARRE.uAt.value[n]=ag.tipo; AGARRE.uAs.value[n]=sale; HE3.agN[n]=1;
+    if(ag.pone){ // la herramienta queda atravesada, con el mechón adentro
+      const T=new THREE.Vector3(0,1,0).cross(H.O).normalize(), sg=T.dot(R)*lado+T.dot(F)*.9; H.ls=H.ls||(sg<0?-1:1); if(Math.abs(sg)>.25) H.ls=sg<0?-1:1; const Yg=T.multiplyScalar(H.ls).addScaledVector(new THREE.Vector3(0,-1,0),.18+.75*bor).normalize(), Xg=H.O.clone().negate(), Zg=new THREE.Vector3().crossVectors(Xg,Yg).normalize(); Xg.crossVectors(Yg,Zg);
+      const qg=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xg,Yg,Zg)), kk=suave01(.05,.7,k), of=new THREE.Vector3(...ag.pone).multiplyScalar(e).applyQuaternion(qg), pf=new THREE.Vector3(pg.x,y,pg.z).addScaledVector(H.O,sale).sub(of); o.quaternion.slerp(qg,kk); o.position.lerp(pf,kk); u.U.uCi.value=kk; if(ag.tipo===3){ u.g.rotation.y=Math.sin(t0*2.2)*.9; const cc=curClient(); if(cc) rulo(u,cc,pg,cae(cc.st)?kk:0); } } }
+  if(u.rulo && k<.05) u.rulo.visible=false;
   o.visible=true; H.vis=t0; return true;
 }
 // se llama en cada cuadro, después de acomodar la cámara
 function dibujarHerr(t0){
+  AGARRE.uTi.value=t0; HE3.agN=[0,0]; ponerHerr(t0); for(const n of [0,1]) if(!HE3.agN[n]) AGARRE.uAg.value[n].w*=.8;   // lo que se suelta vuelve de a poco
+}
+function ponerHerr(t0){
   for(const k in HE3.puestas) HE3.puestas[k].o.visible=false; HE3.yo=false; HE3.otros={};
   if(!V || V.phase!=='play') return; const z=zone(), key=viewKey();
   const punto=(px,py)=>{ const st=$('#stage'), r=RAY(); r.setFromCamera(new THREE.Vector2(px/st.clientWidth*2-1,-(py/st.clientHeight)*2+1),CAMERA); const l=[]; (z==='manos'?G3.hands:G3.head).traverseVisible(o=>{ if(o.isMesh && (z==='manos'||o.userData.k)) l.push(o); }); const h=r.intersectObjects(l,false)[0]; if(h) return h.point; const c=new THREE.Vector3(0,z==='manos'?.1:-.2,0), n=new THREE.Vector3(0,0,1).applyQuaternion(CAMERA.quaternion); return r.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n,c),new THREE.Vector3()); };
   const T=TOOLS[UI.tool];
   if(T && herrDe(UI.tool) && UI.tool!=='mirar' && (T.cat==='unas')===(z==='manos') && iCanEdit()){
     const raton=matchMedia('(hover:hover)').matches, st=$('#stage'); let p=null; const toca=PTR.down;
-    if((raton && PTR.in) || toca){ if(PTR.x!==HE3.px||PTR.y!==HE3.py||t0-(HE3.pt||0)>.25){ HE3.px=PTR.x; HE3.py=PTR.y; HE3.pt=t0; HE3.pp=punto(PTR.x,PTR.y); } p=HE3.pp; }
+    if((raton && PTR.in) || toca){ if(PTR.x!==HE3.px||PTR.y!==HE3.py||t0-(HE3.pt||0)>.25){ HE3.px=PTR.x; HE3.py=PTR.y; HE3.pt=t0; HE3.pp=alMechon(UI.tool,punto(PTR.x,PTR.y)); } p=HE3.pp; }
     else { // sin puntero (celular): queda esperando abajo a la derecha, sin tapar
       p=new THREE.Vector3(.5,-.52,-1).unproject(CAMERA); const d=p.sub(CAMERA.position).normalize(), D=z==='manos'?4.6:5; p=CAMERA.position.clone().addScaledVector(d,D); }
     if(p) HE3.yo=mostrarHerr('yo',UI.tool,T.pal?UI.col[T.pal]:null,p,t0,toca);
   }
-  for(const pid in CUR){ const k=CUR[pid]; if(Date.now()-k.at>3000||k.key!==key||k.z!==z||!k.p||!herrDe(k.tool)) continue; const s=project3D(k.p,z); if(!s) continue; const p=punto(s[0],s[1]); if(p) HE3.otros[pid]=mostrarHerr(pid,k.tool,null,p,t0,true); }
+  for(const pid in CUR){ const k=CUR[pid]; if(Date.now()-k.at>3000||k.key!==key||k.z!==z||!k.p||!herrDe(k.tool)) continue; const s=project3D(k.p,z); if(!s) continue; const p=alMechon(k.tool,punto(s[0],s[1])); if(p) HE3.otros[pid]=mostrarHerr(pid,k.tool,null,p,t0,true); }
 }
 /* ---------- dibujitos de los botones (hechos con los mismos modelos) ---------- */
 // accesorios hechos en Tripo (si todavía no bajaron, se ve el de antes)

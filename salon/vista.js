@@ -217,7 +217,7 @@ const PTR={down:false, last:0, x:-1, y:-1, in:false, first:false, orbit:false};
 let LAST2D=null;
 function ptrHit(e){
   const st=$('#stage').getBoundingClientRect(), px=e.clientX-st.left, py=e.clientY-st.top;
-  PTR.x=px; PTR.y=py;
+  PTR.x=px; PTR.y=py; PTR.cx=e.clientX; PTR.cy=e.clientY;
   if(VIEW.mode==='3d') return pick3D(px, py, st.width, st.height);
   if(!LAST2D) return null;
   const X=LAST2D, front=UI.side!=='back' || zone()==='manos';
@@ -233,6 +233,9 @@ function ptrApply(e, first){
   const a=toolAct(h); if(!a) return;
   doTool(a); spawnFx(h, a);
 }
+// con el dedo o el mouse quieto, estas siguen trabajando
+const SIGUE={champu:1,enjuagar:1,toalla:1,secador:1,planchita:1,ondas:1,buclera:1};
+function seguirHerr(){ if(PTR.down && SIGUE[UI.tool] && !R3.orbit && V && V.phase==='play' && Date.now()-PTR.last>85) ptrApply({clientX:PTR.cx,clientY:PTR.cy}, false); }
 function wireStage(){
   const st=$('#stage');
   st.addEventListener('contextmenu', e=>e.preventDefault());
@@ -256,8 +259,10 @@ function spawnFx(h, a){
   const c=curClient(); if(!c) return;
   const sx=PTR.x, sy=PTR.y;
   if(a.tool==='tijera' || a.tool==='maquina'){ const col=hairBase(c); for(let i=0;i<5;i++) FX.push({k:'hair', x:sx+(Math.random()-.5)*20, y:sy, vx:(Math.random()-.5)*60, vy:20+Math.random()*40, r:Math.random()*6, col, t:0, life:1.4}); }
-  else if(a.tool==='secador' || a.tool==='secunas') for(let i=0;i<3;i++) FX.push({k:'air', x:sx-30, y:sy+(Math.random()-.5)*30, vx:120, vy:0, t:0, life:.5});
-  else if(a.tool==='enjuagar'){ for(let i=0;i<18;i++) FX.push({k:'agua', x:sx+(Math.random()-.5)*46, y:sy-10+Math.random()*20, vx:(Math.random()-.5)*30, vy:150+Math.random()*120, t:0, life:.55}); for(let i=0;i<4;i++) FX.push({k:'drop', x:sx+(Math.random()-.5)*40, y:sy, vx:(Math.random()-.5)*190, vy:-70-Math.random()*60, col:'#cfeaff', g:420, r:2, t:0, life:.55}); }
+  else if(a.tool==='secador' || a.tool==='secunas') for(let i=0;i<3;i++) FX.push({k:'air', x:sx+(Math.random()-.5)*30, y:sy+(Math.random()-.5)*30, vx:sx<$('#stage').clientWidth*.45?120:-120, vy:0, t:0, life:.4});
+  if(a.tool==='secador' && (a.secs||[]).some(s=>c.hair[s] && c.hair[s].wet>.1) && Math.random()<.7) FX.push({k:'vapor', x:sx+(Math.random()-.5)*70, y:sy-10, vx:(Math.random()-.5)*24, vy:-40-Math.random()*25, r:12+Math.random()*12, t:0, life:1.1});
+  if(a.tool==='enjuagar'){ for(let i=0;i<18;i++) FX.push({k:'agua', x:sx+(Math.random()-.5)*46, y:sy-10+Math.random()*20, vx:(Math.random()-.5)*30, vy:150+Math.random()*120, t:0, life:.55}); for(let i=0;i<4;i++) FX.push({k:'drop', x:sx+(Math.random()-.5)*40, y:sy, vx:(Math.random()-.5)*190, vy:-70-Math.random()*60, col:'#cfeaff', g:420, r:2, t:0, life:.55}); }
+  else if((a.tool==='planchita'||a.tool==='buclera'||a.tool==='ondas') && c.hair[(a.secs||[])[0]] && c.hair[a.secs[0]].wet<=.3){ if(Math.random()<.6) FX.push({k:'vapor', x:sx+(Math.random()-.5)*30, y:sy-6, vx:(Math.random()-.5)*14, vy:-34-Math.random()*20, r:9+Math.random()*8, t:0, life:1}); }
   else if(a.tool==='champu') for(let i=0;i<3;i++) FX.push({k:'burb', x:sx+(Math.random()-.5)*70, y:sy+(Math.random()-.5)*30, vx:(Math.random()-.5)*26, vy:-26-Math.random()*36, r:3+Math.random()*8, t:0, life:1.5+Math.random()});
   else if(a.tool==='laca') for(let i=0;i<6;i++) FX.push({k:'drop', x:sx+(Math.random()-.5)*30, y:sy+(Math.random()-.5)*30, vx:(Math.random()-.5)*40, vy:10, col:'#e8eef5', t:0, life:.6});
   else if(a.tool==='diseno' || a.tool==='acc' || a.tool==='limpieza') for(let i=0;i<8;i++) FX.push({k:'star', x:sx, y:sy, vx:(Math.random()-.5)*160, vy:(Math.random()-.5)*160, t:0, life:.6});
@@ -291,6 +296,7 @@ function drawOverlay(dt){
     if(f.k==='hair'){ ctx.strokeStyle=f.col; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x+Math.cos(f.r+f.t*6)*9,f.y+Math.sin(f.r+f.t*6)*9); ctx.stroke(); }
     else if(f.k==='air'){ ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x+18,f.y); ctx.stroke(); }
     else if(f.k==='drop'){ ctx.fillStyle=f.col; ctx.beginPath(); ctx.arc(f.x,f.y,f.r||3,0,7); ctx.fill(); }
+    else if(f.k==='vapor'){ const r=f.r*(1+f.t*1.6), q=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,r); q.addColorStop(0,'rgba(255,255,255,.5)'); q.addColorStop(1,'rgba(255,255,255,0)'); ctx.globalAlpha=Math.min(1,f.t*6)*a; ctx.fillStyle=q; ctx.beginPath(); ctx.arc(f.x,f.y,r,0,7); ctx.fill(); }
     else if(f.k==='agua'){ ctx.strokeStyle=f.vx>0?'#8fcdf8':'#e4f4ff'; ctx.globalAlpha=Math.min(1,a*1.3); ctx.lineWidth=2.4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x-f.vx*.06,f.y-f.vy*.1); ctx.stroke(); }
     else if(f.k==='burb'){ const x=f.x+Math.sin(f.t*5+f.r)*4, r=f.r; ctx.globalAlpha=Math.min(1,a*1.6); const q=ctx.createRadialGradient(x-r*.3,f.y-r*.3,r*.1,x,f.y,r); q.addColorStop(0,'rgba(255,255,255,.75)'); q.addColorStop(.6,'rgba(214,236,255,.22)'); q.addColorStop(1,'rgba(190,170,240,.6)'); ctx.fillStyle=q; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,f.y,r,0,7); ctx.fill(); ctx.stroke(); }
     else { ctx.fillStyle='#ffd84a'; ctx.font='14px sans-serif'; ctx.fillText('✦',f.x,f.y); }
@@ -330,7 +336,7 @@ function frame(ts){
   const dt=Math.min(.1,(ts-lastTs)/1000||0); lastTs=ts;
   if(!V || !$('#game').classList.contains('on') || V.phase==='lobby') return;
   if(VIEW.mode==='3d'){ if(R3.ok) draw3D(ts/1000); } else draw2D(ts/1000);
-  drawOverlay(dt);
+  seguirHerr(); drawOverlay(dt);
   if(ts-hudAt>350){ hudAt=ts; renderHud(); }
 }
 requestAnimationFrame(frame);

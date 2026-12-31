@@ -408,24 +408,26 @@ function applyTool(c, a){
   const T=TOOLS[a.tool], r={};
   const secs=(a.secs||[]).filter(x=>Array.isArray(x)?x[0]>=0&&x[0]<NSEC:x>=0&&x<NSEC);
   const S_ = f => secs.forEach(x=>{ const s=Array.isArray(x)?x[0]:x; f(c.hair[s], s, x); });
+  // agua, espuma y aire también alcanzan (a medias) a los mechones de al lado, para que no quede a manchones
+  const SV_ = f => { const m={}; secs.forEach(x=>{ const s=Array.isArray(x)?x[0]:x; m[s]=1; for(const d of [-1,1]){ const v=(s+d+NSEC)%NSEC; if(!m[v]) m[v]=.55; } }); for(const s in m) f(c.hair[s], m[s]); };
   const col = /^#[0-9a-f]{6}$/i.test(a.col||'') ? a.col : null;
   const needLoose = () => { if(c.st!=='suelto'){ r.err='Primero soltá el pelo (Peinado → 💇 Suelto).'; return true; } };
   const reg=a.reg, si = reg ? side(reg) : 0;
   switch(a.tool){
-    case 'champu': if(needLoose()) break; S_(h=>{ h.dirt=Math.max(0,h.dirt-.1); h.foam=Math.min(1,h.foam+.18); h.wet=Math.max(h.wet,.55); }); break;
-    case 'enjuagar': if(needLoose()) break; S_(h=>{ h.foam=Math.max(0,h.foam-.3); h.wet=1; h.dirt=Math.max(0,h.dirt-.02); h.frizz=Math.max(.1,h.frizz-.03); }); break;
+    case 'champu': if(needLoose()) break; SV_((h,k)=>{ h.dirt=Math.max(0,h.dirt-.09*k); h.foam=Math.min(1,h.foam+.13*k); h.wet=Math.max(h.wet,Math.min(.85,h.wet+.25*k)); }); break;
+    case 'enjuagar': if(needLoose()) break; SV_((h,k)=>{ h.foam=Math.max(0,h.foam-.16*k); h.wet=Math.min(1,h.wet+.3*k); h.dirt=Math.max(0,h.dirt-.02); h.frizz=Math.max(.1,h.frizz-.03); }); break;
     case 'acond': S_(h=>{ h.shine=Math.min(1,h.shine+.12); h.frizz=Math.max(0,h.frizz-.1); h.wet=Math.max(h.wet,.6); }); break;
-    case 'toalla': S_(h=>{ if(h.wet>.35) h.wet=Math.max(.35,h.wet-.15); }); break;
+    case 'toalla': SV_((h,k)=>{ if(h.wet>.45) h.wet=Math.max(.45,h.wet-.05*k); }); break;
     case 'tijera': if(needLoose()) break; S_((h,s,x)=>{ const L=+x[1]; if(isFinite(L) && L<h.L-.008){ h.L=Math.max(.025,L); r.cut=true; } }); break;
     case 'maquina': if(needLoose()) break; S_(h=>{ if(h.L>.04){ h.L=.035; r.cut=true; } }); break;
     case 'peine': S_(h=>{ h.frizz=Math.max(0,h.frizz-.15); }); break;
     case 'tinte': if(!col) break; S_(h=>{ h.col=mix(h.col,col,.3); h.mA*=.85; h.tA*=.8; h.shine=Math.max(0,h.shine-.02); }); break;
     case 'mechas': if(!col) break; S_(h=>{ h.mech=h.mech&&h.mA>.05?mix(h.mech,col,.4):col; h.mA=Math.min(1,h.mA+.3); }); break;
     case 'puntas': if(!col) break; S_(h=>{ h.tip=h.tip&&h.tA>.05?mix(h.tip,col,.4):col; h.tA=Math.min(1,h.tA+.3); }); break;
-    case 'secador': S_(h=>{ if(h.foam>.3){ r.err='¡Primero enjuagá la espuma! 🚿'; return; } h.wet=Math.max(0,h.wet-.18); if(h.wet<.3) h.frizz=Math.min(1,h.frizz+.015); }); break;
+    case 'secador': SV_((h,k)=>{ if(h.foam>.3){ if(k===1) r.err='¡Primero enjuagá la espuma! 🚿'; return; } h.wet=Math.max(0,h.wet-.04*k); if(h.wet<.3) h.frizz=Math.min(1,h.frizz+.015); }); break;
     case 'planchita': case 'ondas': case 'buclera': {
       const goal=a.tool==='planchita'?0:a.tool==='ondas'?1:2;
-      S_(h=>{ if(h.wet>.3){ r.err='¡El pelo está mojado! Primero el secador 💨'; return; } if(h.cu<goal) h.cu=Math.min(goal,h.cu+.35); else h.cu=Math.max(goal,h.cu-.35); h.frizz=Math.max(0,h.frizz-.08); h.shine=Math.min(1,h.shine+(goal?0:.05)); });
+      S_(h=>{ if(h.wet>.3){ r.err='¡El pelo está mojado! Primero el secador 💨'; return; } if(h.cu<goal) h.cu=Math.min(goal,h.cu+.16); else h.cu=Math.max(goal,h.cu-.16); h.frizz=Math.max(0,h.frizz-.08); h.shine=Math.min(1,h.shine+(goal?0:.05)); });
       break;
     }
     case 'laca': S_(h=>{ h.frizz=Math.max(0,h.frizz-.22); h.shine=Math.min(1,h.shine+.03); }); break;
