@@ -35,7 +35,7 @@ a{color:#ffb48a}
 <script src="index.js"></script>
 <script>
 // Los archivos grandes van en partes (el alojamiento limita su tamaño): aquí se vuelven a unir
-const PARTES = {"index.pck":["pck-ef4a355b-0.bin","pck-ef4a355b-1.bin","pck-ef4a355b-2.bin","pck-ef4a355b-3.bin","pck-ef4a355b-4.bin","pck-ef4a355b-5.bin","pck-ef4a355b-6.bin","pck-ef4a355b-7.bin","pck-ef4a355b-8.bin","pck-ef4a355b-9.bin","pck-ef4a355b-10.bin","pck-ef4a355b-11.bin","pck-ef4a355b-12.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
+const PARTES = {"index.pck":["pck-1d168087-0.bin","pck-1d168087-1.bin","pck-1d168087-2.bin","pck-1d168087-3.bin","pck-1d168087-4.bin","pck-1d168087-5.bin","pck-1d168087-6.bin","pck-1d168087-7.bin","pck-1d168087-8.bin","pck-1d168087-9.bin","pck-1d168087-10.bin","pck-1d168087-11.bin","pck-1d168087-12.bin"],"index.wasm":["wasm-ff9a6dd1-0.bin","wasm-ff9a6dd1-1.bin","wasm-ff9a6dd1-2.bin","wasm-ff9a6dd1-3.bin"]};
 const EFECTOS = "efectos-afebe7d6.bin";
 const pedir = window.fetch.bind(window);
 const bajar = async n => {
@@ -98,7 +98,7 @@ document.addEventListener('pointerlockchange', () => {
 window.addEventListener('beforeunload', e => { if (jugando) { e.preventDefault(); e.returnValue = ''; } });
 
 const texto = document.getElementById('texto'), barra = document.querySelector('#barra i');
-const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":117798728,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const ajustes = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":117948776,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // Solo en pruebas locales: ?args=--trio,--mision=0
 const args = new URLSearchParams(location.search).get('args');
 if (args && location.hostname === 'localhost') ajustes.args = ['--', ...args.split(',')];
