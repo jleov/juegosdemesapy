@@ -21,7 +21,7 @@ function pancarta(x, y, n, t) {
 function vecino(n, x, y, t, o = {}) { const k = GENTE6[n % 5]; if (o.cartel) pancarta(x + 7 * (o.face || 1), y, n + (o.ex || 0), t); drawPerson(x, y, LOOKS[k], Object.assign({ face: 1, moving: true, ph: t * 7 + n * 1.3 }, o)); }
 
 function zona6(z) {   // devuelve true si la dibujó
-  const t = G.t, cx = (z.x1 + z.x2) / 2;
+  const t = G.t, cx = (z.x1 + z.x2) / 2; if (z.t === 'mojado' && G.L.C.frio) { hielo7(z); return true; }
   if (z.t === 'marcha') {
     const w = z.x2 - z.x1, n = Math.floor(w / 31);
     for (let i = 0; i < n; i++) { const u = ((i / n - t * 40 / w) % 1 + 1) % 1, x = z.x1 + u * w; ctx.save(); ctx.globalAlpha = Math.min(1, u * 7, (1 - u) * 7); vecino(i, x, GY - 5 - (i % 2) * 4, t, { face: -1, cartel: i % 3 === 0, ex: Math.floor(i / 3), scale: .94 }); ctx.restore(); }
@@ -56,7 +56,7 @@ function ent6(e) {
     case 'mochi': sombra(e.x, GY + 1, 26); if (pone('o_guitarrita', e.x, e.y, { s: .72 })) return true; emo('🎒', e.x, e.y - 12, 22); return true;
     case 'pelota': { sombra(e.x, GY + 2, 30); estela(e.x + 4, e.y - 16, 46, -20, 9, 3, '#ff8a2a', 7, 2.4, .8); ctx.save(); ctx.translate(e.x, e.y - 15); for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 3; llama6(Math.cos(a) * 7, Math.sin(a) * 6 + 6, 9, i); } ctx.rotate(-e.ph); pone('o_piedra', 0, 13, { s: .7 }); ctx.restore(); brillo(e.x, e.y - 16, 44, '255,150,50', .8); return true; }
   }
-  return false;
+  return ent7(e);
 }
 function jefe6(k, x, y, t) {
   if (k === 'marcha') {
@@ -73,12 +73,12 @@ function jefe6(k, x, y, t) {
     const f = ANIMALES.vaca, c = f.an.correr, s = 1.55, q = x - 56, j = c[0] + Math.floor(t / c[2] * c[1]) % c[1]; sombra(q, y + 2, 150); dibAnimal('vaca', q, y, 1, 'correr', t, s); const hx = q + f.cab[j * 2] * s, hy = y - f.cab[j * 2 + 1] * s;
     for (const [d, i] of [[-11, 1], [9, 2]]) { llama6(hx + d, hy - 13, 13, i); brillo(hx + d, hy - 28, 46, '255,150,50', .75); } estela(hx - 4, hy - 34, -90, -22, 7, 2, '#ffab4a', 12, 2, .9); estela(q - 40, y - 3, -70, -20, 6, 20, '#d9b98a', 7, 1.7, .6); txt('🔥 ¡TORO CANDIL!', x - 60, y - 128, 11, '#ffe14a', 'center', true, '#5a1206'); return true;
   }
-  return false;
+  return jefe7(k, x, y, t);
 }
 
 /* ---------- adornos de cada fiesta (ctx con la cámara puesta) ---------- */
 const PASO_VELA = 330, PASO_FOGATA = 760;
-const hayVela = (k, L) => { const u = (k * PASO_VELA) / L.goal; return u < .66 || k % 3 === 0; };
+const hayVela = (k, L) => { const u = L.C0 ? .5 : (k * PASO_VELA) / L.goal; return u < .66 || k % 3 === 0; };
 function adornos6(L, cam) {
   const C = L.C, t = G.t || 0;
   if (C.candiles) for (let k = Math.floor(cam / 46); k * 46 < cam + W + 40; k++) { pone('o_candil', k * 46 + 6, GY - 1, { s: .62 }); }
@@ -102,10 +102,10 @@ function luces6(L) {   // después de oscurecer la pantalla; ctx sin cámara
 let _osc = null, _luzR = null, _luzC = null;
 function luzRedonda() { if (_luzR) return _luzR; _luzR = lienzo(128, 128); const x = _luzR.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.42, 'rgba(0,0,0,.9)'); g.addColorStop(.75, 'rgba(0,0,0,.34)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return _luzR; }
 function luzCono() { if (_luzC) return _luzC; _luzC = lienzo(256, 160); const x = _luzC.getContext('2d'); for (let i = 0; i < 9; i++) { const a = 26 + i * 6.5, g = x.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, 'rgba(0,0,0,.3)'); g.addColorStop(.4, 'rgba(0,0,0,.2)'); g.addColorStop(.66, 'rgba(0,0,0,.09)'); g.addColorStop(.86, 'rgba(0,0,0,.022)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 74); x.lineTo(256, 80 - a); x.lineTo(256, 80 + a); x.lineTo(0, 86); x.fill(); } return _luzC; }
-function relampago(L) { const u = G.p.x / L.goal, per = u > .64 ? 3.2 : 5.4, k = Math.floor(G.t / per), q = G.t % per - hash(k + 3) * .8; return q > 0 && q < .9 ? Math.pow(1 - q / .9, 1.4) : 0; }
-function negrura(L) { const u = G.p.x / L.goal; return u < .3 ? .56 + u * .5 : u < .64 ? .74 : Math.min(.93, .74 + (u - .64) * 3.4); }
+function relampago(L) { const u = avance7(L, G.p.x), per = u > .64 ? 3.2 : 5.4, k = Math.floor(G.t / per), q = G.t % per - hash(k + 3) * .8; return q > 0 && q < .9 ? Math.pow(1 - q / .9, 1.4) : 0; }
+function negrura(L) { const u = avance7(L, G.p.x); return u < .3 ? .56 + u * .5 : u < .64 ? .74 : Math.min(.93, .74 + (u - .64) * 3.4); }
 function oscuro6(L) {
-  const P = G.p, cam = G.camX, t = G.t, f = relampago(L), u = P.x / L.goal; let a = negrura(L); if (G.luzV) a *= Math.max(0, 1 - (performance.now() - G.luzV) / 500);
+  const P = G.p, cam = G.camX, t = G.t, f = relampago(L), u = avance7(L, P.x); let a = negrura(L); if (G.luzV) a *= Math.max(0, 1 - (performance.now() - G.luzV) / 500);
   if (a > .01) {
     const E = .5, w = Math.ceil(W * E), h = Math.ceil(H * E); if (!_osc || _osc.width !== w) _osc = lienzo(w, h); const x = _osc.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(4,6,20,' + a * (1 - .74 * f) + ')'; x.fillRect(0, 0, w, h);
     x.setTransform(E, 0, 0, E, 0, 0); x.globalCompositeOperation = 'destination-out'; const R = luzRedonda(), hoyo = (q, y, r, k) => { q -= cam; if (q < -r || q > W + r) return; x.globalAlpha = k; x.drawImage(R, q - r, y - r, r * 2, r * 2); }, cono = (q, y, l, s, k) => { x.save(); x.translate(q - cam, y); x.scale(s, 1); x.globalAlpha = k; x.drawImage(luzCono(), 0, -l * .34, l, l * .68); x.restore(); };

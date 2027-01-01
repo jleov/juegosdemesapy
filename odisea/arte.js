@@ -80,11 +80,13 @@ const nombreLand = (cl, k, idx) => 'l_' + cl + (VAR3[cl] ? (k + idx) % VAR3[cl] 
 const nombrePiso = L => { const id = L.C.g || L.C.id; return 'g_' + (L.C.inund ? 'inund' : L.C.dirt ? 'camino' : /^(cap|vil|pil|aty)$/.test(id) ? 'pasto' : /^(enc|sbe)$/.test(id) ? 'arena' : /^(pjc|con)$/.test(id) ? 'roja' : id === 'cde' ? 'gris' : 'ciudad'); };
 const nombreLejos = L => /ciudad|neon/.test(L.C.mid) ? 'f_ciudad' : 'f_cerros';
 function pedirEscenas(L) {   // pide lo del nivel y suelta lo de los otros, para no llenar la memoria del teléfono
-  const q = new Set([nombrePiso(L), nombreLejos(L), 'g_hoyo', 'g_rio', 'g_estero', 'g_charco']);
-  for (let c = -1; c < 16; c++) { const n = nombreMid(L, c); if (n) q.add(n); }
-  L.C.land.forEach((cl, k) => { for (let v = 0; v < (VAR3[cl] || 1); v++) q.add(nombreLand(cl, k + v, L.idx)); });
+  const q = new Set(['g_hoyo', 'g_rio', 'g_estero', 'g_charco']);
+  for (const C of etapas7(L)) {
+    const M = { C, idx: L.idx }; q.add(nombrePiso(M)); q.add(nombreLejos(M)); pedir6(M, q); for (let c = -1; c < 16; c++) { const n = nombreMid(M, c); if (n) q.add(n); }
+    C.land.forEach((cl, k) => { for (let v = 0; v < (VAR3[cl] || 1); v++) q.add(nombreLand(cl, k + v, L.idx)); });
+  }
   for (const n in ESCENAS) if (/^(h_|p_|o_mon|o_chi|yuy|canoa|meta)/.test(n)) q.add(n);
-  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); } pedirPeligros(L, q); pedirAnimales(L); pedir6(L, q);
+  for (const e of L.ents) { const n = ENT3[e.t]; if (n) q.add(n); } pedirPeligros(L, q); pedirAnimales(L);
   for (const n in _es) if (!q.has(n)) delete _es[n];
   ARTE.cache.clear(); q.forEach(escena);
 }

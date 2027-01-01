@@ -329,18 +329,63 @@ const LEVELS = [
     boss: { k: 'toro', n: 'El Toro Candil' }, casa: 'PATIO DE ÑA CHOLA', adorno: '🌽',
     tip: 'La pelota tata viene picando: pasá por abajo cuando está alta o saltala cuando está abajo. Las brasas se cruzan corriendo, nunca caminando. ¡Y al final te corre el Toro Candil!',
     audio: '¡Llegó San Juan! Este año el patio de la fiesta es el de casa. Hay pelota tata, brasas y toro candil, todo lo que tu mamá te prohibía. Traeme el almidón para el mbeju, que vienen todos los vecinos… y los de la marcha también, que ya somos familia.' },
+  /* ---------- ACTO 7: la última vuelta (los dos finales son largos y van por etapas) ---------- */
+  { id: 'caz', name: 'Caazapá · Ola de frío', sub: 'Helada, cocido y poncho', len: 7000, sky: ['#9db8cf', '#eef4f8'], frio: 1, dirt: 1, mid: 'colonial', parejo: 1, dia: '12 jul', hora: 6 * 60 + 30,
+    land: ['iglesia', 'casona', 'monte', 'casa'],
+    feat: { mojado: 2.6, vaca: 1.4, perro: 1.2, carreta: 1.1, bache: 1.6, ramas: 1, chipera: .8, bici: 1, plat: .6 }, hides: ['despensa', 'basurero'], encargo: 'poncho',
+    boss: { k: 'remolino', n: 'El Viento Sur' },
+    acto: 'ACTO 7: LA ÚLTIMA VUELTA. Ña Chola te pidió una cosita más… y otra… y otra. Falta un tramo del año para volver a la próxima Nochebuena. Los dos últimos niveles son largos: van por etapas, y en cada etapa se guarda tu partida.',
+    tip: 'Con la helada el piso resbala: soltá antes de llegar al bache y saltá con tiempo. El viento sur te va a correr al final.',
+    audio: 'Mi hijo, hace un frío que se congeló hasta el gato. Andá a Caazapá y traeme el poncho de sesenta listas que me teje mi comadre. Ponete medias, ponete gorro y tomá cocido caliente. ¡Y no pises la helada, que te vas a caer de cola!' },
+  { id: 'yag', name: 'Yaguarón · La noche de los mitos', sub: 'No contestes si te silban', len: 7200, sky: ['#141634', '#3c2a5e'], night: 2, candiles: 1, dirt: 1, mid: 'monte', parejo: 1, dia: '14 ago', hora: 22 * 60,
+    land: ['iglesia', 'monte', 'casona', 'monte'],
+    feat: { pora: 2.8, jasy: 1.8, perro: 1.3, ramas: 1.1, bache: 1.8, superbache: .6, mosquitos: .7, tere: .4 }, hides: ['basurero'], encargo: 'amuleto',
+    boss: { k: 'luison', n: 'El Luisón' },
+    tip: 'Las luces malas suben y bajan: pasá por abajo cuando están arriba. Si te toca el Jasy Jatere quedás mareado y los controles se dan vuelta un ratito: saltalo.',
+    audio: 'Che memby, tu tío jura que vio al Luisón en Yaguarón. Yo no creo… pero por las dudas traeme el amuleto que dejé en lo de mi prima. Si escuchás un silbido, no contestes. Y si ves un perro negro grande, no es un perro. ¡Corré!' },
+  { id: 'mce', name: 'Mariscal Estigarribia', sub: 'El Transchaco Rally', len: 7400, sky: ['#f0b866', '#fdeccb'], dirt: 1, polvo: 1, mid: 'campo', parejo: 1, dia: '5 set', hora: 9 * 60,
+    land: ['cerro', 'monte', 'surtidor'], frente: ['rally'],
+    feat: { rally: 2.2, cuatri: 1.8, viento: 1.2, nandu: 1.8, superbache: 1, bache: 1.6, camion: .7, leche: .6, vaca: .8 }, hides: ['basurero', 'despensa'], encargo: 'trofeo',
+    boss: { k: 'rally', n: 'El Auto número 8', m: '🏁 ¡Te pasó el auto del rally!' },
+    tip: 'Cuando suena el motor, viene un auto del rally: escondete con ⤵. Los cuatriciclos se saltan. Ojo con los ñandúes, que no respetan la pista.',
+    audio: '¡Tu primo corre el rally, mi hijo! Bueno, es copiloto. Bueno, lleva el mate. Se olvidó el trofeo del año pasado y lo quiere mostrar. Traémelo, y cuidate de esos autos, que pasan y ni saludan.' },
+  { id: 'ruta', g: 'cde', name: 'Ruta PY02 · Cruzar el país', sub: 'Del Este a la capital, de un tirón', len: 25500, sky: ['#7fb6e4', '#fdf0d8'], mid: 'neon', parejo: 1, apriete: .82, cola: 2150, dia: '7 dic', hora: 7 * 60,
+    land: ['shopping', 'edificio', 'precios'], feat: { bache: 1 }, hides: ['parada', 'despensa', 'basurero'], encargo: 'manto',
+    tramos: [
+      { n: 'Ciudad del Este', de: 0, sky: ['#7fb6e4', '#fdf0d8'], feat: { carre: 1.8, vend: 1.2, cajon: 1.2, cascara: 1, moto: 1, semaforo: .8, pasero: .8, bache: 1 } },
+      { n: 'Caaguazú, camino de tierra', de: .25, hora: 11 * 60, g: 'pjc', dirt: 1, mid: 'campo', land: ['monte', 'casa', 'surtidor'], sky: ['#f0c070', '#fdeecb'], feat: { vaca: 1.4, carreta: 1.1, ramas: 1, bache: 1.5, superbache: 1, cuatri: 1.1, piedra: 1, camion: .5 } },
+      { n: 'Caacupé, con los peregrinos', de: .5, hora: 15 * 60, g: 'caa', mid: 'casas', land: ['basilica', 'casa', 'iglesia'], sky: ['#8f9fb5', '#dfe3e8'], lluvia: .35, feat: { peregrino: 1.6, promesero: 1.1, bici: 1.3, raudal: 1, tronco: .9, chipera: .8, bache: 1.2, cable: .7 } },
+      { n: 'San Lorenzo, hora pico', de: .75, hora: 19 * 60, g: 'slo', mid: 'casas', land: ['una', 'casa', 'catedral'], frente: ['peaje'], night: 2, sky: ['#3a3560', '#b06a6a'], feat: { colectivo: 1.3, moto: 1.1, perro: 1.2, bache: 1.5, superbache: .8, limpia: 1, semaforo: .8, mototaxi: 1, mochi: .8 } },
+    ],
+    boss: { k: 'colectivo', n: 'El Doble Piso a Asunción' },
+    tip: 'Este nivel es largo: son 4 etapas y en cada una cambian el paisaje y los peligros. Las yuyeras 🧉 guardan tu partida. Guardá energía y comida para el final.',
+    audio: 'Mi hijo, mañana es el día de la Virgen y yo bordé un manto… pero lo dejé en Ciudad del Este. Son trescientos y pico de kilómetros, nada más. Cruzá el país, pasá por Caacupé, rezá un poquito y vení. ¡Y no me digas que es lejos, que yo iba caminando!' },
+  { id: 'fin', g: 'asu', name: 'Asunción · La última corrida', sub: 'Otra vez Nochebuena, y todo junto', len: 29500, sky: ['#86b7dc', '#f3ead8'], mid: 'ciudad', parejo: 1, apriete: .74, cola: 2500, dia: '24 dic', hora: 15 * 60,
+    land: ['edificio', 'panteon', 'palacio'], feat: { bache: 1 }, hides: ['parada', 'despensa', 'basurero'], encargo: 'regalo',
+    tramos: [
+      { n: 'El centro', de: 0, frente: ['bcp', 'banco'], feat: { mani: 1.6, corte: 1.1, marcha: 1, limpia: 1, semaforo: .8, bache: 1.3, carre: 1 } },
+      { n: 'El Mercado 4', de: .2, hora: 17 * 60, mid: 'casas', land: ['mercado', 'galeria', 'casa'], sky: ['#f2b56e', '#ffe9c4'], feat: { carre: 1.4, vend: 1.1, iphone: .8, cascara: 1, barrendera: .9, cajon: 1.1, moto: 1, perro: 1, bache: 1.1, mochi: .8 } },
+      { n: 'La tormenta', de: .4, hora: 18 * 60 + 30, lluvia: .8, sky: ['#4d5a6e', '#9aa4ae'], land: ['edificio', 'cabildo', 'costanera'], feat: { raudal: 1.1, cable: 1.2, tronco: 1.1, agua: .6, superbache: 1, bache: 1.2, bici: .9 } },
+      { n: 'El apagón', de: .6, hora: 20 * 60, g: 'slo', mid: 'casas', land: ['casa', 'catedral', 'una'], night: 2, apagon: 1, lluvia: .15, sky: ['#1a2036', '#2b3048'], feat: { bache: 2, perro: 1.2, cable: 1, pora: 1.3, moto: .8, superbache: .6 } },
+      { n: 'El barrio de la abuela', de: .8, hora: 22 * 60, mid: 'casas', land: ['casa', 'iglesia'], frente: ['pesebre'], night: 2, fuegos: 1, papel: 1, guirnalda: ['#d52b1e', '#ffffff', '#1f8a3c', '#ffd23f'], sky: ['#231545', '#5a2a68'], feat: { buscapies: 1.3, petardos: 1, comparsa: 1.2, pelota: 1.2, brasas: 1, fiesta: .8, cantaros: .9, bache: 1 } },
+    ],
+    boss: { k: 'todos', n: 'Todo el Paraguay' , m: '🎄 ¡Te alcanzaron todos juntos!' }, casa: 'CASA DE LA ABUELA', adorno: '🎄',
+    tip: 'La más larga de todas: 5 etapas, una por cada cosa que ya aprendiste. Se guarda en cada yuyera 🧉. Al final te persiguen todos juntos: llegá con la energía llena.',
+    audio: '¿Te acordás de la Nochebuena pasada, mi hijo? Este año no me pidas excusas. Está el pesebre con flor de coco, está la sopa paraguaya, están todos… faltás vos. Cruzá el centro, el mercado, la tormenta y lo que sea. Te espero con la luz prendida.' },
 ];
 const ACT3 = 9;   // desde este nivel empieza el Acto 3 (31 de diciembre)
 const ACT4 = 19;  // y desde este el Acto 4 (5 de enero)
 const ACT5 = 24;  // y desde este el Acto 5 (la crecida del río)
 const ACT6 = 29;  // y desde este el Acto 6 (el año sigue: cada nivel tiene su fecha y su hora)
+const ACT7 = 35;  // y desde este el Acto 7 (la última vuelta)
 // cada historia: niveles [de, a), fecha, hora de arranque y minutos que suma cada nivel
 const HISTORIAS = [
   { de: 0, a: ACT3, dia: '24 dic', hora: 18 * 60, paso: 30 },
   { de: ACT3, a: ACT4, dia: '31 dic', hora: 17 * 60, paso: 35, boton: 'Acto 3, rumbo al Año Nuevo' },
   { de: ACT4, a: ACT5, dia: '5 ene', hora: 20 * 60 + 30, paso: 30, boton: 'Acto 4, la noche de Reyes' },
   { de: ACT5, a: ACT6, dia: '10 ene', hora: 8 * 60, paso: 120, boton: 'Acto 5, la crecida del río' },
-  { de: ACT6, a: LEVELS.length, dia: '18 ene', hora: 9 * 60, paso: 0, boton: 'Acto 6, el año sigue' },
+  { de: ACT6, a: ACT7, dia: '18 ene', hora: 9 * 60, paso: 0, boton: 'Acto 6, el año sigue' },
+  { de: ACT7, a: LEVELS.length, dia: '12 jul', hora: 6 * 60, paso: 0, boton: 'Acto 7, la última vuelta' },
 ];
 const historia = i => HISTORIAS.find(h => i >= h.de && i < h.a);
 const ENCARGO = { frutillas: { e: '🍓', n: 'las frutillas de Areguá' }, tele: { e: '📺', n: 'el tele del Este' }, termo: { e: '🧉', n: 'el termo de la comadre' },
@@ -348,7 +393,8 @@ const ENCARGO = { frutillas: { e: '🍓', n: 'las frutillas de Areguá' }, tele:
   valija: { e: '🧳', n: 'la valija del primo' }, mantel: { e: '🧶', n: 'el mantel de ñandutí' },
   pasto: { e: '🌾', n: 'el pasto para los camellos' }, surubi: { e: '🐟', n: 'el surubí de Pilar' }, zapatos: { e: '👞', n: 'los zapatos de cuero' }, tele2: { e: '📺', n: 'el tele que prende' },
   agua: { e: '💧', n: 'los bidones de agua' }, frazadas: { e: '🧣', n: 'las frazadas' }, remedios: { e: '💊', n: 'los remedios' }, viveres: { e: '🧺', n: 'los víveres' }, juguetes: { e: '🧸', n: 'los juguetes' },
-  carpeta: { e: '📁', n: 'la carpeta de la abuela' }, radio: { e: '📻', n: 'la radio a pilas' }, plumas: { e: '🪶', n: 'el tocado de plumas' }, utiles: { e: '✏️', n: 'los útiles del ahijado' }, queso: { e: '🧀', n: 'el queso para la chipa' }, almidon: { e: '🥣', n: 'el almidón para el mbeju' } };
+  carpeta: { e: '📁', n: 'la carpeta de la abuela' }, radio: { e: '📻', n: 'la radio a pilas' }, plumas: { e: '🪶', n: 'el tocado de plumas' }, utiles: { e: '✏️', n: 'los útiles del ahijado' }, queso: { e: '🧀', n: 'el queso para la chipa' }, almidon: { e: '🥣', n: 'el almidón para el mbeju' },
+  poncho: { e: '🧥', n: 'el poncho de sesenta listas' }, amuleto: { e: '🧿', n: 'el amuleto de la prima' }, trofeo: { e: '🏆', n: 'el trofeo del primo' }, manto: { e: '💙', n: 'el manto de la Virgen' }, regalo: { e: '🎁', n: 'el regalo de la abuela' } };
 // mascotas que esperan en los techos (Acto 5): 4 por nivel
 const MASCOTAS = [['🐶', 'un perrito'], ['🐱', 'una gatita'], ['🐔', 'una gallina'], ['🐢', 'una tortuga'], ['🐐', 'una cabrita'], ['🦜', 'un loro'], ['🐰', 'un conejo'], ['🐷', 'un chanchito']];
 
@@ -443,20 +489,30 @@ function genLevel(idx) {
     mochi(x) { ent('mochi', x + 40); if (R() < .45) ent('mochi', x + 190); return 230; },
     pelota(x) { ent('pelota', x + 230); return 130; },
     brasas(x) { L.zones.push({ t: 'brasas', x1: x + 90, x2: x + 200 }); return 260; },
+    rally(x) { L.trig.push({ x, t: 'rally' }); return 150 + hide(x + 150, R() < .5 ? 'despensa' : 'basurero'); },
+    pora(x) { ent('pora', x + 70); if (R() < .4) ent('pora', x + 230); return 250; },
+    jasy(x) { ent('jasy', x + 60); return 120; },
   };
-  const keys = Object.keys(C.feat), tot = keys.reduce((s, k) => s + C.feat[k], 0);
+  let keys = Object.keys(C.feat), tot = keys.reduce((s, k) => s + C.feat[k], 0);
   const pick = () => { let r = R() * tot; for (const k of keys) { r -= C.feat[k]; if (r <= 0) return k; } return keys[0]; };
-  const end = C.len - 1250, cpX = C.len * .5;
+  const TR = C.tramos, end = C.len - (C.cola || 1250), cpX = C.len * .5, lim = TR ? TR.map(t => 520 + (end - 520) * t.de) : []; L.tr = [0]; let ti = -1, medio = 0;   // ti: etapa actual
   const special = [];
   if (C.power) special.push({ at: C.len * .3, t: C.power });
+  if (TR) { for (const q of [.45]) special.push({ at: C.len * q, t: 'frutilla' }); TR.forEach((t, k) => { if (t.apagon) for (const q of [.1, .55]) special.push({ at: lim[k] + ((lim[k + 1] || end) - lim[k]) * q, t: 'pila' }); }); }
   if (C.power === 'frutilla') special.push({ at: C.len * .62, t: 'frutilla' });
   if (C.encargo) special.push({ at: C.len * .72, t: 'encargo' });
   if (C.apagon) for (const q of [.27, .56, .66, .77]) special.push({ at: C.len * q, t: 'pila' });
   if (C.inund) for (const q of [.12, .28, .43, .6]) special.push({ at: C.len * q, t: 'techo' });
   let x = 520, cpDone = false, last = '', puestos = 0;
-  const usados = {};
+  let usados = {};
   while (x < end) {
-    if (!cpDone && x > cpX) { L.cps.push({ x: x + 20, used: false }); x += 220; cpDone = true; continue; }
+    if (TR && ti + 1 < TR.length && x >= lim[ti + 1]) {   // empieza otra etapa: zona tranquila, yuyera y una chipa
+      ti++; keys = Object.keys(TR[ti].feat); tot = keys.reduce((s, k) => s + TR[ti].feat[k], 0); usados = {}; puestos = 0; last = ''; medio = lim[ti] + ((lim[ti + 1] || end) - lim[ti]) * .52;
+      if (ti) { L.tr.push(x + 120); L.cps.push({ x: x + 120, used: false }); item('chipa', x + 190); item('emp', x + 420); x += 460; }
+      continue;
+    }
+    if (TR && medio && x > medio) { medio = 0; L.cps.push({ x: x + 20, used: false }); x += 220; continue; }
+    if (!TR && !cpDone && x > cpX) { L.cps.push({ x: x + 20, used: false }); x += 220; cpDone = true; continue; }
     const sp = special.find(s => !s.done && x > s.at);
     if (sp) {
       sp.done = true;
@@ -465,16 +521,16 @@ function genLevel(idx) {
       else { item(sp.t, x + 40, GY - 40); x += 160; }
       continue;
     }
-    let f = pick(); if (f === last && R() < .5) f = pick();
+    let f = TR ? keys[0] : pick(); if (!TR && f === last && R() < .5) f = pick();
     if (C.inund || C.parejo) {   // reparto parejo: que cada obstáculo del nivel aparezca según su peso
       let mj = -9; puestos++;
-      for (const k of keys) { const v = C.feat[k] / tot * puestos - (usados[k] || 0) + R() * .5 - (k === last ? .6 : 0); if (v > mj) { mj = v; f = k; } }
+      for (const k of keys) { const v = (TR ? TR[ti].feat : C.feat)[k] / tot * puestos - (usados[k] || 0) + R() * .5 - (k === last ? .6 : 0); if (v > mj) { mj = v; f = k; } }
       usados[f] = (usados[f] || 0) + 1;
     }
     last = f;
     x += F[f](x);
     // espacio libre entre obstáculos (sin baches), con algún consumible
-    const gap = 150 + R() * 150 * Math.max(C.parejo ? .3 : 0, 1 - idx * .04) + (C.apagon ? 40 : 0);
+    const gap = 150 * (C.apriete || 1) + R() * 150 * Math.max(C.parejo ? .3 : 0, 1 - idx * .04) + (C.apagon || (TR && TR[ti].apagon) ? 40 : 0);
     const mx = x + gap * .5, r = R();
     if (r < .1) item(R() < .5 ? 'pulp' : 'cerveza', mx);
     else if (r < .16) item('chipa', mx);
@@ -489,6 +545,7 @@ function genLevel(idx) {
   if (C.heat) item('tere', end + 260);
   L.gaps.push({ x1: end + 520, x2: end + 590 });
   L.gaps.push({ x1: end + 860, x2: end + 930 });
+  for (let q = end + 1220, k = 0; q < C.len - 420; q += 330, k++) { L.gaps.push({ x1: q, x2: q + 62 + (k % 2) * 8 }); coinArc(q - 10, 86, 3); if (k % 2 === 0) item('emp', q + 170); }   // final largo: más baches y comida
   coinArc(end + 510, 90, 3); coinArc(end + 850, 90, 3);
   if (C.inund) for (const g of L.gaps) g.water = g.rio = 1;
   L.goal = C.len - 130;
@@ -507,6 +564,7 @@ const ENT = {
   piedra: { base: { w: 30, h: 30 } }, carpincho: { base: { w: 46, h: 28 } }, mosquitos: { base: { w: 64, h: 60 } }, cascara: { base: { w: 18, h: 8 } },
   barrendera: { base: { w: 24, h: 46 } }, cajon: { base: { w: 30, h: 26 } }, tambor: { base: { w: 34, h: 24 } }, camello: { base: { w: 46, h: 84 } }, tronco: { base: { w: 58, h: 20 } },
   mani: { base: { w: 20, h: 46 } }, comparsa: { base: { w: 22, h: 46 } }, mochi: { base: { w: 22, h: 20 } }, pelota: { base: { w: 28, h: 28 } },
+  rally: { base: { w: 110, h: 150 } }, pora: { base: { w: 24, h: 24 } }, jasy: { base: { w: 20, h: 40 } },
 };
 
 /* ====================== ESTADO DE JUEGO ====================== */
@@ -516,7 +574,7 @@ const PR = { jump: 0, down: 0, dash: 0, eat: 0, throw: 0 };
 
 function startLevel(i, fromCp) {
   const C = CHARS[S.char], L = genLevel(i), prev = G;
-  const keepCp = fromCp && prev && prev.i === i && prev.cp; pedirEscenas(L);
+  const keepCp = fromCp && prev && prev.i === i && prev.cp; iniTramo(L, keepCp ? prev.cp : 0); pedirEscenas(L);
   const startX = keepCp ? prev.cp : 80;
   const hi = historia(i), clock0 = LEVELS[i].hora != null ? LEVELS[i].hora : i !== hi.de && S.clockAt[i] != null ? S.clockAt[i] : hi.hora + (i - hi.de) * hi.paso;
   G = { i, L, C, lk: LOOKS[S.char], state: 'play', t: 0, clock: keepCp ? prev.clock : clock0,
@@ -567,7 +625,7 @@ const price = n => G.C.half ? n / 2 : n;
 /* ====================== ACTUALIZAR ====================== */
 function update(dt) {
   const P = G.p, C = G.C, L = G.L, LC = L.C;
-  G.t += dt; G.clock += dt / 4;
+  G.t += dt; G.clock += dt / 4; paso7(L, dt);
   for (const k of ['invul', 'shield', 'frut', 'slow', 'stun', 'kbT', 'dashT', 'boost', 'hcd', 'tcd', 'payCd', 'coy', 'jbuf', 'pila']) if (P[k] > 0) P[k] -= dt;
   if (G.invert > 0) G.invert -= dt;
   if (G.fog > 0) G.fog -= dt;
@@ -809,6 +867,7 @@ function startEvent(k) {
   if (k === 'colectivo') { sfx('whistle'); sfx('moto'); bannerOn('📯 ¡PIIII! Colectivo de larga distancia: escondete en la parada', 2.3, '#e65100'); }
   if (k === 'petardos') { sfx('alarm'); bannerOn('🎆 ¡Lluvia de petardos! Escondete YA', 2, '#6a1b9a'); }
   if (k === 'viento') { sfx('rain'); G.fog = 4.2; G.wind = 4.2; bannerOn('🌪️ ¡Remolino de tierra! El viento te empuja', 2.2, '#8d6e63'); }
+  if (k === 'rally') { sfx('moto'); sfx('whistle'); bannerOn('🏁 ¡Viene un auto del rally! Escondete (⤵)', 2.3, '#b3261e'); }
   if (k === 'mototaxi' || k === 'cuatri') { sfx('moto'); }
   if (k === 'camion') { sfx('moto'); }
   if (k === 'frontera') {
@@ -821,7 +880,7 @@ function startEvent(k) {
 function stepEvent(e, dt) {
   const P = G.p, L = G.L;
   switch (e.k) {
-    case 'moto': case 'camioneta': case 'colectivo': {
+    case 'moto': case 'camioneta': case 'colectivo': case 'rally': {
       const wait = e.k === 'moto' ? 2.6 : 2.3;
       if (e.t >= wait && !e.spawned) {
         e.spawned = true;
@@ -943,13 +1002,14 @@ function stepEnt(e, dt) {
       if (touch && !e.hitDone) { e.hitDone = true; bump('🛼 ¡Turista en rollers mirando el celular!', 20); }
       if (e.x < G.camX - 200) e.dead = true;
       break;
-    case 'moto': case 'camioneta': case 'colectivo':
+    case 'moto': case 'camioneta': case 'colectivo': case 'rally':
       e.x += e.vx * dt;
       if (!e.hitDone && Math.abs(e.x - P.x) < e.w / 2 + 6) {
         e.hitDone = true;
         if (P.hidden) { float(P.x, P.y - 70, '¡Uff! No te vieron 😮‍💨', '#c8e6c9'); }
         else if (e.t === 'moto') { if (hurt('🔪 ¡Motochorros! Te robaron la mitad de la plata')) { const q = Math.floor(P.coins / 2000) * 1000; P.coins -= q; } }
         else if (e.t === 'colectivo') hurt('🚌 ¡Te llevó por delante el colectivo de larga distancia!');
+        else if (e.t === 'rally') hurt('🏁 ¡Te llevó puesto un auto del rally!');
         else hurt('🛻 ¡Te pasó por encima la camioneta!');
       }
       if (e.x < G.camX - 300) e.dead = true;
@@ -989,6 +1049,13 @@ function stepEnt(e, dt) {
         P.x = P.x < e.x ? e.x - (e.w + P.w) / 2 + 4 : e.x + (e.w + P.w) / 2 - 4;
         if (!e.said) { e.said = 1; float(e.x, e.y - 64, 'Ave María Purísima 🙏', '#fff'); }
       }
+      break;
+    case 'pora':   // luz mala: sube y baja en su lugar
+      e.y = GY - 4 - (.5 - .5 * Math.cos(e.ph * .33)) * 128;
+      if (touch && !e.hitDone) { e.hitDone = true; burst(e.x, e.y - 12, '#9fe8ff', 14); bump('👻 ¡Una póra! Te pegó el susto de tu vida', 20); }
+      break;
+    case 'jasy':
+      if (touch && !e.done) { e.done = true; if (P.shield <= 0 && P.frut <= 0) { G.invert = 2.6; sfx('whistle'); say('🎵 ¡El Jasy Jatere te embrujó! Controles al revés un ratito', 2.6); float(e.x, e.y - 60, '♪ fiu fiuuu ♪', '#ffe98a'); } }
       break;
     case 'mani':   // ahorristas: se saltan o, si esperás, te abren paso
       e.x = e.x0 + Math.sin(e.ph * .2) * 5;
@@ -1874,7 +1941,7 @@ function drawOverlays(L) {
     g.addColorStop(0, 'rgba(5,8,30,0)'); g.addColorStop(1, 'rgba(5,8,30,' + n + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   if (!sinLuz() && !L.C.candiles) farolesLuz(Math.round(G.camX), n);
-  luces6(L);
+  luces6(L); clima7(L);
   if (L.C.heat || L.C.sol) { ctx.fillStyle = L.C.sol ? 'rgba(255,240,150,.12)' : 'rgba(255,140,40,.1)'; ctx.fillRect(0, 0, W, H); }
   if (G.fog > 0) polvo3(Math.min(1, G.fog / 2.6));
   if (G.wind > 0) viento3();
@@ -1901,6 +1968,7 @@ function drawHUD() {
   txt('🕗 ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), W / 2, 17, 12, m >= 24 * 60 ? '#ff5252' : '#fff');
   txt(L.C.name + ' · ' + (L.C.dia || historia(G.i).dia), W / 2, 31, L.C.name.length > 25 ? 6 : L.C.name.length > 17 ? 7 : 9, '#cfd8dc');
   bar(W / 2 - 50, 42, 100, 4, P.x / L.goal, '#f2c14e');
+  if (L.C0) for (const q of L.tr) if (q) { ctx.fillStyle = P.x >= q ? '#fff' : 'rgba(255,255,255,.55)'; ctx.fillRect(W / 2 - 50.7 + 100 * q / L.goal, 40, 1.6, 8); }
   // estados a la derecha
   let y = 54; const st = (t) => { txt(t, W - 10, y, 10, '#fff', 'right', true, '#000'); y += 15; };
   if (P.food.length) st((P.food.map(f => f === 'emp' ? '🥟' : '🍖').join('')) + ' mochila');
@@ -2040,7 +2108,7 @@ function showTitle() {
     <div style="text-align:center">
       <div style="font-size:13px;font-weight:800;color:#d52b1e;letter-spacing:2px">SOBREVIVENCIA NACIONAL</div>
       <h1>Odisea <span>Paraguaya</span></h1>
-      <p class="sub">Es 24 de diciembre. Estás en el centro de Asunción, te queda 12% de batería y la abuela te espera en Pedro Juan para la Nochebuena. Cruzá 35 niveles corriendo, saltando baches y escondiéndote de motochorros… y después volvé para el Año Nuevo, que la abuela siempre se olvida de algo.</p>
+      <p class="sub">Es 24 de diciembre. Estás en el centro de Asunción, te queda 12% de batería y la abuela te espera en Pedro Juan para la Nochebuena. Cruzá 40 niveles corriendo, saltando baches y escondiéndote de motochorros… y después volvé para el Año Nuevo, que la abuela siempre se olvida de algo.</p>
     </div>
     <button class="btn r" onclick="showChars()">▶ Jugar</button>
     <div class="flex"><button class="btn" onclick="showHelp()">📖 Cómo se juega</button><button class="btn gr" onclick="toggleSound()">${S.sound ? '🔊 Sonido: sí' : '🔇 Sonido: no'}</button></div>`);
@@ -2059,10 +2127,11 @@ function showHelp() {
       <li><b>Monedas de ₲1.000:</b> para pagarle al limpiavidrios o comprar empanadas.</li>
       <li><b>Yuyera</b> 🧉 en la mitad de cada ciudad: es el punto de control. Si perdés todas las chipas, podés volver desde ahí.</li>
       <li><b>Jefe:</b> al final de cada ciudad algo te persigue. ¡Corré hasta la parada!</li>
-      <li><b>Encargos de la abuela:</b> en Navidad 🍓 en Areguá, 📺 en Ciudad del Este y 🧉 en Encarnación. Para Año Nuevo 🎸 Villarrica, 🕯️ Caacupé, 🍓 Areguá otra vez, 🧳 Luque otra vez y 🧶 Itauguá. Para Reyes 🌾 Paraguarí, 🐟 Pilar, 👞 Atyrá y 📺 Ciudad del Este otra vez. En la crecida son donaciones: 💧 Concepción, 🧣 Rosario, 💊 Asunción, 🧺 Alberdi y 🧸 Pilar. En el Acto 6: 📁 Asunción, 📻 San Lorenzo, 🪶 Encarnación, ✏️ Capiatá, 🧀 San Ignacio y 🥣 San Juan. De ellos depende cada final.</li>
+      <li><b>Encargos de la abuela:</b> en Navidad 🍓 en Areguá, 📺 en Ciudad del Este y 🧉 en Encarnación. Para Año Nuevo 🎸 Villarrica, 🕯️ Caacupé, 🍓 Areguá otra vez, 🧳 Luque otra vez y 🧶 Itauguá. Para Reyes 🌾 Paraguarí, 🐟 Pilar, 👞 Atyrá y 📺 Ciudad del Este otra vez. En la crecida son donaciones: 💧 Concepción, 🧣 Rosario, 💊 Asunción, 🧺 Alberdi y 🧸 Pilar. En el Acto 6: 📁 Asunción, 📻 San Lorenzo, 🪶 Encarnación, ✏️ Capiatá, 🧀 San Ignacio y 🥣 San Juan. En el Acto 7: 🧥 Caazapá, 🧿 Yaguarón, 🏆 Mariscal Estigarribia, 💙 la Ruta PY02 y 🎁 la última corrida. De ellos depende cada final.</li>
       <li><b>Agacharse:</b> mantené ⤵ ${isTouch ? '' : '(<kbd>↓</kbd>)'} lejos de un escondite para pasar por debajo de los ñandutíes colgados y las nubes de mosquitos.</li>
       <li><b>La crecida (Acto 5):</b> en el agua caminás más lento. Rescatá a las 4 mascotas 🐾 de cada ciudad saltando a los techos.</li>
       <li><b>El año sigue (Acto 6):</b> los manifestantes te abren paso si esperás, los cortes se cruzan con el cartel verde, las brasas se pasan corriendo y en el apagón te guían los puntitos naranjas, las linternas 🔦 y los relámpagos.</li>
+      <li><b>La última vuelta (Acto 7):</b> la helada resbala, las luces malas se pasan por abajo y los autos del rally se esquivan escondido ⤵. Los dos últimos niveles son largos: van por etapas y guardan tu partida varias veces.</li>
       ${isTouch ? '' : '<li>Señora: chancla con <kbd>F</kbd>. Pausa: <kbd>P</kbd> o <kbd>Esc</kbd>.</li>'}
     </ul>
     <button class="btn" onclick="showTitle()">← Volver</button>`);
@@ -2095,7 +2164,8 @@ function showMap() {
     <div class="acto">ACTO 3 · RUMBO AL AÑO NUEVO</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT3 && i < ACT4).map(lv).join('')}
     <div class="acto">ACTO 4 · LA NOCHE DE REYES</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT4 && i < ACT5).map(lv).join('')}
     <div class="acto">ACTO 5 · LA CRECIDA DEL RÍO</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT5 && i < ACT6).map(lv).join('')}
-    <div class="acto">ACTO 6 · EL AÑO SIGUE</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT6).map(lv).join('')}
+    <div class="acto">ACTO 6 · EL AÑO SIGUE</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT6 && i < ACT7).map(lv).join('')}
+    <div class="acto">ACTO 7 · LA ÚLTIMA VUELTA</div>${LEVELS.map((_, i) => i).filter(i => i >= ACT7).map(lv).join('')}
     <button class="btn gr" onclick="showTitle()">← Inicio</button>`);
 }
 
@@ -2156,7 +2226,10 @@ function showEnding() {
   const falt = lv.filter(l => !S.enc[l.id]).map(l => l.encargo);
   const hh = String(Math.floor(m / 60) % 24).padStart(2, '0'), mm = String(m % 60).padStart(2, '0');
   let em, tit, body;
-  if (h.de === ACT6) {
+  if (h.de === ACT7) {
+    if (falt.length) { em = '🎄😅'; tit = '¡Llegaste a la Nochebuena!'; body = 'Cruzaste todo el país, pero te faltó ' + falt.map(k => ENCARGO[k].n + ' ' + ENCARGO[k].e).join(', ') + '. Ña Chola te sirve igual el plato más grande: “Lo demás lo buscás mañana, che memby.” Podés volver a esas ciudades desde el mapa.'; }
+    else { em = '🎄👵🏆'; tit = '¡Completaste la Odisea Paraguaya!'; body = 'Un año entero, cuarenta niveles y ningún encargo olvidado. Está el pesebre con flor de coco, la sopa paraguaya y toda la gente del camino: el limpiavidrios, los peregrinos, la comparsa y los ahorristas. Ña Chola te abraza fuerte: “Ahora sí, che memby. Llegaste a casa.”'; }
+  } else if (h.de === ACT6) {
     if (falt.length) { em = '🌽😅'; tit = 'Llegaste al patio de Ña Chola'; body = 'La fiesta está linda, pero te faltó ' + falt.map(k => ENCARGO[k].n + ' ' + ENCARGO[k].e).join(', ') + '. “Bueno, por lo menos trajiste hambre”, dice la abuela. Volvé a esas ciudades desde el mapa para conseguirlo.'; }
     else { em = '🔥🌽👵'; tit = '¡San Juan dice que sí!'; body = 'Trajiste todo. Hay mbeju, chipa y polca, y el patio está lleno: los vecinos, los de la comparsa y los ahorristas de la marcha. Ña Chola todavía espera que le devuelvan toda su plata, pero levanta el vaso y dice: “Lo que uno junta de verdad está acá, che memby.”'; }
     body += '<br><br><small>El nivel de ueno es un cuento hecho con cariño por los ahorristas que siguen reclamando lo suyo. Y en la vida real, no juegues con brasas ni con fuego.</small>';
